@@ -106,6 +106,7 @@ export default function Finance() {
   const [modal, setModal]     = useState(null);   // null | {} | tx-object
   const [search, setSearch]   = useState('');
   const [selectedMonth, setSelectedMonth] = useState('all'); // yyyy-mm or 'all'
+  const [chartView, setChartView] = useState('7d'); // '7d' | 'month' | 'months'
 
   const s = store.getFinanceStats();
   const chartData = getLast7Days(store.data.transactions);
@@ -125,6 +126,29 @@ export default function Finance() {
     const arr = Object.keys(map).sort().map(k => ({ month:k, income: map[k].income, expense: map[k].expense }));
     return arr;
   }, [store.data.transactions]);
+
+  // Daily breakdown for a selected month (if selectedMonth != 'all')
+  const monthDays = useMemo(() => {
+    if (!selectedMonth || selectedMonth === 'all') return [];
+    const [y, m] = selectedMonth.split('-').map(Number);
+    const daysInMonth = new Date(y, m, 0).getDate();
+    const items = [];
+    for (let d = 1; d <= daysInMonth; d++) items.push({ day: d, income: 0, expense: 0, profit: 0 });
+    (store.data.transactions||[]).forEach(t => {
+      const dt = new Date(t.date);
+      if (dt.getFullYear() === y && (dt.getMonth()+1) === m) {
+        const day = dt.getDate();
+        const it = items[day-1];
+        if (!it) return;
+        if (t.type === 'income') it.income += t.amount;
+        if (t.type === 'expense') it.expense += t.amount;
+        it.profit = it.income - it.expense;
+      }
+    });
+    return items.map(i => ({ day: String(i.day), Доход: i.income, Расходы: i.expense, Прибыль: i.profit }));
+  }, [store.data.transactions, selectedMonth]);
+
+  const monthsChartData = useMemo(() => months.map(m => ({ month: m.month, Выручка: m.income, Расходы: m.expense })), [months]);
 
   const totalEarned = useMemo(() => (store.data.transactions||[]).filter(t=>t.type==='income').reduce((s,t)=>s+t.amount,0), [store.data.transactions]);
 
@@ -146,6 +170,15 @@ export default function Finance() {
     })
     .filter(t => !search || t.description.toLowerCase().includes(search.toLowerCase()))
     .slice().reverse();
+
+  const txsForSelectedMonth = useMemo(() => {
+    if (selectedMonth === 'all') return txs;
+    const [y,m] = selectedMonth.split('-').map(Number);
+    return txs.filter(t => {
+      const d = new Date(t.date);
+      return d.getFullYear() === y && (d.getMonth()+1) === m;
+    });
+  }, [txs, selectedMonth]);
 
   return (
     <div style={{padding:'16px'}}>
@@ -231,22 +264,70 @@ export default function Finance() {
         </div>
       </div>
 
-      {/* Bar chart */}
+      {/* Chart selector */}
       <div className="card" style={{marginBottom:14}}>
-        <div style={{fontSize:12,color:'var(--text2)',marginBottom:12}}>Доходы и расходы за 7 дней</div>
-        <ResponsiveContainer width="100%" height={160}>
-          <BarChart data={chartData} margin={{top:0,right:0,bottom:0,left:0}}>
-            <XAxis dataKey="day" tick={{fontSize:10,fill:'#5a8aa8'}} axisLine={false} tickLine={false}/>
-            <YAxis tick={{fontSize:10,fill:'#5a8aa8'}} axisLine={false} tickLine={false} width={40}
-              tickFormatter={v=>v>=1000?Math.round(v/1000)+'к':v}/>
-            <Tooltip
-              contentStyle={{background:'var(--bg3)',border:'1px solid var(--border)',borderRadius:8,fontSize:12}}
-              labelStyle={{color:'var(--text1)'}}
-              formatter={(v,n)=>[fmt(v)+' ₽',n]}/>
-            <Bar dataKey="Выручка" fill="#22d0e4" radius={[3,3,0,0]}/>
-            <Bar dataKey="Расходы" fill="#f43f5e" radius={[3,3,0,0]}/>
-          </BarChart>
-        </ResponsiveContainer>
+        <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:8}}>
+          <div style={{fontSize:12,color:'var(--text2)'}}>Графики</div>
+          <div style={{display:'flex',gap:8}}>
+            <button className="btn btn-sm" onClick={()=>setChartView('7d')} style={{background:chartView==='7d'?'var(--cyan-dim)':''}}>7 дней</button>
+            <button className="btn btn-sm" onClick={()=>setChartView('month')} style={{background:chartView==='month'?'var(--cyan-dim)':''}}>Месяц</button>
+            <button className="btn btn-sm" onClick={()=>setChartView('months')} style={{background:chartView==='months'?'var(--cyan-dim)':''}}>По месяцам</button>
+          </div>
+        </div>
+
+        {chartView === '7d' && (
+          <div>
+            <div style={{fontSize:12,color:'var(--text2)',marginBottom:12}}>Доходы и расходы за 7 дней</div>
+            <ResponsiveContainer width="100%" height={160}>
+              <BarChart data={chartData} margin={{top:0,right:0,bottom:0,left:0}}>
+                <XAxis dataKey="day" tick={{fontSize:10,fill:'#5a8aa8'}} axisLine={false} tickLine={false}/>
+                <YAxis tick={{fontSize:10,fill:'#5a8aa8'}} axisLine={false} tickLine={false} width={40}
+                  tickFormatter={v=>v>=1000?Math.round(v/1000)+'к':v}/>
+                <Tooltip
+                  contentStyle={{background:'var(--bg3)',border:'1px solid var(--border)',borderRadius:8,fontSize:12}}
+                  labelStyle={{color:'var(--text1)'}}
+                  formatter={(v,n)=>[fmt(v)+' ₽',n]}/>
+                <Bar dataKey="Выручка" fill="#22d0e4" radius={[3,3,0,0]}/>
+                <Bar dataKey="Расходы" fill="#f43f5e" radius={[3,3,0,0]}/>
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        )}
+
+        {chartView === 'month' && (
+          <div>
+            <div style={{fontSize:12,color:'var(--text2)',marginBottom:12}}>
+              {selectedMonth === 'all' ? 'Выберите месяц для просмотра' : `Доходы и расходы — ${selectedMonth}`}
+            </div>
+            {selectedMonth === 'all' ? (
+              <div className="empty"><div className="empty-text">Выберите месяц в селекторе сверху</div></div>
+            ) : (
+              <ResponsiveContainer width="100%" height={180}>
+                <BarChart data={monthDays} margin={{top:0,right:8,bottom:0,left:0}}>
+                  <XAxis dataKey="day" tick={{fontSize:10,fill:'#5a8aa8'}} axisLine={false} tickLine={false}/>
+                  <YAxis tick={{fontSize:10,fill:'#5a8aa8'}} axisLine={false} tickLine={false} width={40} tickFormatter={v=>v>=1000?Math.round(v/1000)+'к':v}/>
+                  <Tooltip contentStyle={{background:'var(--bg3)',border:'1px solid var(--border)',borderRadius:8,fontSize:12}} formatter={(v,n)=>[fmt(v)+' ₽',n]}/>
+                  <Bar dataKey="Доход" fill="#22d0e4" radius={[3,3,0,0]}/>
+                  <Bar dataKey="Расходы" fill="#f43f5e" radius={[3,3,0,0]}/>
+                </BarChart>
+              </ResponsiveContainer>
+            )}
+          </div>
+        )}
+
+        {chartView === 'months' && (
+          <div>
+            <div style={{fontSize:12,color:'var(--text2)',marginBottom:12}}>Доходы по месяцам</div>
+            <ResponsiveContainer width="100%" height={160}>
+              <BarChart data={monthsChartData} margin={{top:0,right:0,bottom:0,left:0}}>
+                <XAxis dataKey="month" tick={{fontSize:10,fill:'#5a8aa8'}} axisLine={false} tickLine={false}/>
+                <YAxis tick={{fontSize:10,fill:'#5a8aa8'}} axisLine={false} tickLine={false} width={40} tickFormatter={v=>v>=1000?Math.round(v/1000)+'к':v}/>
+                <Tooltip contentStyle={{background:'var(--bg3)',border:'1px solid var(--border)',borderRadius:8,fontSize:12}} formatter={(v,n)=>[fmt(v)+' ₽',n]}/>
+                <Bar dataKey="Выручка" fill="#22d0e4" radius={[3,3,0,0]}/>
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        )}
       </div>
 
       {/* Profit line */}
@@ -285,7 +366,7 @@ export default function Finance() {
         {txs.length === 0 && (
           <div className="empty"><div className="empty-text">Нет операций</div></div>
         )}
-        {txs.slice(0,100).map((tx, i) => (
+        { (selectedMonth === 'all' ? txs : txsForSelectedMonth).slice(0,200).map((tx, i) => (
           <div
             key={tx.id}
             onClick={() => setModal(tx)}
