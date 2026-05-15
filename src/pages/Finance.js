@@ -1,4 +1,4 @@
-import React, { useState, useContext } from 'react';
+import React, { useState, useContext, useMemo } from 'react';
 import { StoreContext } from '../App';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, LineChart, Line } from 'recharts';
 import { v4 as uuid } from 'uuid';
@@ -105,9 +105,38 @@ export default function Finance() {
   const [filter, setFilter]   = useState('all');
   const [modal, setModal]     = useState(null);   // null | {} | tx-object
   const [search, setSearch]   = useState('');
+  const [selectedMonth, setSelectedMonth] = useState('all'); // yyyy-mm or 'all'
 
   const s = store.getFinanceStats();
   const chartData = getLast7Days(store.data.transactions);
+
+  // Monthly aggregates: { '2026-05': { income, expense } }
+  const months = useMemo(() => {
+    const map = {};
+    (store.data.transactions||[]).forEach(t => {
+      const d = new Date(t.date);
+      if (isNaN(d)) return;
+      const key = d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0');
+      if (!map[key]) map[key] = { income:0, expense:0 };
+      if (t.type === 'income') map[key].income += t.amount;
+      if (t.type === 'expense') map[key].expense += t.amount;
+    });
+    // convert to sorted array
+    const arr = Object.keys(map).sort().map(k => ({ month:k, income: map[k].income, expense: map[k].expense }));
+    return arr;
+  }, [store.data.transactions]);
+
+  const totalEarned = useMemo(() => (store.data.transactions||[]).filter(t=>t.type==='income').reduce((s,t)=>s+t.amount,0), [store.data.transactions]);
+
+  const bestMonth = useMemo(() => {
+    if (!months.length) return null;
+    return months.slice().sort((a,b)=>b.income-a.income)[0];
+  }, [months]);
+
+  const filteredMonthStats = useMemo(() => {
+    if (selectedMonth === 'all') return null;
+    return months.find(m => m.month === selectedMonth) || { income:0, expense:0 };
+  }, [months, selectedMonth]);
 
   const txs = store.data.transactions
     .filter(t => {
@@ -128,7 +157,12 @@ export default function Finance() {
       </div>
 
       {/* Key stats */}
-      <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:10,marginBottom:14}}>
+      <div style={{display:'grid',gridTemplateColumns:'1fr 1fr 1fr',gap:10,marginBottom:14}}>
+        <div className="stat-card">
+          <div className="stat-label">Всего заработано</div>
+          <div className="stat-value" style={{color:'var(--cyan)',fontSize:18}}>{fmt(totalEarned)} ₽</div>
+          <div className="stat-sub">за всё время</div>
+        </div>
         <div className="stat-card">
           <div className="stat-label">Выручка / месяц</div>
           <div className="stat-value" style={{color:'var(--cyan)',fontSize:18}}>{fmt(s.monthIncome)} ₽</div>
@@ -163,23 +197,37 @@ export default function Finance() {
         </div>
       )}
 
-      {/* Monthly goal */}
+      {/* Monthly goal + month selector */}
       <div className="card" style={{marginBottom:14}}>
-        <div style={{display:'flex',justifyContent:'space-between',marginBottom:8}}>
-          <span style={{fontSize:12,color:'var(--text1)'}}>Цель месяца</span>
-          <span style={{fontSize:12,color:'var(--cyan)',fontWeight:600}}>
-            {fmt(s.monthIncome)} / {fmt(store.data.settings.monthlyGoal)} ₽
-          </span>
+        <div style={{display:'flex',gap:8,alignItems:'center',justifyContent:'space-between',marginBottom:8}}>
+          <div style={{display:'flex',alignItems:'center',gap:10}}>
+            <span style={{fontSize:12,color:'var(--text1)'}}>Цель месяца</span>
+            <select value={selectedMonth} onChange={e=>setSelectedMonth(e.target.value)} style={{padding:'6px 10px',borderRadius:8}}>
+              <option value="all">Все месяцы</option>
+              {months.slice().reverse().map(m => (
+                <option key={m.month} value={m.month}>{m.month}</option>
+              ))}
+            </select>
+          </div>
+          <div style={{display:'flex',alignItems:'center',gap:12}}>
+            <div style={{fontSize:12,color:'var(--cyan)',fontWeight:600}}>{fmt(s.monthIncome)} / {fmt(store.data.settings.monthlyGoal)} ₽</div>
+            {bestMonth && <div style={{fontSize:12,color:'var(--text2)'}}>Лучший: <strong style={{color:'var(--green)'}}>{bestMonth.month} · {fmt(bestMonth.income)} ₽</strong></div>}
+          </div>
         </div>
+
         <div className="progress" style={{height:8}}>
           <div className="progress-fill" style={{
             width: Math.min(100, Math.round(s.monthIncome/store.data.settings.monthlyGoal*100))+'%',
             background:'linear-gradient(90deg,#0ea5e9,#22d0e4)'
           }}/>
         </div>
+
         <div style={{fontSize:11,color:'var(--text2)',marginTop:6}}>
           {Math.round(s.monthIncome/store.data.settings.monthlyGoal*100)}% выполнено
           {' · '}осталось {fmt(Math.max(0, store.data.settings.monthlyGoal-s.monthIncome))} ₽
+          {filteredMonthStats && (
+            <span style={{marginLeft:12,color:'var(--text2)'}}>· Выбранный месяц: {fmt(filteredMonthStats.income)} ₽ / {fmt(filteredMonthStats.expense)} ₽</span>
+          )}
         </div>
       </div>
 
