@@ -183,8 +183,8 @@ export default function DailyPlanner() {
   }
 
   function toggleTask(taskId) {
-    const tasks = allActiveTasks;
-    const updated = allTodayTasks.map(t => t.id === taskId ? { ...t, done: !t.done } : t);
+    const tasks = allTodayTasks;
+    const updated = tasks.map(t => t.id === taskId ? { ...t, done: !t.done } : t);
 
     store.update(prev => ({
       ...prev,
