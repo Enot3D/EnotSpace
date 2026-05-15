@@ -48,17 +48,30 @@ export default function DailyPlanner() {
   const dailyTasks = store.data.dailyTasks || {};
   const userCategories = store.data.userCategories || {};
 
+  useEffect(() => {
+    if (selectedCategory === 'all') {
+      setNewTaskCategory('');
+      return;
+    }
+    setNewTaskCategory(selectedCategory);
+  }, [selectedCategory]);
+
   // Определяем, чьи задачи показываем
   const viewingUserId = showManagement && managementUserId ? managementUserId : currentUserId;
   const allTodayTasks = (dailyTasks[selectedDate]?.[viewingUserId]) || [];
 
-  // Фильтрация: показываем только задачи, которые не перенесены ИЛИ перенесены, но это не сегодняшний день
-  const allActiveTasks = allTodayTasks.filter(t => !t.movedToDate || selectedDate !== getTodayString());
+  // Задачи, которые остаются на выбранный день
+  const activeTasks = allTodayTasks.filter(t => !t.movedToDate);
+  const movedTasks = allTodayTasks.filter(t => !!t.movedToDate);
 
   // Фильтрация по категории
   const todayTasks = selectedCategory === 'all'
-    ? allActiveTasks
-    : allActiveTasks.filter(t => t.category === selectedCategory);
+    ? activeTasks
+    : activeTasks.filter(t => t.category === selectedCategory);
+
+  const visibleMovedTasks = selectedCategory === 'all'
+    ? movedTasks
+    : movedTasks.filter(t => t.category === selectedCategory);
 
   // Категории текущего пользователя
   const myCategories = userCategories[viewingUserId] || [];
@@ -101,7 +114,7 @@ export default function DailyPlanner() {
         }));
       }
     }
-  }, []);
+  }, [dailyTasks, currentUserId, store]);
 
   function getTodayString() {
     const d = new Date();
@@ -142,13 +155,14 @@ export default function DailyPlanner() {
   function addTask() {
     if (!newTaskTitle.trim()) return;
 
+    const category = newTaskCategory || (selectedCategory !== 'all' ? selectedCategory : null);
     const task = {
       id: uuid(),
       title: newTaskTitle.trim(),
       done: false,
       createdAt: new Date().toISOString(),
       blockedUntil: null,
-      category: newTaskCategory || null,
+      category,
     };
 
     const targetUserId = showManagement && managementUserId ? managementUserId : currentUserId;
@@ -234,6 +248,8 @@ export default function DailyPlanner() {
   }
 
   function moveTask(taskId, toDate) {
+    if (toDate === selectedDate) return;
+
     const tasks = allTodayTasks;
     const task = tasks.find(t => t.id === taskId);
     if (!task) return;
@@ -263,8 +279,7 @@ export default function DailyPlanner() {
   }
 
   function blockTask(taskId, untilDate) {
-    const tasks = todayTasks;
-    const updated = tasks.map(t => t.id === taskId ? { ...t, blockedUntil: untilDate } : t);
+    const updated = allTodayTasks.map(t => t.id === taskId ? { ...t, blockedUntil: untilDate } : t);
 
     store.update(prev => ({
       ...prev,
@@ -287,8 +302,7 @@ export default function DailyPlanner() {
   }
 
   function unblockTask(taskId) {
-    const tasks = todayTasks;
-    const updated = tasks.map(t => t.id === taskId ? { ...t, blockedUntil: null } : t);
+    const updated = allTodayTasks.map(t => t.id === taskId ? { ...t, blockedUntil: null } : t);
 
     store.update(prev => ({
       ...prev,
@@ -303,7 +317,7 @@ export default function DailyPlanner() {
   }
 
   function delegateTask(taskId, toUserId) {
-    const tasks = todayTasks;
+    const tasks = allTodayTasks;
     const task = tasks.find(t => t.id === taskId);
     if (!task) return;
 
@@ -316,7 +330,7 @@ export default function DailyPlanner() {
         ...prev.dailyTasks,
         [selectedDate]: {
           ...(prev.dailyTasks[selectedDate] || {}),
-          [currentUserId]: updatedCurrent,
+          [viewingUserId]: updatedCurrent,
           [toUserId]: [...targetTasks, { ...task, done: false }],
         },
       },
@@ -386,15 +400,15 @@ export default function DailyPlanner() {
   }
 
   function getCategoryStats(categoryId) {
-    const categoryTasks = allActiveTasks.filter(t => t.category === categoryId);
+    const categoryTasks = activeTasks.filter(t => t.category === categoryId);
     const total = categoryTasks.length;
     const done = categoryTasks.filter(t => t.done).length;
     return { total, done, allDone: total > 0 && done === total };
   }
 
-  // Прогресс дня (по всем активным задачам, не только отфильтрованным)
-  const totalTasks = allActiveTasks.length;
-  const doneTasks = allActiveTasks.filter(t => t.done).length;
+  // Прогресс дня (по задачам, которые остаются на выбранный день)
+  const totalTasks = activeTasks.length;
+  const doneTasks = activeTasks.filter(t => t.done).length;
   const progress = totalTasks > 0 ? Math.round((doneTasks / totalTasks) * 100) : 0;
 
   // Список доступных дат (последние 30 дней)
@@ -959,7 +973,7 @@ export default function DailyPlanner() {
 
       {/* Список задач */}
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-        {todayTasks.length === 0 ? (
+        {todayTasks.length === 0 && visibleMovedTasks.length === 0 ? (
           <div style={{
             textAlign: 'center',
             padding: 40,
@@ -969,7 +983,8 @@ export default function DailyPlanner() {
             Нет задач на этот день
           </div>
         ) : (
-          todayTasks.map(task => {
+          <>
+            {todayTasks.map(task => {
             const blocked = isTaskBlocked(task);
             const canDelegate = isAdmin && !showManagement && viewingUserId === currentUserId;
             const taskCategory = task.category ? getCategoryById(task.category) : null;
@@ -1325,7 +1340,48 @@ export default function DailyPlanner() {
                 )}
               </div>
             );
-          })
+          })}
+
+            {visibleMovedTasks.length > 0 && (
+              <div style={{ marginTop: 16, padding: 16, background: 'var(--bg1)', border: '1px solid var(--border)', borderRadius: 12 }}>
+                <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--text)', marginBottom: 12 }}>Перенесённые задачи</div>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                  {visibleMovedTasks.map(task => {
+                    const taskCategory = task.category ? getCategoryById(task.category) : null;
+                    return (
+                      <div
+                        key={task.id}
+                        style={{
+                          background: 'var(--bg0)',
+                          border: '1px dashed var(--orange)',
+                          borderRadius: 12,
+                          padding: 12,
+                          opacity: 0.75,
+                        }}
+                      >
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                          <span style={{ width: 24, height: 24, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: 14, color: 'var(--text-dim)' }}>
+                            ↪
+                          </span>
+                          {taskCategory && (
+                            <span style={{ fontSize: 18, flexShrink: 0 }}>
+                              {taskCategory.icon}
+                            </span>
+                          )}
+                          <div style={{ flex: 1, fontSize: 16, color: 'var(--orange)' }}>
+                            {task.title}
+                            <span style={{ marginLeft: 8, fontSize: 12, color: 'var(--orange)' }}>
+                              на {new Date(task.movedToDate + 'T00:00:00').toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' })}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </>
         )}
       </div>
     </div>
