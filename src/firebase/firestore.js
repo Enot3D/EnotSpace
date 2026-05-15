@@ -45,7 +45,7 @@ export function subscribeToOrgData(orgId, callback) {
       callback({ success: false, error: 'Organization not found' });
     }
   }, (error) => {
-    callback({ success: false, error: error.message });
+    callback({ success: false, error: error.message, code: error.code });
   });
 }
 

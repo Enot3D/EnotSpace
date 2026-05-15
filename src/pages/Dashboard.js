@@ -1,8 +1,40 @@
-import React, { useContext } from 'react';
+import React, { useContext, useState } from 'react';
 import { StoreContext, NavContext } from '../App';
 
 function fmt(n) {
   return new Intl.NumberFormat('ru-RU').format(Math.round(n));
+}
+
+function calcQuickCost({ materialId, materialGrams, printerId, printHours, quantity, modelingPrice }, store) {
+  const mat     = (store.data.materials||[]).find(m=>m.id===materialId);
+  const printer = (store.data.printers||[]).find(p=>p.id===printerId);
+  const { electricityRate=6.5, laborRatePerHour=0, defaultMargin=40 } = store.data.settings||{};
+
+  const grams = Number(materialGrams)||0;
+  const hours = Number(printHours)||0;
+  const qty   = Math.max(1, Number(quantity)||1);
+  const model = Number(modelingPrice)||0;
+
+  const material     = mat ? (grams/100)*mat.costPer100g : 0;
+  const electricity  = printer ? hours*(printer.powerW/1000)*electricityRate : 0;
+  const amortization = printer ? hours*(printer.amortizationPerHour||0) : 0;
+  const labor        = hours*laborRatePerHour;
+  const unitCost     = material + electricity + amortization + labor;
+  const total        = unitCost*qty + model;
+  const suggested    = unitCost > 0 ? Math.round((unitCost / (1 - defaultMargin/100)) * qty + model) : 0;
+
+  return {
+    material: Math.round(material),
+    electricity: Math.round(electricity),
+    amortization: Math.round(amortization),
+    labor: Math.round(labor),
+    modeling: Math.round(model),
+    unitCost: Math.round(unitCost),
+    total: Math.round(total),
+    suggested,
+    printerName: printer?.name || '—',
+    materialName: mat?.name || '—',
+  };
 }
 
 function timeAgo(dateStr) {
@@ -31,6 +63,16 @@ export default function Dashboard() {
   const { data, getAlerts, getFinanceStats } = store;
   const alerts = getAlerts();
   const s = getFinanceStats();
+
+  const [showCalc, setShowCalc] = useState(false);
+  const [printerId, setPrinterId] = useState(data.printers?.[0]?.id || '');
+  const [materialId, setMaterialId] = useState(data.materials?.[0]?.id || '');
+  const [printHours, setPrintHours] = useState('1');
+  const [materialGrams, setMaterialGrams] = useState('100');
+  const [quantity, setQuantity] = useState('1');
+  const [modelingPrice, setModelingPrice] = useState('0');
+
+  const calc = calcQuickCost({ materialId, materialGrams, printerId, printHours, quantity, modelingPrice }, store);
 
   const activeOrders = data.orders.filter(o => ['new','in_progress'].includes(o.status)).slice(0,4);
   const lowMaterials = data.materials.filter(m => m.quantity <= m.minQuantity);
@@ -274,6 +316,81 @@ export default function Dashboard() {
         </div>
       </div>
 
+      {showCalc && (
+        <div style={{ position:'fixed', inset:0, background:'rgba(0,0,0,0.45)', zIndex:1200, display:'flex', alignItems:'center', justifyContent:'center', padding:16 }}>
+          <div style={{ width:'100%', maxWidth:560, background:'var(--bg1)', borderRadius:24, padding:24, position:'relative', boxShadow:'0 22px 48px rgba(0,0,0,0.22)' }}>
+            <button onClick={() => setShowCalc(false)} style={{ position:'absolute', top:16, right:16, width:36, height:36, borderRadius:12, border:'none', background:'var(--red)', color:'#fff', cursor:'pointer' }}>✕</button>
+            <h2 style={{ margin:0, marginBottom:14, fontSize:20, color:'var(--text)' }}>Калькулятор стоимости печати</h2>
+            <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:12, marginBottom:14 }}>
+              <label style={{ display:'flex', flexDirection:'column', gap:6, fontSize:12, color:'var(--text2)' }}>
+                Принтер
+                <select value={printerId} onChange={e => setPrinterId(e.target.value)} style={{ padding:'10px 12px', borderRadius:12, border:'1px solid var(--border)', background:'var(--bg0)', color:'var(--text)' }}>
+                  <option value="">Не выбран</option>
+                  {data.printers.map(p => <option key={p.id} value={p.id}>{p.name || p.id}</option>)}
+                </select>
+              </label>
+              <label style={{ display:'flex', flexDirection:'column', gap:6, fontSize:12, color:'var(--text2)' }}>
+                Материал
+                <select value={materialId} onChange={e => setMaterialId(e.target.value)} style={{ padding:'10px 12px', borderRadius:12, border:'1px solid var(--border)', background:'var(--bg0)', color:'var(--text)' }}>
+                  <option value="">Не выбран</option>
+                  {data.materials.map(m => <option key={m.id} value={m.id}>{m.name || m.id}</option>)}
+                </select>
+              </label>
+              <label style={{ display:'flex', flexDirection:'column', gap:6, fontSize:12, color:'var(--text2)' }}>
+                Время печати (ч)
+                <input type="number" min="0" step="0.1" value={printHours} onChange={e => setPrintHours(e.target.value)} style={{ padding:'10px 12px', borderRadius:12, border:'1px solid var(--border)', background:'var(--bg0)', color:'var(--text)' }} />
+              </label>
+              <label style={{ display:'flex', flexDirection:'column', gap:6, fontSize:12, color:'var(--text2)' }}>
+                Расход пластика (г)
+                <input type="number" min="0" step="1" value={materialGrams} onChange={e => setMaterialGrams(e.target.value)} style={{ padding:'10px 12px', borderRadius:12, border:'1px solid var(--border)', background:'var(--bg0)', color:'var(--text)' }} />
+              </label>
+              <label style={{ display:'flex', flexDirection:'column', gap:6, fontSize:12, color:'var(--text2)' }}>
+                Количество
+                <input type="number" min="1" step="1" value={quantity} onChange={e => setQuantity(e.target.value)} style={{ padding:'10px 12px', borderRadius:12, border:'1px solid var(--border)', background:'var(--bg0)', color:'var(--text)' }} />
+              </label>
+              <label style={{ display:'flex', flexDirection:'column', gap:6, fontSize:12, color:'var(--text2)' }}>
+                Моделирование (₽)
+                <input type="number" min="0" step="1" value={modelingPrice} onChange={e => setModelingPrice(e.target.value)} style={{ padding:'10px 12px', borderRadius:12, border:'1px solid var(--border)', background:'var(--bg0)', color:'var(--text)' }} />
+              </label>
+            </div>
+            <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:12, marginBottom:16 }}>
+              <div style={{ padding:14, borderRadius:16, background:'var(--bg2)', border:'1px solid var(--border)' }}>
+                <div style={{ fontSize:11, color:'var(--text2)', marginBottom:6 }}>Себестоимость / шт</div>
+                <div style={{ fontSize:24, fontWeight:700, color:'var(--text0)' }}>{fmt(calc.unitCost)} ₽</div>
+              </div>
+              <div style={{ padding:14, borderRadius:16, background:'var(--bg2)', border:'1px solid var(--border)' }}>
+                <div style={{ fontSize:11, color:'var(--text2)', marginBottom:6 }}>Общая цена</div>
+                <div style={{ fontSize:24, fontWeight:700, color:'var(--cyan)' }}>{fmt(calc.total)} ₽</div>
+              </div>
+            </div>
+            <div style={{ display:'grid', gridTemplateColumns:'repeat(2,1fr)', gap:10, marginBottom:18 }}>
+              {[
+                { label:'Материал', value:`${fmt(calc.material)} ₽`, note: calc.materialName },
+                { label:'Электричество', value:`${fmt(calc.electricity)} ₽`, note: `тариф ${store.data.settings?.electricityRate || 0} ₽/кВт·ч` },
+                { label:'Амортизация', value:`${fmt(calc.amortization)} ₽`, note: calc.printerName },
+                { label:'Труд', value:`${fmt(calc.labor)} ₽`, note: `ставка ${store.data.settings?.laborRatePerHour || 0} ₽/ч` },
+              ].map(item => (
+                <div key={item.label} style={{ padding:12, borderRadius:12, background:'var(--bg3)', border:'1px solid var(--border)' }}>
+                  <div style={{ fontSize:11, color:'var(--text2)', marginBottom:4 }}>{item.label}</div>
+                  <div style={{ fontSize:15, fontWeight:700, color:'var(--text0)' }}>{item.value}</div>
+                  <div style={{ fontSize:10, color:'var(--text3)', marginTop:4 }}>{item.note}</div>
+                </div>
+              ))}
+            </div>
+            <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', gap:10 }}>
+              <div>
+                <div style={{ fontSize:11, color:'var(--text2)', marginBottom:4 }}>Рекомендуемая цена</div>
+                <div style={{ fontSize:20, fontWeight:700, color:'var(--green)' }}>{fmt(calc.suggested)} ₽</div>
+              </div>
+              <button onClick={() => setShowCalc(false)} style={{ padding:'12px 20px', borderRadius:12, border:'none', background:'var(--cyan)', color:'#fff', fontWeight:700, cursor:'pointer' }}>Закрыть</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      <button onClick={() => setShowCalc(true)} style={{ position:'fixed', right:18, bottom:88, zIndex:1100, width:60, height:60, borderRadius:20, border:'none', background:'var(--cyan)', color:'#fff', fontSize:24, cursor:'pointer', boxShadow:'0 16px 40px rgba(0,0,0,0.18)' }} title="Калькулятор печати">
+        🧮
+      </button>
     </div>
   );
 }

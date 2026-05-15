@@ -84,13 +84,15 @@ export function useStore(user, orgId) {
   const [data, setData] = useState(loadData);
   const [syncing, setSyncing] = useState(false);
   const [syncError, setSyncError] = useState(null);
+  const [syncDisabled, setSyncDisabled] = useState(false);
 
   // Подписка на изменения в Firestore (реалтайм синхронизация)
   useEffect(() => {
-    if (!user || !orgId) return;
+    if (!user || !orgId || syncDisabled) return;
 
     setSyncing(true);
-    const unsubscribe = subscribeToOrgData(orgId, (result) => {
+    let unsubscribe = () => {};
+    unsubscribe = subscribeToOrgData(orgId, (result) => {
       setSyncing(false);
       if (result.success && result.data) {
         setData(prev => {
@@ -107,12 +109,19 @@ export function useStore(user, orgId) {
         });
         setSyncError(null);
       } else {
-        setSyncError(result.error);
+        const message = result.code === 'permission-denied'
+          ? 'Firestore permission denied. Работа в локальном режиме.'
+          : result.error;
+        setSyncError(message);
+        if (result.code === 'permission-denied') {
+          setSyncDisabled(true);
+          unsubscribe();
+        }
       }
     });
 
     return () => unsubscribe();
-  }, [user, orgId]);
+  }, [user, orgId, syncDisabled]);
 
   const update = useCallback((updater) => {
     setData(prev => {
@@ -124,17 +133,20 @@ export function useStore(user, orgId) {
       // Сохраняем локально
       saveData(cleaned);
 
-      // Сохраняем в Firestore если есть пользователь
-      if (user && orgId) {
+      // Сохраняем в Firestore если есть пользователь и синхронизация разрешена
+      if (user && orgId && !syncDisabled) {
         saveOrgData(orgId, cleaned).catch(err => {
           console.error('Firestore save failed:', err);
           setSyncError(err.message);
+          if (err.code === 'permission-denied' || err.message?.toLowerCase().includes('permission')) {
+            setSyncDisabled(true);
+          }
         });
       }
 
-      return cleaned;
+        return cleaned;
     });
-  }, [user, orgId]);
+  }, [user, orgId, syncDisabled]);
 
   const addItem = useCallback((key, item) =>
     update(prev => ({ ...prev, [key]: [...(prev[key]||[]), item] })), [update]);
