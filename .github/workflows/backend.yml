@@ -85,7 +85,7 @@ jobs:
         working-directory: backend
     steps:
       - uses: actions/checkout@v4
-      - name: Start API, worker and private MinIO
+      - name: Start API, worker and private SeaweedFS
         run: |
           sh ops/local-env.sh
           docker compose config --quiet
