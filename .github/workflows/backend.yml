@@ -98,7 +98,8 @@ jobs:
         run: docker compose logs --no-color --tail=60
 
   slicer-test:
-    runs-on: ubuntu-24.04
+    # The container needs unprivileged UID mappings for Bubblewrap.
+    runs-on: ubuntu-22.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
