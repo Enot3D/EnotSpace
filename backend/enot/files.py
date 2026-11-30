@@ -59,6 +59,8 @@ class ObjectStorage:
                 connect_timeout=3,
                 read_timeout=10,
                 retries={"total_max_attempts": 2},
+                request_checksum_calculation="when_required",
+                response_checksum_validation="when_required",
             ),
         )
 

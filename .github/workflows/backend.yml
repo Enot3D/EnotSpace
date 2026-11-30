@@ -51,8 +51,6 @@ jobs:
           node-version: '22'
       - run: uv sync --locked
       - run: uv run ruff check . && uv run ruff format --check .
-      - name: Validate local Compose configuration
-        run: sh ops/local-env.sh && docker compose config --quiet
       - name: Start Firebase Auth emulator
         run: |
           npm install --prefix "$RUNNER_TEMP/enot-firebase" firebase-tools@15.37.0
@@ -78,3 +76,23 @@ jobs:
       - name: Print emulator log on failure
         if: failure()
         run: tail -60 "$RUNNER_TEMP/enot-firebase.log"
+
+  compose-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - name: Start API, worker and private MinIO
+        run: |
+          sh ops/local-env.sh
+          docker compose config --quiet
+          docker compose up -d --build
+          curl --fail --retry 30 --retry-connrefused --retry-delay 2 http://127.0.0.1:8000/readyz
+      - name: Validate the order cycle with a model
+        run: docker compose exec -T api python -m enot.local_smoke
+      - name: Print container logs on failure
+        if: failure()
+        run: docker compose logs --no-color --tail=60

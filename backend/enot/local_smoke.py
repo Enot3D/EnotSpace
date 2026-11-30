@@ -2,6 +2,7 @@
 
 import json
 import os
+import time
 from datetime import timedelta
 from urllib.error import HTTPError
 from urllib.request import ProxyHandler, Request, build_opener
@@ -15,16 +16,17 @@ from .core import Config, now
 HTTP = build_opener(ProxyHandler({}))
 
 
-def call(url, body=None, *, token=None, method="POST"):
-    headers = {"Content-Type": "application/json", "Idempotency-Key": uuid4().hex}
+def call(url, body=None, *, token=None, method="POST", raw_response=False):
+    binary = isinstance(body, bytes)
+    content_type = "application/octet-stream" if binary else "application/json"
+    headers = {"Content-Type": content_type, "Idempotency-Key": uuid4().hex}
     if token:
         headers["Authorization"] = f"Bearer {token}"
-    request = Request(
-        url, data=json.dumps(body).encode() if body is not None else None, method=method, headers=headers
-    )
+    payload = body if binary or body is None else json.dumps(body).encode()
+    request = Request(url, data=payload, method=method, headers=headers)
     try:
         with HTTP.open(request, timeout=15) as response:
-            return json.load(response)
+            return response.read() if raw_response else json.load(response)
     except HTTPError as error:
         raise RuntimeError(
             f"{method} {url.split('?')[0]}: HTTP {error.code} {error.read().decode()}"
@@ -63,10 +65,23 @@ def main():
         {"revision": 0, "name": "Synthetic smoke studio", "description": "", "public": True},
         method="PUT",
     )
+    model = b"v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\n"
+    asset = send(f"{public}/files?filename=support.obj", model, token=buyer)
+    asset_path = f"{public}/files/{asset['id']}"
+    for _ in range(25):
+        if asset["state"] in {"ready", "rejected"}:
+            break
+        time.sleep(1)
+        asset = send(asset_path, token=buyer, method="GET")
+    assert asset["state"] == "ready", asset
+    link = send(f"{asset_path}/download-link", token=buyer)["url"]
+    host_url = api.removesuffix("/v1")
+    assert call(f"{host_url}{link}", token=buyer, method="GET", raw_response=True) == model
     incoming = send(
         f"{public}/requests",
         {
-            "kind": "brief",
+            "kind": "model",
+            "asset_ids": [asset["id"]],
             "priority": "strength",
             "load": 4,
             "quantity": 2,
