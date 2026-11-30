@@ -165,7 +165,11 @@ def create_quote(scope, request_id, data, *, engineering=None):
         "lines": [
             line.technical.model_dump(
                 mode="json",
-                exclude={"nesting"} if line.technical.nesting is None else None,
+                exclude={
+                    field
+                    for field in ("nesting", "sla_nesting")
+                    if getattr(line.technical, field) is None
+                },
             )
             if line.technical
             else {}

@@ -104,6 +104,12 @@ class NestingProcess(Input):
     raft_expansion_mm: float = Field(default=3, ge=0, le=20)
 
 
+class SlaNestingProcess(Input):
+    platform_lift_mm: float = Field(default=5, ge=0, le=40)
+    base_height_mm: float = Field(default=2, ge=0, le=20)
+    base_margin_mm: float = Field(default=3, ge=0, le=30)
+
+
 class Technical(Input):
     technology: Literal["fdm", "sla", "other"]
     material_id: UUID | None = None
@@ -111,6 +117,7 @@ class Technical(Input):
     infill_percent: int | None = Field(default=None, ge=0, le=100)
     notes: str = Field(default="", max_length=2000)
     nesting: NestingProcess | None = None
+    sla_nesting: SlaNestingProcess | None = None
 
 
 class QuoteLine(Input):

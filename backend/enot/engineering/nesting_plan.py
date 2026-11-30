@@ -15,6 +15,7 @@ from .contracts import MaterialProfile, PrinterProfile, Tariff
 from .nesting import (
     Copy,
     Model,
+    NestingBudgetExceeded,
     NestingError,
     Toolpaths,
     bed_outline,
@@ -28,7 +29,7 @@ from .pricing import EstimateError, Usage, price
 from .prusa import Cancelled, SliceError
 
 D = Decimal
-METHOD = "enot-smart-nesting-1"
+METHOD = "enot-smart-nesting-2"
 HEURISTICS = {
     "bottom_left": partial(pack, algorithm="bottom_left"),
     "outline": partial(pack, algorithm="outline"),
@@ -49,7 +50,7 @@ def build_copies(rows, load):
         if key not in model_cache:
             triangles += report["triangles"]
             if triangles > ASSET_TRIANGLES:
-                raise NestingError("nesting_geometry_budget")
+                raise NestingBudgetExceeded("nesting_geometry_budget")
             model_cache[key] = Model(mesh, row["axes"])
         for number in range(1, row["quantity"] + 1):
             copy_id = f"{row['item_id']}:{number}"
@@ -80,6 +81,26 @@ def direct_costs(copies, printer, tariff):
 
 def equipment_process(profile, process):
     return process | {"bed_outline_mm": list(bed_outline(profile).exterior.coords)[:-1]}
+
+
+def describe_plate(index, plate, usable_area):
+    return {
+        "index": index,
+        "placements": [p.geometry | {"item_id": p.copy.id.rsplit(":", 1)[0]} for p in plate],
+        "used_percent": round(100 * sum(p.footprint.body.area for p in plate) / usable_area, 3),
+    }
+
+
+def geometry_plan(plates, printer, process):
+    usable_area = working_area(printer).area
+    z = process["platform_lift_mm"] + process["base_height_mm"]
+    described = []
+    for index, plate in enumerate(plates):
+        data = describe_plate(index, plate, usable_area)
+        for output, placement in zip(data["placements"], plate, strict=True):
+            output.update({"z_mm": z, "total_height_mm": round(z + placement.footprint.height, 6)})
+        described.append(data)
+    return {"plates": described, "feasible": None, "verified": False, "verification": "geometry_only"}
 
 
 def score_plan(
@@ -133,10 +154,8 @@ def score_plan(
             elapsed += tariff.postprocess_minutes_per_piece * plate_quantities[order_id] * 60
             completions[order_id] = start + timedelta(seconds=elapsed)
         plate_results.append(
-            {
-                "index": plate_number,
-                "placements": [p.geometry | {"item_id": p.copy.id.rsplit(":", 1)[0]} for p in plate],
-                "used_percent": round(100 * sum(p.footprint.body.area for p in plate) / usable.area, 3),
+            describe_plate(plate_number, plate, usable.area)
+            | {
                 "print_seconds": usage.print_seconds,
                 "usage": asdict(usage),
                 "shared_cost_cents": shared,
@@ -183,94 +202,135 @@ def score_plan(
 
 def compare(payload, load, slice_plate, check, *, heuristics=None):
     heuristics = HEURISTICS if heuristics is None else heuristics
-    copies = build_copies(payload["items"], load)
+    technology = payload["process"].get("technology", "fdm")
+    sla = technology == "sla"
     material = MaterialProfile.model_validate(payload["material"]["data"])
-    tariff = Tariff.model_validate(payload["tariff"]["data"])
     stock = payload["inventory"]
-    available = D(stock["on_hand"]) - D(stock["reserved"])
+    tariff = None if sla else Tariff.model_validate(payload["tariff"]["data"])
+    available = None if sla else D(stock["on_hand"]) - D(stock["reserved"])
     request_start = payload["request"].get("start_after")
     start = max(now(), datetime.fromisoformat(request_start)) if request_start else now()
     manual = payload.get("manual")
     checks, options = [], []
-    for profile in payload["printers"]:
-        check()
-        printer = PrinterProfile.model_validate(profile["data"])
-        process = equipment_process(printer, payload["process"])
-        saved_layouts = {}
-        for algorithm in ("manual",) if manual else heuristics:
-            check()
-            option_id = f"{profile['code']}.{algorithm}"
-            began = time.perf_counter()
-            attempt = {"id": option_id, "printer": profile["code"], "algorithm": algorithm}
-            checks.append(attempt)
-            try:
-                if manual:
-                    plates = manual_layout(copies, printer, process, manual["placements"])
-                    missing = []
-                else:
-                    plates, missing = heuristics[algorithm](copies, printer, process, check=check)
-                attempt.update(
-                    {
-                        "packing_ms": round((time.perf_counter() - began) * 1000, 2),
-                        "unplaced": missing,
-                        "placed_count": len(copies) - len(missing),
-                        "plate_count": len(plates),
-                    }
-                )
-                if missing:
-                    attempt["reason"] = "nesting_no_valid_placement"
-                    continue
-                layout_key = fingerprint(
-                    [[(p.copy.id, p.x, p.y, p.angle) for p in plate] for plate in plates]
-                )
-                if layout_key not in saved_layouts:
-                    saved_layouts[layout_key] = score_plan(
-                        copies,
-                        plates,
-                        profile,
-                        printer,
-                        tariff,
-                        material,
-                        stock["unit_cost_cents"],
-                        process,
-                        slice_plate,
-                        check,
-                        start,
-                    )
-                result = saved_layouts[layout_key]
-                feasible = result["required_with_waste_g"] <= available and not result["late_order_ids"]
-                options.append(
-                    result
-                    | attempt
-                    | {
-                        "printer_profile": profile,
-                        "bed": mapping(bed_outline(printer)),
-                        "working_area": mapping(working_area(printer)),
-                        "process": process,
-                        "feasible": feasible,
-                        "stock_sufficient": result["required_with_waste_g"] <= available,
-                        "verified": True,
-                    }
-                )
-                attempt["verified"] = True
-            except Cancelled:
-                raise
-            except (NestingError, SliceError, EstimateError) as error:
-                attempt["reason"] = str(error)
-    options.sort(
-        key=lambda option: (
-            not option["feasible"],
-            option["cost_cents"],
-            len(option["plates"]),
-            option["print_seconds"],
-            option["id"],
+    budget_reason = None
+
+    def score(plates, profile, printer, process):
+        if sla:
+            return geometry_plan(plates, printer, process)
+        result = score_plan(
+            copies,
+            plates,
+            profile,
+            printer,
+            tariff,
+            material,
+            stock["unit_cost_cents"],
+            process,
+            slice_plate,
+            check,
+            start,
         )
-    )
+        enough_stock = result["required_with_waste_g"] <= available
+        return result | {
+            "feasible": enough_stock and not result["late_order_ids"],
+            "stock_sufficient": enough_stock,
+            "verified": True,
+            "verification": "fdm_slicer",
+        }
+
+    try:
+        copies = build_copies(payload["items"], load)
+        for profile in payload["printers"]:
+            check()
+            printer = PrinterProfile.model_validate(profile["data"])
+            process = equipment_process(printer, payload["process"])
+            saved_layouts = {}
+            for algorithm in ("manual",) if manual else heuristics:
+                check()
+                option_id = f"{profile['code']}.{algorithm}"
+                began = time.perf_counter()
+                attempt = {"id": option_id, "printer": profile["code"], "algorithm": algorithm}
+                checks.append(attempt)
+                try:
+                    if manual:
+                        plates = manual_layout(copies, printer, process, manual["placements"], check)
+                        missing = []
+                    else:
+                        plates, missing = heuristics[algorithm](copies, printer, process, check=check)
+                    attempt.update(
+                        {
+                            "packing_ms": round((time.perf_counter() - began) * 1000, 2),
+                            "unplaced": missing,
+                            "placed_count": len(copies) - len(missing),
+                            "plate_count": len(plates),
+                        }
+                    )
+                    if missing:
+                        attempt["reason"] = "nesting_no_valid_placement"
+                        continue
+                    layout_key = fingerprint(
+                        [[(p.copy.id, p.x, p.y, p.angle) for p in plate] for plate in plates]
+                    )
+                    if layout_key not in saved_layouts:
+                        saved_layouts[layout_key] = score(plates, profile, printer, process)
+                    result = saved_layouts[layout_key]
+                    attempt.update(
+                        {
+                            "geometry_verified": True,
+                            "verified": result["verified"],
+                            "used_percent": [plate["used_percent"] for plate in result["plates"]],
+                        }
+                    )
+                    options.append(
+                        result
+                        | attempt
+                        | {
+                            "printer_profile": profile,
+                            "bed": mapping(bed_outline(printer)),
+                            "working_area": mapping(working_area(printer)),
+                            "process": process,
+                        }
+                    )
+                except NestingBudgetExceeded:
+                    attempt["reason"] = "nesting_budget_exhausted"
+                    raise
+                except Cancelled:
+                    raise
+                except (NestingError, SliceError, EstimateError) as error:
+                    attempt["reason"] = str(error)
+        check()
+    except NestingBudgetExceeded as error:
+        budget_reason = str(error) or "nesting_time_limit"
+
+    if sla:
+        options.sort(
+            key=lambda option: (
+                len(option["plates"]),
+                -sum(plate["used_percent"] for plate in option["plates"]),
+                option["id"],
+            )
+        )
+    else:
+        options.sort(
+            key=lambda option: (
+                not option["feasible"],
+                option["cost_cents"],
+                len(option["plates"]),
+                option["print_seconds"],
+                option["id"],
+            )
+        )
+    best = next((option["id"] for option in options if sla or option["feasible"]), None)
     return {
         "method": METHOD,
+        "technology": technology,
         "options": options,
         "comparisons": checks,
-        "start_assumed_at": start,
+        "budget_exhausted": budget_reason is not None,
+        "budget_reason": budget_reason,
+        "comparison_complete": budget_reason is None,
+        "best_option_id": best,
+        "start_assumed_at": None if sla else start,
         "incompatible_printers": payload["incompatible_printers"],
         "material_profile": payload["material"],
         "tariff": payload["tariff"],

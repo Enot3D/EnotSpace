@@ -25,6 +25,10 @@ class NestingError(ValueError):
     pass
 
 
+class NestingBudgetExceeded(Exception):
+    pass
+
+
 def polygon(points):
     contour = Polygon(points)
     if contour.is_empty or not contour.is_valid or contour.area <= EPSILON:
@@ -133,14 +137,17 @@ class Placement:
 
 
 def spaces(footprint, profile, process):
-    margin = (
-        max(
-            process["brim_mm"],
-            process["raft_expansion_mm"] if process["raft_layers"] else 0,
-            profile.support_clearance_mm if process["supports"] else 0,
+    if profile.technology == "sla":
+        margin = max(process["base_margin_mm"], profile.support_clearance_mm)
+    else:
+        margin = (
+            max(
+                process["brim_mm"],
+                process["raft_expansion_mm"] if process["raft_layers"] else 0,
+                profile.support_clearance_mm if process["supports"] else 0,
+            )
+            + profile.nozzle_mm
         )
-        + profile.nozzle_mm
-    )
     envelope = footprint.body.buffer(margin, join_style="mitre", mitre_limit=2)
     clearance = envelope.buffer(profile.spacing_mm / 2, join_style="mitre", mitre_limit=2)
     return envelope, clearance
@@ -155,8 +162,12 @@ def overlap(candidate, tree):
 def options(model, profile, process, angles):
     for angle in angles:
         footprint = model.footprint(angle)
-        layers = process["raft_layers"] + int(process["raft_layers"] > 0)
-        if footprint.height + layers * process["layer_height_mm"] <= profile.bed_mm[2] + EPSILON:
+        if profile.technology == "sla":
+            z_extra = process["platform_lift_mm"] + process["base_height_mm"]
+        else:
+            layers = process["raft_layers"] + int(process["raft_layers"] > 0)
+            z_extra = layers * process["layer_height_mm"]
+        if footprint.height + z_extra <= profile.bed_mm[2] + EPSILON:
             yield angle, footprint, *spaces(footprint, profile, process)
 
 
@@ -210,12 +221,14 @@ def candidate_origins(area, placed, clearance, outline):
     return sorted(set(sorted(contacts)[:SEARCH_LIMIT]) | edges)
 
 
-def place_copy(copy, variants, area, plate, outline):
+def place_copy(copy, variants, area, plate, outline, check):
     tree = STRtree([p.clearance for p in plate]) if plate else None
     best = None
     for angle, footprint, envelope, clearance in variants:
         min_x, min_y = clearance.bounds[:2]
-        for y, x in candidate_origins(area, plate, clearance, outline):
+        for index, (y, x) in enumerate(candidate_origins(area, plate, clearance, outline)):
+            if index % 64 == 0:
+                check()
             score = (round(y + min_y, 6), round(x + min_x, 6), angle)
             if best is not None and score >= best[0]:
                 break
@@ -252,10 +265,10 @@ def pack(copies, profile, process, algorithm, check=lambda: None):
     area = working_area(profile)
     shapely.prepare(area)
     outline = algorithm == "outline"
-    variants = {
-        model: tuple(unique_variants(model, profile, process))
-        for model in dict.fromkeys(copy.model for copy in copies)
-    }
+    variants = {}
+    for model in dict.fromkeys(copy.model for copy in copies):
+        check()
+        variants[model] = tuple(unique_variants(model, profile, process))
 
     def weight(copy):
         return copy.model.footprint(0).body.area
@@ -274,13 +287,13 @@ def pack(copies, profile, process, algorithm, check=lambda: None):
                 or face_counts[i] + face_count > PLATE_TRIANGLES
             ):
                 continue
-            placement = place_copy(copy, variants[copy.model], area, plate, outline)
+            placement = place_copy(copy, variants[copy.model], area, plate, outline, check)
             if placement:
                 plate.append(placement)
                 face_counts[i] += face_count
                 break
         else:
-            placement = place_copy(copy, variants[copy.model], area, [], outline)
+            placement = place_copy(copy, variants[copy.model], area, [], outline, check)
             if placement:
                 plates.append([placement])
                 face_counts.append(face_count)
@@ -290,13 +303,14 @@ def pack(copies, profile, process, algorithm, check=lambda: None):
     return plates, sorted(unplaced)
 
 
-def manual_layout(copies, profile, process, placements):
+def manual_layout(copies, profile, process, placements, check=lambda: None):
     area = working_area(profile)
     plates = [[] for _ in range(len({p["plate"] for p in placements}))]
     by_id = {c.id: c for c in copies}
     if len(placements) != len(copies) or {p["copy_id"] for p in placements} != by_id.keys():
         raise NestingError("layout_copy_set_mismatch")
     for record in placements:
+        check()
         plate_index = record["plate"]
         if plate_index >= len(plates):
             raise NestingError("layout_plate_indices_not_contiguous")

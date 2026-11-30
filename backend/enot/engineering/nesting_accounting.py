@@ -62,10 +62,17 @@ def record(scope, job, body):
         if existing["input"] != request:
             fail(409, "nesting_plate_already_recorded")
         return existing["result"]
+    if job["input"]["process"].get("technology", "fdm") != "fdm":
+        fail(409, "nesting_actual_requires_sliced_fdm")
     if job["state"] != "done":
         fail(409, "nesting_not_verified")
     option = next((option for option in job["result"]["options"] if option["id"] == body.option), None)
-    if not option or not option["feasible"] or body.plate >= len(option["plates"]):
+    if (
+        not option
+        or not option["verified"]
+        or not option["feasible"]
+        or body.plate >= len(option["plates"])
+    ):
         fail(409, "nesting_option_not_verified")
     if scope.conn.execute(
         scope.rows(

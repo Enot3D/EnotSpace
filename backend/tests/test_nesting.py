@@ -3,6 +3,7 @@ from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
 from decimal import Decimal
+from types import SimpleNamespace
 
 import pytest
 from engineering_fixtures import FIGURINE, box, voxels
@@ -16,6 +17,7 @@ from enot.engineering.geometry import encode_stl
 from enot.engineering.nesting import (
     Copy,
     Model,
+    NestingBudgetExceeded,
     NestingError,
     Toolpaths,
     manual_layout,
@@ -23,7 +25,8 @@ from enot.engineering.nesting import (
     working_area,
 )
 from enot.engineering.nesting_accounting import allocate
-from enot.engineering.nesting_plan import equipment_process, physically_slice
+from enot.engineering.nesting_plan import HEURISTICS, equipment_process, physically_slice
+from enot.engineering.pricing import Usage
 from enot.engineering.prusa import SliceError
 from enot.engineering.worker import run_once
 
@@ -55,6 +58,8 @@ def confirmed(
     layer=".2",
     color="black",
     due_hours=48,
+    technology="fdm",
+    sla_nesting=None,
 ):
     space, public, owner, default_buyer, _ = studio
     buyer = buyer or default_buyer
@@ -73,12 +78,14 @@ def confirmed(
     )
     run_worker(api, database, storage)
     technical = {
-        "technology": "fdm",
+        "technology": technology,
         "material_id": mat_id,
         "layer_height_mm": layer,
-        "infill_percent": 15,
-        "nesting": {"walls": 2, "supports": False},
     }
+    if technology == "sla":
+        technical["sla_nesting"] = sla_nesting
+    else:
+        technical.update({"infill_percent": 15, "nesting": {"walls": 2, "supports": False}})
     quote = api.add(
         f"{space}/requests/{request['id']}/quotes",
         quote_payload(request["revision"])
@@ -109,7 +116,9 @@ def material_id(api, studio):
 
 def printer_profile(api, studio, code, **changes):
     space, _, owner, _, _ = studio
-    hardware = api.add(f"{space}/printers", {"name": code, "technology": "fdm"}, owner)
+    hardware = api.add(
+        f"{space}/printers", {"name": code, "technology": changes.get("technology", "fdm")}, owner
+    )
     payload = {"expected_version": 0, "profile": PRINTER | {"printer_id": hardware["id"]} | changes}
     api.call(
         "PUT", f"{space}/engineering/profiles/printer/{code}", who=owner, payload=payload, status=201
@@ -168,10 +177,16 @@ def test_outline_forbidden_rotation_and_z():
     assert not missed and working_area(circle).covers(circles[0][0].clearance)
 
 
+def distinct_models(count):
+    return [
+        part(i, box(7 + (i % 5) * 0.45 + i * 0.006, 9 + (i % 3) * 0.8, 1 + (i % 4) * 0.2), order=i % 3)
+        for i in range(count)
+    ]
+
+
 @pytest.mark.parametrize("count", [1, 5, 10, 20, 50, 100])
 def test_packing_benchmark(count):
-    shapes = [part(i, box(8 + i * 2, 9 + (i % 3) * 2, 1.2)) for i in range(5)]
-    copies = [Copy(str(i), shapes[i % 5].model, str(i % 3), "~") for i in range(count)]
+    copies = distinct_models(count)
     p = printer(bed_mm=[160, 160, 120], max_copies_per_plate=100, spacing_mm=4)
     for name in ("bottom_left", "outline"):
         started = time.perf_counter()
@@ -186,10 +201,7 @@ def test_packing_benchmark(count):
 
 @pytest.mark.parametrize("count", [1, 5, 10, 20, 50, 100])
 def test_real_prusa_nests_multiple_models(engine, count):
-    copies = [
-        part(i, box(7 + (i % 5) * 0.45 + i * 0.006, 9 + (i % 3) * 0.8, 1 + (i % 4) * 0.2), order=i % 3)
-        for i in range(count)
-    ]
+    copies = distinct_models(count)
     p = printer(bed_mm=[170, 170, 120], max_copies_per_plate=45, spacing_mm=4)
     profile = equipment_process(p, SETTINGS)
     plates, missing = pack(copies, p, profile, "outline")
@@ -438,3 +450,162 @@ def test_reject_travel_through_a_keep_out():
     paths.add(None, (20, 40), (90, 40))
     with pytest.raises(SliceError, match="nested_toolpath_crosses_forbidden_zone"):
         paths.finish()
+
+
+def test_sla_geometry_isolated_from_slicer_and_accounting(api, database, storage, monkeypatch):
+    studio = setup_studio(api, sla=True)
+    space, _, owner, _, _ = studio
+    mat_id = material_id(api, studio)
+    settings = {
+        "technology": "sla",
+        "materials": ["resin"],
+        "min_layer_mm": 0.02,
+        "max_layer_mm": 0.1,
+        "calibrated": False,
+        "support_clearance_mm": 6,
+    }
+    printer_profile(
+        api,
+        studio,
+        "saturn",
+        **settings,
+        bed_mm=[130, 120, 60],
+        excluded_zones_mm=[[(48, 38), (61, 38), (61, 51), (48, 51)]],
+    )
+    printer_profile(api, studio, "shallow", **settings, bed_mm=[110, 100, 11])
+    first, _ = confirmed(
+        api,
+        database,
+        storage,
+        studio,
+        mat_id,
+        box(11, 17, 8),
+        technology="sla",
+        layer=".05",
+        sla_nesting={"platform_lift_mm": 4, "base_height_mm": 2},
+    )
+    second, _ = confirmed(
+        api,
+        database,
+        storage,
+        studio,
+        mat_id,
+        box(18, 9, 5.5),
+        technology="sla",
+        layer=".05",
+        buyer=api.user("resin-second-customer"),
+        sla_nesting={"platform_lift_mm": 4, "base_height_mm": 2},
+    )
+    incompatible, _ = confirmed(
+        api, database, storage, studio, mat_id, box(7, 10, 5), technology="sla", layer=".04"
+    )
+    filament = api.add(f"{space}/materials", {"name": "PLA", "unit": "g"}, owner)
+    fdm, _ = confirmed(api, database, storage, studio, filament["id"], box(8, 11, 4))
+
+    def unexpected_slicer(*args, **kwargs):
+        pytest.fail("SLA must use the geometric path without calling the slicer")
+
+    monkeypatch.setattr("enot.engineering.worker.physically_slice", unexpected_slicer)
+    url = f"{space}/engineering/nesting"
+    assert (
+        api.add(url, {"items": [first, incompatible]}, owner, 409)["detail"]["code"]
+        == "nesting_incompatible_process"
+    )
+    assert (
+        api.add(url, {"items": [first, fdm]}, owner, 409)["detail"]["code"]
+        == "nesting_incompatible_technology"
+    )
+    job = api.add(url, {"items": [first, second]}, owner, 202)
+    assert run_once(database, storage, None) == 1
+    read = api.call("GET", f"{url}/{job['id']}", who=owner).json()
+    assert read["state"] == "review" and read["error"] == "sla_geometry_only"
+    result = read["result"]
+    assert result["technology"] == "sla" and result["slicer"] is None and result["tariff"] is None
+    assert result["comparison_complete"] and result["best_option_id"]
+    assert any(entry["printer"] == "shallow" and entry["unplaced"] for entry in result["comparisons"])
+    option = next(row for row in result["options"] if row["id"] == result["best_option_id"])
+    assert option["printer"] == "saturn"
+    assert (
+        option["verification"] == "geometry_only"
+        and option["geometry_verified"]
+        and not option["verified"]
+    )
+    assert option["feasible"] is None
+    assert not {"print_seconds", "material_g", "cost_cents", "separate", "saving_cents"} & option.keys()
+    plate = option["plates"][0]
+    assert not {"print_seconds", "usage", "shared_cost_cents"} & plate.keys()
+    assert {p["order_id"] for p in plate["placements"]} == {first["order_id"], second["order_id"]}
+    assert {p["total_height_mm"] for p in plate["placements"]} == {14.0, 11.5}
+    assert all(p["z_mm"] == 6 for p in plate["placements"])
+    assert 0 < plate["used_percent"] < 100
+
+    placements = [
+        {key: p[key] for key in ("copy_id", "x_mm", "y_mm", "rotation_deg")} | {"plate": 0}
+        for p in plate["placements"]
+    ]
+    placements[0] |= {"x_mm": 81, "y_mm": 70, "rotation_deg": 37}
+    manual = api.add(
+        f"{url}/{job['id']}/layout", {"printer": "saturn", "placements": placements}, owner, 202
+    )
+    assert run_once(database, storage, None) == 1
+    adjusted = api.call("GET", f"{url}/{manual['id']}", who=owner).json()
+    assert adjusted["error"] == "sla_geometry_only"
+    assert adjusted["result"]["options"][0]["plates"][0]["placements"][0]["rotation_deg"] == 37
+
+    denied = api.add(
+        f"{url}/{job['id']}/actual",
+        {
+            "option": option["id"],
+            "plate": 0,
+            "material_g": "6",
+            "print_seconds": 60,
+        },
+        owner,
+        409,
+    )
+    assert denied["detail"]["code"] == "nesting_actual_requires_sliced_fdm"
+    assert (
+        api.call("GET", f"{space}/materials/{mat_id}/movements", who=owner).json()[0]["kind"]
+        == "receipt"
+    )
+
+
+@pytest.mark.parametrize("keep_verified", [True, False])
+def test_nesting_budget_keeps_verified_option_or_requests_review(
+    api, database, storage, monkeypatch, keep_verified
+):
+    studio = setup_studio(api)
+    space, _, owner, _, _ = studio
+    line, _ = confirmed(
+        api, database, storage, studio, material_id(api, studio), box(14, 11, 8), quantity=2
+    )
+
+    def fake_slice(plate, *args, **kwargs):
+        if not keep_verified:
+            pytest.fail("deadline before analysis must not call the slicer")
+        return Usage(33 * len(plate), 1, Decimal(len(plate)), Decimal(0), Decimal(0))
+
+    def deadline(*args, **kwargs):
+        raise NestingBudgetExceeded
+
+    monkeypatch.setattr("enot.engineering.worker.physically_slice", fake_slice)
+    if keep_verified:
+        monkeypatch.setitem(HEURISTICS, "outline", deadline)
+    else:
+        monkeypatch.setattr("enot.engineering.worker.NEST_JOB_SECONDS", 0)
+
+    url = f"{space}/engineering/nesting"
+    job = api.add(url, {"items": [line]}, owner, 202)
+    assert run_once(database, storage, SimpleNamespace(build="synthetic")) == 1
+    finished = api.call("GET", f"{url}/{job['id']}", who=owner).json()
+    result = finished["result"]
+    assert result["budget_exhausted"] and not result["comparison_complete"]
+    assert result["budget_reason"] == "nesting_time_limit"
+    if keep_verified:
+        assert finished["state"] == "done" and finished["error"] is None
+        assert result["best_option_id"] == "reference.bottom_left"
+        assert len(result["options"]) == 1 and result["options"][0]["verification"] == "fdm_slicer"
+        assert result["comparisons"][1]["reason"] == "nesting_budget_exhausted"
+    else:
+        assert finished["state"] == "review" and finished["error"] == "nesting_budget_exhausted"
+        assert result["best_option_id"] is None and result["options"] == []

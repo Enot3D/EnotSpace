@@ -23,7 +23,7 @@ from enot.files import ObjectStorage, file_key
 from enot.worker import lock_studio
 
 from .contracts import Calculation, PrinterProfile
-from .nesting import NestingError
+from .nesting import NestingBudgetExceeded, NestingError
 from .nesting_plan import compare as compare_nesting
 from .nesting_plan import physically_slice
 from .planning import arrange, compare, oriented_options
@@ -190,9 +190,10 @@ def checked_contents(storage, asset):
 
 
 def evaluate_nesting(db, storage, engine, cache, task, check):
-    if engine is None:
-        raise NestingError("fdm_engine_unavailable")
     payload, studio_id = task["input"], task["studio_id"]
+    sla = payload["process"].get("technology", "fdm") == "sla"
+    if not sla and engine is None:
+        raise NestingError("fdm_engine_unavailable")
     geometry_cache = {}
     measurements = {}
 
@@ -262,7 +263,9 @@ def evaluate_nesting(db, storage, engine, cache, task, check):
     by_id = {line["item_id"]: line for line in payload["items"]}
     result = compare_nesting(payload, load, slice_plate, check)
     return result | {
-        "slicer": {"name": "PrusaSlicer", "version": VERSION, "binary_sha256": engine.build}
+        "slicer": None
+        if sla
+        else {"name": "PrusaSlicer", "version": VERSION, "binary_sha256": engine.build}
     }
 
 
@@ -276,6 +279,8 @@ def fulfill(db, storage, engine, cache, task):
         nonlocal last_check
         current = time.monotonic()
         if current >= stop:
+            if nesting:
+                raise NestingBudgetExceeded
             raise JobDeadline("engineering_job_timeout")
         if nesting and current - last_check < 0.25:
             return
@@ -310,9 +315,15 @@ def fulfill(db, storage, engine, cache, task):
             return
         if nesting:
             result = evaluate_nesting(db, storage, engine, cache, task, check)
-            check()
-            state = "done" if any(option["feasible"] for option in result["options"]) else "review"
-            finalize(db, task, state, result)
+            sla = result["technology"] == "sla"
+            done = not sla and result["best_option_id"] is not None
+            error = None
+            if not done and result["budget_exhausted"]:
+                error = "nesting_budget_exhausted"
+            elif sla and result["best_option_id"]:
+                error = "sla_geometry_only"
+            # Finalization verifies the lease and may return a completed candidate after the deadline.
+            finalize(db, task, "done" if done else "review", result, error=error)
             return
         with db.begin() as conn:
             set_tenant(conn, studio_id)
