@@ -16,7 +16,6 @@ CMD ["python", "-m", "enot.engineering.worker"]
 FROM worker AS tests
 USER root
 RUN uv sync --locked --no-python-downloads
-COPY tests ./tests
 USER enot
 ENV ENOT_TEST_PRUSA_PATH=/usr/bin/prusa-slicer
 

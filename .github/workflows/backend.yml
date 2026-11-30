@@ -107,5 +107,6 @@ jobs:
       - name: Verify the isolated engine and reference metrics
         run: |
           docker run --rm --security-opt seccomp=unconfined --security-opt apparmor=unconfined \
-            --network none enot-slicer-test sh -c \
-            'python -m enot.engineering.worker --self-test && pytest -q -s tests/test_engineering.py'
+            --network none --mount type=bind,src="$PWD/backend/tests",dst=/app/tests,readonly \
+            enot-slicer-test sh -c \
+            'python -m enot.engineering.worker --self-test && pytest -q -s -p no:cacheprovider tests/test_engineering.py'
