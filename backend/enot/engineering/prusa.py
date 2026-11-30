@@ -216,8 +216,10 @@ class PrusaSlicer:
             "--unshare-pid",
             "--unshare-ipc",
             "--unshare-uts",
-            "--proc",
-            "/proc",
+            # Boost locates engine resources via this link. A fixed link avoids mounting live procfs.
+            "--symlink",
+            str(self.executable),
+            "/proc/self/exe",
             "--cap-drop",
             "ALL",
             "--symlink",
