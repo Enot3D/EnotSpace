@@ -9,8 +9,15 @@
   "engines": {
     "node": ">=18.0.0"
   },
-  "keywords": ["telegram", "bot", "enot-space", "production"],
+  "keywords": [
+    "telegram",
+    "bot",
+    "enot-space",
+    "production"
+  ],
   "author": "ENOT SPACE",
   "license": "MIT",
-  "dependencies": {}
+  "dependencies": {
+    "firebase-admin": "13.10.0"
+  }
 }

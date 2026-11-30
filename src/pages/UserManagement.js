@@ -1,12 +1,9 @@
-import React, { useState, useContext } from 'react';
-import { StoreContext } from '../App';
+import React, { useState } from 'react';
 import { createUser, ROLES } from '../firebase/auth';
-import { getAllUsers, deactivateUser, updateUser, getAllRoles } from '../firebase/firestore';
+import { getAllUsers, deactivateUser, updateUser } from '../firebase/firestore';
 
 export default function UserManagement() {
-  const store = useContext(StoreContext);
   const [users, setUsers] = useState([]);
-  const [roles, setRoles] = useState([]);
   const [showForm, setShowForm] = useState(false);
   const [editingUser, setEditingUser] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -22,20 +19,12 @@ export default function UserManagement() {
 
   React.useEffect(() => {
     loadUsers();
-    loadRoles();
   }, []);
 
   const loadUsers = async () => {
     const result = await getAllUsers();
     if (result.success) {
       setUsers(result.users);
-    }
-  };
-
-  const loadRoles = async () => {
-    const result = await getAllRoles();
-    if (result.success) {
-      setRoles(result.roles);
     }
   };
 
@@ -114,8 +103,7 @@ export default function UserManagement() {
   // Получить название роли (встроенная или кастомная)
   const getRoleName = (roleId) => {
     if (roleLabels[roleId]) return roleLabels[roleId];
-    const customRole = roles.find(r => r.id === roleId);
-    return customRole ? customRole.name : roleId;
+    return roleId;
   };
 
   return (
@@ -171,7 +159,7 @@ export default function UserManagement() {
                   value={formData.password}
                   onChange={(e) => setFormData({ ...formData, password: e.target.value })}
                   required
-                  minLength={6}
+                  minLength={12}
                 />
               </div>
             )}
@@ -188,13 +176,7 @@ export default function UserManagement() {
                   <option value={ROLES.OPERATOR}>🖨 Оператор принтера</option>
                   <option value={ROLES.OWNER_ASSISTANT}>🤝 Помощник владельца</option>
                 </optgroup>
-                {roles.filter(r => !r.isSystem).length > 0 && (
-                  <optgroup label="Кастомные роли">
-                    {roles.filter(r => !r.isSystem).map(role => (
-                      <option key={role.id} value={role.id}>{role.name}</option>
-                    ))}
-                  </optgroup>
-                )}
+
               </select>
             </div>
 

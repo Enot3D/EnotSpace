@@ -1,5 +1,6 @@
 import React, { useContext } from 'react';
 import { StoreContext, NavContext, AuthContext } from '../App';
+import { hasPermissionSync, hasSectionAccessSync } from '../firebase/auth';
 
 function fmt(n) {
   if (n >= 1000000) return (n/1000000).toFixed(1) + 'М';
@@ -11,6 +12,8 @@ export default function StatusBar() {
   const store = useContext(StoreContext);
   const nav = useContext(NavContext);
   const auth = useContext(AuthContext);
+  const role = auth.userData.role;
+  const showFinance = hasPermissionSync(role, 'canViewFinance');
   const s = store.getFinanceStats();
   const alerts = store.getAlerts();
 
@@ -36,13 +39,7 @@ export default function StatusBar() {
                 {auth.userData.displayName || auth.user.email}
                 {store.syncing && <span style={{ marginLeft:4, color:'var(--cyan)' }}>● синхр...</span>}
                 {store.syncError && (
-                  <span
-                    style={{ marginLeft:4, color:'var(--red)', cursor:'pointer' }}
-                    title={store.syncError}
-                    onClick={() => console.error('Sync error:', store.syncError)}
-                  >
-                    ● ошибка (клик для деталей)
-                  </span>
+                  <span style={{ marginLeft:4, color:'var(--red)' }} role="alert">{store.syncError}</span>
                 )}
               </div>
             )}
@@ -55,13 +52,13 @@ export default function StatusBar() {
               <span style={{ position:'absolute', top:-3, right:-3, background:'var(--red)', color:'#fff', fontSize:9, fontWeight:700, width:14, height:14, borderRadius:'50%', display:'flex', alignItems:'center', justifyContent:'center' }}>{alerts.length}</span>
             </div>
           )}
-          <button className="btn btn-sm" onClick={() => nav.setPage('stone')} style={{ padding:'4px 10px', fontSize:11 }}>
+          {hasSectionAccessSync(role, 'stone') && <button className="btn btn-sm" onClick={() => nav.setPage('stone')} style={{ padding:'4px 10px', fontSize:11 }}>
             🪨 Фокус
-          </button>
+          </button>}
         </div>
       </div>
 
-      {/* Finance strip */}
+      {showFinance && <>
       <div style={{ display:'grid', gridTemplateColumns:'repeat(5,1fr)', borderTop:'1px solid var(--border)', padding:'6px 0' }}>
         {[
           { label:'Сегодня', value: fmt(s.todayIncome)+'₽', color:'var(--cyan)' },
@@ -94,6 +91,7 @@ export default function StatusBar() {
           </div>
         );
       })()}
+      </>}
     </div>
   );
 }

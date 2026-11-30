@@ -1,0 +1,43 @@
+name: Security and stability
+
+on:
+  pull_request:
+  push:
+    branches: [security/task-002-hardening]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            telegram-bot/package-lock.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - run: npm ci --no-audit
+      - run: npm --prefix telegram-bot ci --no-audit
+      - run: npm run test:security
+      - run: npm run build
+        env:
+          CI: false
+          REACT_APP_USE_EMULATOR: 'true'
+          REACT_APP_WORKSPACE_API_URL: http://localhost:3001
+      - run: npm run scan:secrets -- --build
+        env:
+          SECRET_SCAN_BASE: ${{ github.event.pull_request.base.sha }}
+      - run: npm audit --audit-level=critical
+      - run: npm --prefix telegram-bot audit --omit=dev --audit-level=high
