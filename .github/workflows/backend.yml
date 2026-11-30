@@ -96,3 +96,18 @@ jobs:
       - name: Print container logs on failure
         if: failure()
         run: docker compose logs --no-color --tail=60
+
+  slicer-test:
+    # The container needs unprivileged UID mappings for Bubblewrap.
+    runs-on: ubuntu-22.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the pinned slicer test image
+        run: docker build --target tests -f backend/Dockerfile.slicer -t enot-slicer-test backend
+      - name: Verify the isolated engine and reference metrics
+        run: |
+          docker run --rm --security-opt seccomp=unconfined --security-opt apparmor=unconfined \
+            --network none --mount type=bind,src="$PWD/backend/tests",dst=/app/tests,readonly \
+            enot-slicer-test sh -c \
+            'python -m enot.engineering.worker --self-test && pytest -q -s -p no:cacheprovider tests/test_engineering.py tests/test_nesting.py'

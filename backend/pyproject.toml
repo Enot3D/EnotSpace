@@ -7,9 +7,11 @@ dependencies = [
     "boto3>=1.37,<2",
     "fastapi>=0.115,<1",
     "firebase-admin>=7,<8",
+    "numpy>=1.26,<3",
     "psycopg[binary]>=3.2,<4",
     "pydantic-settings>=2.8,<3",
     "redis>=6,<9",
+    "shapely>=2.1,<2.2",
     "sqlalchemy>=2.0.40,<2.1",
     "uvicorn>=0.34,<1",
 ]

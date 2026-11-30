@@ -56,7 +56,12 @@ def create_request(scope, data):
         data.responsible_part or data.kind != "catalog" or (data.load or 0) >= 4 or bool(attachments)
     )
     row = scope.add(
-        t.requests, **values, client_id=client["id"], manual_review=review, estimate_cents=estimate
+        t.requests,
+        **values,
+        client_id=client["id"],
+        manual_review=review,
+        estimate_cents=estimate,
+        auto_slicing_allowed=data.kind == "model" and not data.responsible_part and (data.load or 0) < 4,
     )
     for asset in attachments:
         scope.change(t.assets, asset["id"], request_id=row["id"])
@@ -87,6 +92,7 @@ def review_request(scope, request_id, data):
         request_id,
         status=data.status,
         manual_review=row["manual_review"] or data.manual_review,
+        auto_slicing_allowed=False if data.manual_review else row["auto_slicing_allowed"],
         estimate_cents=data.estimate_cents,
         due_at=data.due_at,
     )
@@ -120,7 +126,7 @@ def quote_view(row, staff=False):
     return result
 
 
-def create_quote(scope, request_id, data):
+def create_quote(scope, request_id, data, *, engineering=None):
     row = scope.get(t.requests, request_id)
     require_revision(row, data.revision)
     if row["status"] not in {"received", "review", "offered"}:
@@ -157,9 +163,21 @@ def create_quote(scope, request_id, data):
     technical = {
         "inspected": data.inspected,
         "lines": [
-            line.technical.model_dump(mode="json") if line.technical else {} for line in data.lines
+            line.technical.model_dump(
+                mode="json",
+                exclude={
+                    field
+                    for field in ("nesting", "sla_nesting")
+                    if getattr(line.technical, field) is None
+                },
+            )
+            if line.technical
+            else {}
+            for line in data.lines
         ],
     }
+    if engineering is not None:
+        technical["engineering"] = engineering
     quote = scope.add(
         t.quotes,
         request_id=request_id,
@@ -271,6 +289,16 @@ JOB_TRANSITIONS = {
 }
 
 
+def nesting_progress(scope, order_id):
+    from .engineering.nesting_accounting import consumed_quantities
+
+    items = scope.select(scope.rows(t.items, t.items.c.order_id == order_id))
+    quantities = consumed_quantities(scope, [item["id"] for item in items])
+    return bool(quantities), bool(items) and all(
+        quantities.get(item["id"], 0) >= item["quantity"] for item in items
+    )
+
+
 def transition_order(scope, order_id, data):
     order = scope.get(t.orders, order_id)
     require_revision(order, data.revision)
@@ -284,10 +312,11 @@ def transition_order(scope, order_id, data):
             )
         )
     )
-    if data.status == "production" and "queued" not in states:
+    nested, nesting_complete = nesting_progress(scope, order_id)
+    if data.status == "production" and "queued" not in states and not nested:
         fail(409, "production_job_required")
     if data.status in {"quality", "ready"} and (
-        states & {"queued", "running", "quality"} or "done" not in states
+        states & {"queued", "running", "quality"} or ("done" not in states and not nesting_complete)
     ):
         fail(409, "production_incomplete")
     if data.status == "cancelled":
@@ -312,6 +341,8 @@ def transition_order(scope, order_id, data):
 
 def create_job(scope, data):
     order = scope.get(t.orders, data.order_id)
+    if nesting_progress(scope, order["id"])[0]:
+        fail(409, "nesting_order_already_recorded")
     printer = scope.get(t.printers, data.printer_id)
     if (
         order["status"] not in {"confirmed", "planned", "production", "quality"}
