@@ -1,4 +1,4 @@
-import React, { useState, useContext } from 'react';
+import React, { useRef, useState, useContext } from 'react';
 import { StoreContext } from '../App';
 import { v4 as uuid } from 'uuid';
 
@@ -177,45 +177,17 @@ function SellModal({ product, onClose, store }) {
   const [qty, setQty] = useState(1);
   const [client, setClient] = useState('');
   const [notes, setNotes] = useState('');
-
+  const movementId = useRef(uuid());
+  const formRevision = useRef(store.revision);
   const totalPrice = product.price * qty;
   const totalCost = product.cost * qty;
   const profit = totalPrice - totalCost;
 
-  const sell = () => {
-    if (qty <= 0) return alert('Укажи количество');
-    if (qty > product.quantity) return alert('Недостаточно товара на складе');
-
-    // Списываем со склада
-    store.updateItem('products', product.id, {
-      quantity: product.quantity - qty
-    });
-
-    // Записываем доход в финансы
-    store.addItem('transactions', {
-      id: uuid(),
-      type: 'income',
-      category: 'order',
-      amount: totalPrice,
-      description: `Продажа: ${product.name} (${qty} шт)${client ? ' · ' + client : ''}`,
-      date: new Date().toISOString(),
-      productId: product.id,
-    });
-
-    // Записываем себестоимость как расход (для учёта)
-    if (totalCost > 0) {
-      store.addItem('transactions', {
-        id: uuid(),
-        type: 'expense',
-        category: 'materials',
-        amount: totalCost,
-        description: `Себестоимость: ${product.name} (${qty} шт)`,
-        date: new Date().toISOString(),
-        productId: product.id,
-      });
-    }
-
-    onClose();
+  const sell = async () => {
+    const quantity = Number(qty);
+    if (!Number.isInteger(quantity) || quantity <= 0) return alert('Укажи количество');
+    if (await store.recordStock({ kind: 'sale', movementId: movementId.current,
+      itemId: product.id, quantity, client, notes }, formRevision.current)) onClose();
   };
 
   return (
@@ -223,6 +195,7 @@ function SellModal({ product, onClose, store }) {
       <div className="modal">
         <div className="modal-handle"/>
         <div className="modal-title">Списать товар</div>
+        {store.syncError && <p role="alert">{store.syncError}</p>}
 
         <div style={{background:'var(--bg3)',borderRadius:10,padding:'14px',marginBottom:12}}>
           <div style={{fontSize:13,fontWeight:500,color:'var(--text0)',marginBottom:4}}>{product.name}</div>
@@ -366,40 +339,18 @@ function PurchaseModal({ onClose, store }) {
     ? Math.round((Number(f.spoolPrice) / spoolGrams) * 100 * 100) / 100
     : null;
 
-  const save = () => {
-    if (!f.materialId)    return alert('Выбери материал');
-    if (!f.spoolPrice)    return alert('Укажи цену катушки');
-    if (!f.spoolWeightKg) return alert('Укажи вес катушки');
-
-    const unit = mat?.unit || 'г';
-    const obj = {
-      id: uuid(), materialId: f.materialId, materialName: mat?.name||'',
-      quantity: totalGrams, unit,
-      totalCost, supplier: f.supplier,
-      date: new Date(f.date).toISOString(), notes: f.notes,
-      spoolCount: Number(f.spoolCount), spoolWeightKg: Number(f.spoolWeightKg), spoolPrice: Number(f.spoolPrice),
-    };
-    store.addItem('purchases', obj);
-
-    // Update stock + recalc price per 100g
-    const updates = {
-      quantity: (mat?.quantity||0) + totalGrams,
-      spoolPrice: Number(f.spoolPrice),
-      spoolWeightKg: Number(f.spoolWeightKg),
-    };
-    if (per100g) updates.costPer100g = per100g;
-    store.updateItem('materials', f.materialId, updates);
-
-    // Finance transaction
-    if (totalCost > 0) {
-      store.addItem('transactions', {
-        id:uuid(), type:'expense', category:'materials',
-        amount: totalCost,
-        description: `Закупка: ${mat?.name||''} ${f.spoolCount}×${f.spoolWeightKg}кг`,
-        date: new Date().toISOString(),
-      });
+  const movementId = useRef(uuid());
+  const formRevision = useRef(store.revision);
+  const save = async () => {
+    if (!mat) return alert('Выбери материал');
+    if (!Number.isFinite(totalGrams) || !Number.isFinite(totalCost) ||
+        totalGrams <= 0 || totalCost <= 0 || !Number.isInteger(Number(f.spoolCount)) ||
+        Number(f.spoolCount) <= 0 || Number(f.spoolWeightKg) <= 0 || !f.date) {
+      return alert('Проверь цену, вес, количество катушек и дату');
     }
-    onClose();
+    if (await store.recordStock({ kind: 'purchase', movementId: movementId.current, itemId: mat.id,
+      quantity: Number(f.spoolCount), spoolPrice: Number(f.spoolPrice),
+      spoolWeightKg: Number(f.spoolWeightKg), date: f.date, supplier: f.supplier, notes: f.notes }, formRevision.current)) onClose();
   };
 
   return (
@@ -407,6 +358,7 @@ function PurchaseModal({ onClose, store }) {
       <div className="modal">
         <div className="modal-handle"/>
         <div className="modal-title">Закупка материала</div>
+        {store.syncError && <p role="alert">{store.syncError}</p>}
 
         {/* Material picker */}
         <div className="form-group">

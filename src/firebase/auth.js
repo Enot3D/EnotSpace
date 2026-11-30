@@ -1,15 +1,8 @@
-import {
-  createUserWithEmailAndPassword,
-  signInWithEmailAndPassword,
-  signOut as firebaseSignOut,
-  onAuthStateChanged
-} from 'firebase/auth';
-import { doc, setDoc, getDoc } from 'firebase/firestore';
+import { signInWithEmailAndPassword, signOut as firebaseSignOut, onAuthStateChanged } from 'firebase/auth';
+import { doc, onSnapshot } from 'firebase/firestore';
 import { auth, db } from './config';
-import { getRole } from './firestore';
-
-// Кэш ролей в памяти
-const rolesCache = new Map();
+import { workspaceRequest } from '../services/workspace';
+import { clearLegacyCache } from '../data/sessionCache';
 
 // Роли пользователей (для обратной совместимости)
 export const ROLES = {
@@ -23,7 +16,7 @@ export const ROLES = {
 export const PERMISSIONS = {
   [ROLES.ADMIN]: {
     canManageUsers: true,
-    canManageRoles: true,
+    canManageRoles: false,
     canViewFinance: true,
     canEditOrders: true,
     canEditClients: true,
@@ -33,6 +26,7 @@ export const PERMISSIONS = {
     canEditSettings: true,
     sections: {
       dashboard: true,
+      daily: true,
       orders: true,
       warehouse: true,
       finance: true,
@@ -56,6 +50,7 @@ export const PERMISSIONS = {
     canEditSettings: true,
     sections: {
       dashboard: true,
+      daily: true,
       orders: true,
       warehouse: true,
       finance: true,
@@ -78,16 +73,17 @@ export const PERMISSIONS = {
     canEditGoals: false,
     canEditSettings: false,
     sections: {
-      dashboard: true,
+      dashboard: false,
+      daily: true,
       orders: true,
-      warehouse: true,
+      warehouse: false,
       finance: false,
       printers: false,
-      clients: true,
+      clients: false,
       goals: false,
-      stone: true,
+      stone: false,
       more: true,
-      reminders: true,
+      reminders: false,
     }
   },
   [ROLES.OPERATOR]: {
@@ -101,113 +97,9 @@ export const PERMISSIONS = {
     canEditGoals: false,
     canEditSettings: false,
     sections: {
-      dashboard: true,
+      dashboard: false,
+      daily: true,
       orders: true,
-      warehouse: false,
-      finance: false,
-      printers: true,
-      clients: false,
-      goals: false,
-      stone: true,
-      more: true,
-      reminders: true,
-    }
-  },
-};
-
-// Создание пользователя (только для админа)
-export async function createUser(email, password, role, displayName) {
-  try {
-    const userCredential = await createUserWithEmailAndPassword(auth, email, password);
-    const user = userCredential.user;
-
-    // Сохраняем роль и данные в Firestore
-    await setDoc(doc(db, 'users', user.uid), {
-      email,
-      role,
-      displayName: displayName || email.split('@')[0],
-      createdAt: new Date().toISOString(),
-      active: true,
-    });
-
-    return { success: true, user };
-  } catch (error) {
-    return { success: false, error: error.message };
-  }
-}
-
-// Вход
-export async function signIn(email, password) {
-  try {
-    const userCredential = await signInWithEmailAndPassword(auth, email, password);
-    return { success: true, user: userCredential.user };
-  } catch (error) {
-    return { success: false, error: error.message };
-  }
-}
-
-// Выход
-export async function signOut() {
-  try {
-    await firebaseSignOut(auth);
-    return { success: true };
-  } catch (error) {
-    return { success: false, error: error.message };
-  }
-}
-
-// Получить данные пользователя
-export async function getUserData(uid) {
-  try {
-    const docSnap = await getDoc(doc(db, 'users', uid));
-    if (docSnap.exists()) {
-      return { success: true, data: docSnap.data() };
-    }
-    return { success: false, error: 'User not found' };
-  } catch (error) {
-    return { success: false, error: error.message };
-  }
-}
-
-// Получить права роли (из кэша или Firestore)
-export async function getRolePermissions(roleId) {
-  // Проверяем кэш
-  if (rolesCache.has(roleId)) {
-    return rolesCache.get(roleId);
-  }
-
-  // Проверяем встроенные роли
-  if (PERMISSIONS[roleId]) {
-    rolesCache.set(roleId, PERMISSIONS[roleId]);
-    return PERMISSIONS[roleId];
-  }
-
-  // Загружаем из Firestore
-  try {
-    const result = await getRole(roleId);
-    if (result.success && result.role) {
-      const permissions = result.role.permissions || {};
-      rolesCache.set(roleId, permissions);
-      return permissions;
-    }
-  } catch (error) {
-    console.error('Error loading role permissions:', error);
-  }
-
-  // Возвращаем пустые права по умолчанию
-  return {
-    canManageUsers: false,
-    canManageRoles: false,
-    canViewFinance: false,
-    canEditOrders: false,
-    canEditClients: false,
-    canEditWarehouse: false,
-    canEditPrinters: false,
-    canEditGoals: false,
-    canEditSettings: false,
-    sections: {
-      dashboard: true,
-      orders: false,
       warehouse: false,
       finance: false,
       printers: false,
@@ -217,39 +109,52 @@ export async function getRolePermissions(roleId) {
       more: true,
       reminders: false,
     }
-  };
+  },
+};
+
+
+export function isActiveProfile(profile) {
+  return profile?.active === true &&
+    typeof profile.orgId === 'string' && /^[a-zA-Z0-9_-]{1,128}$/.test(profile.orgId) &&
+    Object.hasOwn(PERMISSIONS, profile.role);
 }
 
-// Очистить кэш ролей (вызывать при изменении ролей)
-export function clearRolesCache() {
-  rolesCache.clear();
+export async function createUser(email, password, role, displayName) {
+  try {
+    return await workspaceRequest('/users/invite', { body: { email, password, role, displayName } });
+  } catch (error) {
+    return { success: false, error: error.message };
+  }
 }
 
-// Проверка прав доступа (обновлено для поддержки кастомных ролей)
-export async function hasPermission(roleId, permission) {
-  const permissions = await getRolePermissions(roleId);
-  return permissions[permission] || false;
+export async function signIn(email, password) {
+  try {
+    const { user } = await signInWithEmailAndPassword(auth, email, password);
+    return { success: true, user };
+  } catch {
+    return { success: false, error: 'Не удалось войти. Проверьте email и пароль.' };
+  }
 }
 
-// Синхронная проверка прав (использует кэш)
+export async function signOut() {
+  clearLegacyCache();
+  await firebaseSignOut(auth);
+}
+
 export function hasPermissionSync(roleId, permission) {
-  const permissions = rolesCache.get(roleId) || PERMISSIONS[roleId];
-  return permissions?.[permission] || false;
+  return Object.hasOwn(PERMISSIONS, roleId) && PERMISSIONS[roleId][permission] === true;
 }
 
-// Проверка доступа к разделу
-export async function hasSectionAccess(roleId, sectionId) {
-  const permissions = await getRolePermissions(roleId);
-  return permissions.sections?.[sectionId] !== false;
-}
-
-// Синхронная проверка доступа к разделу
 export function hasSectionAccessSync(roleId, sectionId) {
-  const permissions = rolesCache.get(roleId) || PERMISSIONS[roleId];
-  return permissions?.sections?.[sectionId] !== false;
+  return Object.hasOwn(PERMISSIONS, roleId) && PERMISSIONS[roleId].sections[sectionId] === true;
 }
 
-// Создание пользователя (только для админа)
 export function onAuthChange(callback) {
   return onAuthStateChanged(auth, callback);
+}
+
+export function watchUserProfile(uid, callback) {
+  return onSnapshot(doc(db, 'users', uid), { includeMetadataChanges: true }, snapshot => {
+    callback(snapshot.metadata.fromCache ? null : snapshot.data());
+  }, () => callback(null));
 }

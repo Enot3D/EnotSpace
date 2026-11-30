@@ -216,7 +216,7 @@ function DeadlineBadge({ deadline }) {
 // ─── Focus tab (original Stone mode) ────────────────────────────────────
 function FocusTab({ store, selectedOrderId, setSelectedOrderId }) {
   const [noteText, setNoteText] = useState('');
-  const activeOrders = (store.data.orders || []).filter(o => ['new','in_progress'].includes(o.status));
+  const activeOrders = (store.data.orders || []).filter(o => !o.archived && ['new','in_progress'].includes(o.status));
   const currentTask  = activeOrders.find(o => o.id === selectedOrderId) || activeOrders[0];
   const printer      = currentTask ? (store.data.printers||[]).find(p => p.id === currentTask.printerId) : null;
 
@@ -397,7 +397,7 @@ function FocusTab({ store, selectedOrderId, setSelectedOrderId }) {
 
 // ─── Project tab — pick order, split into subtasks ───────────────────────
 function ProjectTab({ store, setTab, selectedOrderId, setSelectedOrderId }) {
-  const orders = (store.data.orders||[]).filter(o => !['issued'].includes(o.status));
+  const orders = (store.data.orders||[]).filter(o => !o.archived && o.status !== 'issued');
   const [newTask, setNewTask] = useState('');
   const [createProjectMode, setCreateProjectMode] = useState(false);
   const [newProjectForm, setNewProjectForm] = useState({ title: '', client: '', deadline: '' });
@@ -407,7 +407,7 @@ function ProjectTab({ store, setTab, selectedOrderId, setSelectedOrderId }) {
   // Auto-select first order if none selected
   React.useEffect(() => {
     if (!selectedOrderId && orders.length > 0) {
-      setSelectedOrderId(orders.find(o=>o.status==='in_progress')?.id || orders[0]?.id);
+      setSelectedOrderId(orders.find(o=>!o.archived && o.status==='in_progress')?.id || orders[0]?.id);
     }
   }, [orders, selectedOrderId, setSelectedOrderId]);
 
@@ -417,7 +417,7 @@ function ProjectTab({ store, setTab, selectedOrderId, setSelectedOrderId }) {
   const doneCnt = subtasks.filter(t => t.done).length;
   const pct = subtasks.length > 0 ? Math.round((doneCnt/subtasks.length)*100) : 0;
 
-  const createStandaloneProject = () => {
+  const createStandaloneProject = async () => {
     if (!newProjectForm.title.trim()) return alert('Укажи название проекта');
     const tomorrow = new Date();
     tomorrow.setDate(tomorrow.getDate() + 7);
@@ -434,7 +434,7 @@ function ProjectTab({ store, setTab, selectedOrderId, setSelectedOrderId }) {
       createdAt: new Date().toISOString(),
     };
 
-    store.addItem('orders', newOrder);
+    if (!await store.addItem('orders', newOrder)) return;
     setSelectedOrderId(newOrder.id);
     setCreateProjectMode(false);
     setNewProjectForm({ title: '', client: '', deadline: '' });
@@ -787,7 +787,7 @@ export default function StoneMode() {
   ];
 
   // Count active subtasks for badge
-  const allOrders   = (store.data.orders||[]).filter(o=>o.status==='in_progress');
+  const allOrders   = (store.data.orders||[]).filter(o=>!o.archived && o.status==='in_progress');
   const totalActive = allOrders.reduce((s,o) => {
     const tasks = ((store.data.subtasks||{})[o.id]||[]);
     return s + tasks.filter(t=>!t.done).length;

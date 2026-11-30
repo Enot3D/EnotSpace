@@ -41,7 +41,6 @@
 
 - **Бот:** [@enotspacebot](https://t.me/enotspacebot)
 - **Chat ID:** `464350533` (уже прописан в настройках)
-- **Токен:** `8689988615:AAGHDWoclWrwyr_kB6xCpTUj6IEXrSau7Ko`
 
 ---
 

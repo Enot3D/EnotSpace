@@ -1,9 +1,7 @@
-import { useState, useCallback, useEffect } from 'react';
-import { subscribeToOrgData, saveOrgData } from '../firebase/firestore';
+import { useState, useCallback, useEffect, useRef } from 'react';
+import { v4 as uuid } from 'uuid';
+import { workspaceRequest } from '../services/workspace';
 
-const STORAGE_KEY = 'enotspace_data_v2';
-
-// ── Completely empty default — user fills from scratch ──────────────────
 const defaultData = {
   settings: {
     businessName: 'ENOT SPACE',
@@ -14,7 +12,6 @@ const defaultData = {
     weeklyGoal: 25000,
     laborRatePerHour: 0,
     reservePercent: 10, // % от каждого заказа на "чёрный день"
-    telegramChatId: '464350533', // ID чата для уведомлений
   },
   orders: [],
   clients: [],
@@ -37,137 +34,108 @@ const defaultData = {
   userCategories: {},
 };
 
-function loadData() {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return defaultData;
-    const parsed = JSON.parse(raw);
-    return {
-      ...defaultData,
-      ...parsed,
-      settings: { ...defaultData.settings, ...(parsed.settings || {}) },
-      subtasks: parsed.subtasks || {},
-      projectNotes: parsed.projectNotes || {},
-      reminders: parsed.reminders || [],
-      dailyTasks: parsed.dailyTasks || {},
-      userCategories: parsed.userCategories || {},
-    };
-  } catch {
-    return defaultData;
-  }
-}
 
-function saveData(data) {
-  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); }
-  catch (e) { console.error('Save failed', e); }
-}
-
-// Очистка данных от пустых/невалидных элементов
-function cleanData(data) {
-  const cleaned = { ...data };
-
-  // Очищаем массивы от пустых элементов
-  const arrayKeys = ['orders', 'clients', 'printers', 'materials', 'products', 'purchases', 'goals', 'notes', 'transactions', 'printSchedule', 'reminders'];
-
-  arrayKeys.forEach(key => {
-    if (Array.isArray(cleaned[key])) {
-      cleaned[key] = cleaned[key].filter(item =>
-        item && typeof item === 'object' && Object.keys(item).length > 0 && item.id
-      );
-    }
-  });
-
-  return cleaned;
-}
-
-export function useStore(user, orgId) {
-  const [data, setData] = useState(loadData);
+export function useStore(user, orgId, role) {
+  const [snapshot, setSnapshot] = useState(null);
   const [syncing, setSyncing] = useState(false);
   const [syncError, setSyncError] = useState(null);
-  const [syncDisabled, setSyncDisabled] = useState(false);
+  const writing = useRef(false);
+  const data = snapshot?.data || defaultData;
+  const revision = snapshot?.revision;
 
-  // Подписка на изменения в Firestore (реалтайм синхронизация)
-  useEffect(() => {
-    if (!user || !orgId || syncDisabled) return;
-
-    setSyncing(true);
-    let unsubscribe = () => {};
-    unsubscribe = subscribeToOrgData(orgId, (result) => {
-      setSyncing(false);
-      if (result.success && result.data) {
-        setData(prev => {
-          const merged = {
-            ...defaultData,
-            ...result.data,
-            settings: { ...defaultData.settings, ...(result.data.settings || {}) },
-          };
-          // Очищаем от пустых элементов
-          const cleaned = cleanData(merged);
-          // Сохраняем в localStorage как кэш
-          saveData(cleaned);
-          return cleaned;
-        });
-        setSyncError(null);
-      } else {
-        const message = result.code === 'permission-denied'
-          ? 'Firestore permission denied. Работа в локальном режиме.'
-          : result.error;
-        setSyncError(message);
-        if (result.code === 'permission-denied') {
-          setSyncDisabled(true);
-          unsubscribe();
-        }
-      }
+  const accept = useCallback(payload => {
+    if (payload.orgId !== orgId || payload.role !== role) {
+      setSnapshot(null);
+      throw new Error('Полномочия изменились. Войдите снова.');
+    }
+    setSnapshot(previous => {
+      if (previous && previous.revision >= payload.revision) return previous;
+      return { revision: payload.revision, data: { ...defaultData, ...payload.data,
+        settings: { ...defaultData.settings, ...payload.data.settings } } };
     });
+  }, [orgId, role]);
 
-    return () => unsubscribe();
-  }, [user, orgId, syncDisabled]);
+  useEffect(() => {
+    const controller = new AbortController();
+    let timer;
+    const refresh = async () => {
+      try {
+        const next = await workspaceRequest('/workspace', { uid: user.uid, signal: controller.signal });
+        if (!controller.signal.aborted) accept(next);
+      } catch (error) {
+        if (!controller.signal.aborted) {
+          setSnapshot(null);
+          setSyncError(error.message);
+        }
+      } finally {
+        if (!controller.signal.aborted) timer = setTimeout(refresh, 10000);
+      }
+    };
+    refresh();
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [accept, user.uid]);
+
+  const submit = useCallback(async (path, changes, expectedRevision = revision, operationId = uuid()) => {
+    if (writing.current || revision === undefined) return false;
+    writing.current = true;
+    setSyncing(true);
+    setSyncError(null);
+    const options = { uid: user.uid, body: { ...changes, orgId, role, revision: expectedRevision, operationId } };
+    try {
+      let next;
+      try {
+        next = await workspaceRequest(path, options);
+      } catch (error) {
+        if (error.status && error.status < 500) throw error;
+        next = await workspaceRequest(path, options);
+      }
+      accept(next);
+      return true;
+    } catch (error) {
+      if ([401, 403].includes(error.status)) setSnapshot(null);
+      setSyncError(error.message);
+      if (error.status === 409) {
+        await workspaceRequest('/workspace', { uid: user.uid }).then(accept).catch(() => {});
+      }
+      return false;
+    } finally {
+      writing.current = false;
+      setSyncing(false);
+    }
+  }, [orgId, role, revision, user.uid, accept]);
 
   const update = useCallback((updater) => {
-    setData(prev => {
-      const next = typeof updater === 'function' ? updater(prev) : { ...prev, ...updater };
+    if (!snapshot) return Promise.resolve(false);
+    const next = typeof updater === 'function' ? updater(data) : { ...data, ...updater };
+    const patch = Object.fromEntries(Object.entries(next).filter(([key, value]) =>
+      value !== data[key] && JSON.stringify(value) !== JSON.stringify(data[key])));
+    if (!Object.keys(patch).length) return Promise.resolve(true);
+    return submit('/workspace', { patch });
+  }, [data, snapshot, submit]);
 
-      // Очищаем от пустых элементов
-      const cleaned = cleanData(next);
+  const addItem = useCallback((key, item) => {
+    if (key === 'orders') return submit('/orders', { order: item });
+    return update(prev => (prev[key] || []).some(row => row?.id === item.id) ? prev :
+      { ...prev, [key]: [...(prev[key] || []), item] });
+  }, [submit, update]);
 
-      // Сохраняем локально
-      saveData(cleaned);
-
-      // Сохраняем в Firestore если есть пользователь и синхронизация разрешена
-      if (user && orgId && !syncDisabled) {
-        saveOrgData(orgId, cleaned).catch(err => {
-          console.error('Firestore save failed:', err);
-          setSyncError(err.message);
-          if (err.code === 'permission-denied' || err.message?.toLowerCase().includes('permission')) {
-            setSyncDisabled(true);
-          }
-        });
-      }
-
-        return cleaned;
-    });
-  }, [user, orgId, syncDisabled]);
-
-  const addItem = useCallback((key, item) =>
-    update(prev => ({ ...prev, [key]: [...(prev[key]||[]), item] })), [update]);
-
-  const updateItem = useCallback((key, id, changes) =>
-    update(prev => ({ ...prev, [key]: prev[key].map(i => i.id === id ? { ...i, ...changes } : i) })), [update]);
+  const updateItem = useCallback((key, id, changes) => {
+    if (key === 'orders' && changes.status) {
+      return submit('/orders', { transition: true, orderId: id, status: changes.status });
+    }
+    return update(prev => ({ ...prev, [key]: prev[key].map(row => row?.id === id ? { ...row, ...changes } : row) }));
+  }, [submit, update]);
 
   const deleteItem = useCallback((key, id) =>
-    update(prev => ({ ...prev, [key]: prev[key].filter(i => i.id !== id) })), [update]);
+    update(prev => ({ ...prev, [key]: prev[key].filter(row => row?.id !== id) })), [update]);
 
-  // Delete order AND its linked transactions
-  const deleteOrder = useCallback((orderId) => {
-    update(prev => ({
-      ...prev,
-      orders: prev.orders.filter(o => o.id !== orderId),
-      transactions: prev.transactions.filter(t => t.orderId !== orderId),
-      subtasks: Object.fromEntries(
-        Object.entries(prev.subtasks || {}).filter(([k]) => k !== orderId)
-      ),
-    }));
-  }, [update]);
+  const saveOrder = useCallback((order, allowPartial, expectedRevision) =>
+    submit('/orders', { order, allowPartial }, expectedRevision), [submit]);
+  const archiveOrder = useCallback(orderId =>
+    submit('/orders', { archive: true, orderId }), [submit]);
 
   // ── Finance stats ──────────────────────────────────────────────────────
   const getFinanceStats = useCallback(() => {
@@ -190,7 +158,7 @@ export function useStore(user, orgId) {
     // Reserve (чёрный день) — sum of all reserve transactions
     const totalReserve = txs.filter(t=>t.category==='reserve').reduce((s,t)=>s+t.amount,0);
 
-    const orders = data.orders || [];
+    const orders = (data.orders || []).filter(o => !o.archived);
     const activeOrders  = orders.filter(o=>['new','in_progress'].includes(o.status)).length;
     const urgentOrders  = orders.filter(o=>{
       if (!['new','in_progress'].includes(o.status)) return false;
@@ -212,12 +180,12 @@ export function useStore(user, orgId) {
       if (p.hoursSinceMaintenance >= p.maintenanceIntervalHours)
         alerts.push({ type:'danger', icon:'🖨', text:`${p.name}: нужно ТО`, action:'printers' });
     });
-    (data.orders||[]).filter(o=>['new','in_progress'].includes(o.status)).forEach(o => {
+    (data.orders||[]).filter(o=>!o.archived && ['new','in_progress'].includes(o.status)).forEach(o => {
       const dl = new Date(o.deadline);
       if (dl < now) alerts.push({ type:'danger', icon:'⏰', text:`Просрочен: ${o.title}`, action:'orders' });
       else if ((dl-now)<86400000) alerts.push({ type:'warning', icon:'⚡', text:`Сдача сегодня: ${o.title}`, action:'orders' });
     });
-    const unpaid = (data.orders||[]).filter(o=>o.status==='done'&&!o.paid);
+    const unpaid = (data.orders||[]).filter(o=>!o.archived && o.status==='done' && o.paid === false);
     if (unpaid.length>0)
       alerts.push({ type:'info', icon:'💰', text:`${unpaid.length} заказов ждут оплаты`, action:'orders' });
     // Reminders
@@ -240,7 +208,11 @@ export function useStore(user, orgId) {
     addItem,
     updateItem,
     deleteItem,
-    deleteOrder,
+    saveOrder,
+    archiveOrder,
+    recordStock: (fields, expectedRevision) => submit('/stock', fields, expectedRevision, fields.movementId),
+    ready: Boolean(snapshot),
+    revision,
     getFinanceStats,
     getAlerts,
     syncing,

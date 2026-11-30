@@ -16,7 +16,9 @@
     "start": "react-scripts start",
     "build": "react-scripts build",
     "predeploy": "npm run build",
-    "deploy": "gh-pages -d build"
+    "deploy": "gh-pages -d build",
+    "test:security": "npx --yes firebase-tools@14.26.0 emulators:exec --project demo-enot-space --only auth,firestore \"node --test tests/security.test.cjs\"",
+    "scan:secrets": "node scripts/check-secrets.cjs"
   },
   "homepage": "https://Enot3D.github.io/EnotSpace",
   "eslintConfig": {
@@ -37,6 +39,10 @@
     ]
   },
   "devDependencies": {
+    "@firebase/rules-unit-testing": "5.0.1",
     "gh-pages": "^6.0.0"
+  },
+  "overrides": {
+    "@grpc/grpc-js": "1.14.7"
   }
 }
