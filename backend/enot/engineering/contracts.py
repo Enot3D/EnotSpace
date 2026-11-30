@@ -16,12 +16,18 @@ Dimension = Annotated[float, Field(gt=0, le=2000)]
 Rate = Annotated[Decimal, Field(ge=0, le=10**8, decimal_places=4)]
 Percent = Annotated[Decimal, Field(ge=0, lt=100, decimal_places=2)]
 Grams = Annotated[Decimal, Field(ge=0, le=10**7, decimal_places=6)]
+BedPoint = tuple[Annotated[float, Field(ge=0, le=2000)], Annotated[float, Field(ge=0, le=2000)]]
+BedContour = Annotated[list[BedPoint], Field(min_length=3, max_length=96)]
 
 
 class PrinterProfile(c.Input):
     printer_id: UUID
     technology: Technology
     bed_mm: tuple[Dimension, Dimension, Dimension]
+    bed_shape: Literal["rectangle", "ellipse", "polygon"] = "rectangle"
+    bed_outline_mm: BedContour | None = None
+    excluded_zones_mm: list[BedContour] = Field(default_factory=list, max_length=16)
+    support_clearance_mm: float = Field(default=8, ge=1, le=30)
     edge_mm: float = Field(default=5, ge=1, le=50)
     spacing_mm: float = Field(default=8, ge=4, le=100)
     nozzle_mm: float = Field(default=0.4, ge=0.15, le=1.2)
@@ -34,7 +40,7 @@ class PrinterProfile(c.Input):
     print_speed_mm_s: int = Field(default=45, ge=5, le=300)
     travel_speed_mm_s: int = Field(default=120, ge=20, le=600)
     acceleration_mm_s2: int = Field(default=1000, ge=100, le=20000)
-    max_copies_per_plate: int = Field(default=24, ge=1, le=64)
+    max_copies_per_plate: int = Field(default=24, ge=1, le=100)
     average_power_kw: Annotated[Decimal, Field(ge=0, le=10, decimal_places=4)]
     depreciation_hour_cents: Rate
     maintenance_hour_cents: Rate
@@ -50,6 +56,18 @@ class PrinterProfile(c.Input):
                 raise ValueError("layer height or materials incompatible with FDM profile")
         elif set(self.materials) != {"resin"}:
             raise ValueError("SLA profiles require resin")
+        if (self.bed_shape == "polygon") != (self.bed_outline_mm is not None):
+            raise ValueError("a custom outline is required for a polygon platform")
+        if self.bed_shape != "rectangle" or self.excluded_zones_mm:
+            from .nesting import bed_outline, polygon, working_area
+
+            x, y = self.bed_mm[:2]
+            bed = bed_outline(self)
+            if bed.bounds[2] > x or bed.bounds[3] > y:
+                raise ValueError("platform contour exceeds machine dimensions")
+            if any(not bed.covers(polygon(zone)) for zone in self.excluded_zones_mm):
+                raise ValueError("excluded zone outside the platform")
+            working_area(self)
         return self
 
 
@@ -198,3 +216,46 @@ class SaveQuote(c.Revision):
         if (self.override_total_cents is None) != (self.override_reason is None):
             raise ValueError("a price override requires a reason")
         return self
+
+
+class NestingLine(c.Input):
+    order_id: UUID
+    item_id: UUID
+    asset_id: UUID
+    quantity: Annotated[int, Field(ge=1, le=100, strict=True)]
+    unit: ModelUnit = "auto"
+
+
+class NestingRequest(c.Input):
+    items: list[NestingLine] = Field(min_length=1, max_length=100)
+    material_profile: Code | None = None
+    start_after: AwareDatetime | None = None
+
+    @model_validator(mode="after")
+    def bounded_items(self):
+        if sum(line.quantity for line in self.items) > 100:
+            raise ValueError("a nesting job supports up to 100 copies")
+        if len({line.item_id for line in self.items}) != len(self.items):
+            raise ValueError("combine quantities of repeated order items in the request")
+        return self
+
+
+class NestingPlacement(c.Input):
+    copy_id: str = Field(pattern=r"^[0-9a-f-]{36}:[1-9][0-9]{0,2}$")
+    plate: int = Field(ge=0, lt=100)
+    x_mm: float = Field(ge=0, le=2000)
+    y_mm: float = Field(ge=0, le=2000)
+    rotation_deg: float = Field(ge=0, lt=360)
+
+
+class NestingLayout(c.Input):
+    printer: Code
+    placements: list[NestingPlacement] = Field(min_length=1, max_length=100)
+
+
+class NestingActual(c.Input):
+    option: str = Field(min_length=3, max_length=64)
+    plate: int = Field(ge=0, lt=100)
+    material_g: c.Amount
+    print_seconds: Annotated[int, Field(gt=0, le=7 * 86400, strict=True)]
+    shared_cost_cents: c.Cents = 0

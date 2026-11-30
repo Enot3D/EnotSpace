@@ -1,4 +1,4 @@
-"""Pinned, headless PrusaSlicer adapter. Native CLI receives only canonical STL."""
+"""Pinned, headless PrusaSlicer adapter. Native CLI receives canonical STL or a generated 3MF."""
 
 import hashlib
 import math
@@ -107,10 +107,20 @@ def profile_ini(printer, material, process):
         "filament_end_gcode": "",
         "post_process": "",
     }
+    if "bed_outline_mm" in process:
+        settings.update(
+            {
+                "bed_shape": ",".join(f"{x:.6f}x{y:.6f}" for x, y in process["bed_outline_mm"]),
+                "skirts": 0,
+                "brim_width": process["brim_mm"],
+                "raft_layers": process["raft_layers"],
+                "raft_first_layer_expansion": process["raft_expansion_mm"],
+            }
+        )
     return "".join(f"{name} = {value}\n" for name, value in sorted(settings.items()))
 
 
-def metrics(path, printer, material, expected=()):
+def metrics(path, printer, material, expected=(), toolpaths=None):
     """Attribute positive relative-E XY deposition by role and reconcile against engine totals."""
     length = {"model": D(0), "support": D(0), "other": D(0)}
     seconds, total = None, None
@@ -140,7 +150,10 @@ def metrics(path, printer, material, expected=()):
                 axis: float(coordinates[axis]) for axis in "XYZ" if axis in coordinates
             }
             extruded = D(coordinates.get("E", "0"))
-            if extruded > 0 and any(updated[axis] != position[axis] for axis in "XY"):
+            moved = any(updated[axis] != position[axis] for axis in "XY")
+            if toolpaths is not None and moved and extruded <= 0:
+                toolpaths.add(None, (position["X"], position["Y"]), (updated["X"], updated["Y"]))
+            if extruded > 0 and moved:
                 for start, end, limit in zip(
                     position.values(), updated.values(), printer.bed_mm, strict=True
                 ):
@@ -162,10 +175,16 @@ def metrics(path, printer, material, expected=()):
                     bucket = "other"
                 else:
                     raise SliceError("unknown_extrusion_role")
+                if toolpaths is not None:
+                    toolpaths.add(
+                        bucket == "model", (position["X"], position["Y"]), (updated["X"], updated["Y"])
+                    )
                 length[bucket] += extruded
                 filament_moves += 1
             position = updated
 
+    if toolpaths is not None:
+        toolpaths.finish()
     if len(covered) != len(expected):
         raise SliceError("missing_toolpath_for_planned_copy")
     if not seconds or not total or not length["model"]:
@@ -271,9 +290,21 @@ class PrusaSlicer:
         self, mesh, printer, material, process, check=lambda: None, offsets=(), *, diagnostics=False
     ):
         expected = [(*offset, *process["orientation"]["size_mm"][:2]) for offset in offsets]
+        return self._estimate(
+            "plate.stl", mesh, printer, material, process, check, expected, None, diagnostics
+        )
+
+    def estimate_platform(self, archive, printer, material, process, *, toolpaths, check):
+        return self._estimate(
+            "plate.3mf", archive, printer, material, process, check, (), toolpaths, False
+        )
+
+    def _estimate(
+        self, name, contents, printer, material, process, check, expected, toolpaths, diagnostics
+    ):
         with TemporaryDirectory(dir=self.scratch, prefix="enot-slice-") as scratch:
             directory = Path(scratch)
-            (directory / "plate.stl").write_bytes(mesh)
+            (directory / name).write_bytes(contents)
             (directory / "profile.ini").write_text(
                 profile_ini(printer, material, process), encoding="ascii"
             )
@@ -290,7 +321,7 @@ class PrusaSlicer:
                 "--export-gcode",
                 "--output",
                 "plate.gcode",
-                "plate.stl",
+                name,
             ]
             env = {"LC_ALL": "C", "HOME": scratch, "TMPDIR": scratch, "XDG_CACHE_HOME": scratch}
             if diagnostics:
@@ -332,4 +363,4 @@ class PrusaSlicer:
                 raise SliceError("slicer_sandbox_unavailable")
             if result != 0:
                 raise SliceError(f"slicer_failed_{result}" if diagnostics else "slicer_failed")
-            return metrics(output, printer, material, expected)
+            return metrics(output, printer, material, expected, toolpaths)

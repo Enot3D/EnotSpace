@@ -84,7 +84,10 @@ def restrict_syscalls():
 def main():
     mode, command, seconds, *arguments = sys.argv[1:]
     if mode == "mount":
-        shutil.copyfile("/input/plate.stl", "plate.stl")
+        for name in ("plate.stl", "plate.3mf"):
+            source = Path("/input") / name
+            if source.is_file():
+                shutil.copyfile(source, name)
         shutil.copyfile("/input/profile.ini", "profile.ini")
         result = subprocess.run(
             [sys.executable, "-I", __file__, "native", command, seconds, *arguments],

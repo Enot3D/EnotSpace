@@ -110,4 +110,4 @@ jobs:
           docker run --rm --security-opt seccomp=unconfined --security-opt apparmor=unconfined \
             --network none --mount type=bind,src="$PWD/backend/tests",dst=/app/tests,readonly \
             enot-slicer-test sh -c \
-            'python -m enot.engineering.worker --self-test && pytest -q -s -p no:cacheprovider tests/test_engineering.py'
+            'python -m enot.engineering.worker --self-test && pytest -q -s -p no:cacheprovider tests/test_engineering.py tests/test_nesting.py'

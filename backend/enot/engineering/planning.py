@@ -38,6 +38,9 @@ def eligible(request, calculation, printer, material):
 
 
 def grid(orientation, printer, quantity, face_count):
+    # The legacy single-model calculation assumes a rectangular unobstructed bed.
+    if printer.bed_shape != "rectangle" or printer.excluded_zones_mm:
+        return []
     dimensions = orientation["size_mm"]
     if dimensions[2] > printer.bed_mm[2] + 1e-6:
         return []

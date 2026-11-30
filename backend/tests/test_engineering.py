@@ -79,15 +79,6 @@ TARIFF = {
 }
 
 
-@pytest.fixture(scope="module")
-def engine():
-    binary = os.getenv("ENOT_TEST_PRUSA_PATH")
-    if not binary:
-        pytest.skip("Set ENOT_TEST_PRUSA_PATH to PrusaSlicer 2.9.2")
-    library = os.getenv("ENOT_TEST_PRUSA_LIBS")
-    return PrusaSlicer(binary, libraries=(library,) if library else ())
-
-
 def printer(**changes):
     return PrinterProfile.model_validate(PRINTER | {"printer_id": uuid4()} | changes)
 

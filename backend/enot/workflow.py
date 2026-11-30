@@ -163,7 +163,13 @@ def create_quote(scope, request_id, data, *, engineering=None):
     technical = {
         "inspected": data.inspected,
         "lines": [
-            line.technical.model_dump(mode="json") if line.technical else {} for line in data.lines
+            line.technical.model_dump(
+                mode="json",
+                exclude={"nesting"} if line.technical.nesting is None else None,
+            )
+            if line.technical
+            else {}
+            for line in data.lines
         ],
     }
     if engineering is not None:
@@ -279,6 +285,16 @@ JOB_TRANSITIONS = {
 }
 
 
+def nesting_progress(scope, order_id):
+    from .engineering.nesting_accounting import consumed_quantities
+
+    items = scope.select(scope.rows(t.items, t.items.c.order_id == order_id))
+    quantities = consumed_quantities(scope, [item["id"] for item in items])
+    return bool(quantities), bool(items) and all(
+        quantities.get(item["id"], 0) >= item["quantity"] for item in items
+    )
+
+
 def transition_order(scope, order_id, data):
     order = scope.get(t.orders, order_id)
     require_revision(order, data.revision)
@@ -292,10 +308,11 @@ def transition_order(scope, order_id, data):
             )
         )
     )
-    if data.status == "production" and "queued" not in states:
+    nested, nesting_complete = nesting_progress(scope, order_id)
+    if data.status == "production" and "queued" not in states and not nested:
         fail(409, "production_job_required")
     if data.status in {"quality", "ready"} and (
-        states & {"queued", "running", "quality"} or "done" not in states
+        states & {"queued", "running", "quality"} or ("done" not in states and not nesting_complete)
     ):
         fail(409, "production_incomplete")
     if data.status == "cancelled":
@@ -320,6 +337,8 @@ def transition_order(scope, order_id, data):
 
 def create_job(scope, data):
     order = scope.get(t.orders, data.order_id)
+    if nesting_progress(scope, order["id"])[0]:
+        fail(409, "nesting_order_already_recorded")
     printer = scope.get(t.printers, data.printer_id)
     if (
         order["status"] not in {"confirmed", "planned", "production", "quality"}

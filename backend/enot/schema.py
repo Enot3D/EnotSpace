@@ -380,7 +380,7 @@ engineering_profiles = scoped(
 )
 engineering_jobs = scoped(
     "engineering_jobs",
-    C("request_id", U, nullable=False),
+    C("request_id", U),
     ref("request_id", "requests"),
     C("asset_id", U),
     ref("asset_id", "assets"),
@@ -393,7 +393,11 @@ engineering_jobs = scoped(
     C("lease_id", U),
     C("attempts", sa.Integer, nullable=False, server_default="0"),
     C("error", sa.String(80)),
-    check("kind IN ('analyze','calculate','manual')", "kind"),
+    check(
+        "(kind = 'nest' AND request_id IS NULL AND asset_id IS NULL) OR "
+        "(kind IN ('analyze','calculate','manual') AND request_id IS NOT NULL)",
+        "kind",
+    ),
     check(
         "state IN ('queued','running','done','review','failed','cancelled') AND attempts >= 0", "state"
     ),
@@ -405,3 +409,35 @@ sa.Index(
     engineering_jobs.c.available_at,
 )
 sa.Index("ix_engineering_jobs_request_id", engineering_jobs.c.studio_id, engineering_jobs.c.request_id)
+
+nesting_receipts = scoped(
+    "nesting_receipts",
+    C("batch_id", U, nullable=False),
+    ref("batch_id", "engineering_jobs"),
+    C("plate_no", sa.Integer, nullable=False),
+    C("option", sa.String(64), nullable=False),
+    C("material_id", U, nullable=False),
+    ref("material_id", "materials"),
+    C("movement_id", U, nullable=False),
+    ref("movement_id", "stock_movements"),
+    C("input", JSONB, nullable=False),
+    C("result", JSONB, nullable=False),
+    sa.UniqueConstraint("studio_id", "batch_id", "plate_no"),
+    sa.UniqueConstraint("studio_id", "movement_id", name="uq_nesting_receipts_movement"),
+    check("plate_no >= 0 AND plate_no < 100", "plate_no"),
+)
+nesting_receipt_items = scoped(
+    "nesting_receipt_items",
+    C("receipt_id", U, nullable=False),
+    ref("receipt_id", "nesting_receipts"),
+    C("item_id", U, nullable=False),
+    ref("item_id", "order_items"),
+    C("quantity", sa.Integer, nullable=False),
+    sa.UniqueConstraint(
+        "studio_id", "receipt_id", "item_id", name="uq_nesting_receipt_items_receipt_item"
+    ),
+    check("quantity > 0", "quantity"),
+)
+sa.Index(
+    "ix_nesting_receipt_items_item", nesting_receipt_items.c.studio_id, nesting_receipt_items.c.item_id
+)

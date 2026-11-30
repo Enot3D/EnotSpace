@@ -8,10 +8,10 @@ import subprocess
 import sys
 import time
 from dataclasses import asdict
-from datetime import timedelta
+from datetime import UTC, timedelta
 from decimal import Decimal
 from pathlib import Path
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import redis
 import sqlalchemy as sa
@@ -23,6 +23,9 @@ from enot.files import ObjectStorage, file_key
 from enot.worker import lock_studio
 
 from .contracts import Calculation, PrinterProfile
+from .nesting import NestingError
+from .nesting_plan import compare as compare_nesting
+from .nesting_plan import physically_slice
 from .planning import arrange, compare, oriented_options
 from .pricing import Usage
 from .prusa import ADAPTER_VERSION, VERSION, Cancelled, PrusaSlicer, SliceError
@@ -31,6 +34,7 @@ LOGGER = logging.getLogger(__name__)
 JOBS = t.engineering_jobs
 LEASE_SECONDS = 240
 JOB_SECONDS = 165
+NEST_JOB_SECONDS = 600
 MAX_ATTEMPTS = 3
 CACHE_SECONDS = 7 * 86400
 
@@ -62,7 +66,8 @@ def claim(db, studio_id):
                 state="running",
                 lease_id=uuid4(),
                 attempts=row["attempts"] + 1,
-                available_at=now() + timedelta(seconds=LEASE_SECONDS),
+                available_at=now()
+                + timedelta(seconds=NEST_JOB_SECONDS + 60 if row["kind"] == "nest" else LEASE_SECONDS),
             )
         return None
 
@@ -173,18 +178,113 @@ def cached_slice(cache, key, run):
     return result
 
 
+def checked_contents(storage, asset):
+    body = storage.body(file_key(asset))
+    try:
+        contents = body.read(asset["size_bytes"] + 1)
+    finally:
+        body.close()
+    if len(contents) != asset["size_bytes"] or hashlib.sha256(contents).hexdigest() != asset["sha256"]:
+        raise NestingError("model_checksum_mismatch")
+    return contents
+
+
+def evaluate_nesting(db, storage, engine, cache, task, check):
+    if engine is None:
+        raise NestingError("fdm_engine_unavailable")
+    payload, studio_id = task["input"], task["studio_id"]
+    geometry_cache = {}
+    measurements = {}
+
+    def load(line):
+        check()
+        with db.begin() as conn:
+            set_tenant(conn, studio_id)
+            scope = Scope(conn, studio_id)
+            order = scope.get(t.orders, UUID(line["order_id"]))
+            asset = scope.get(t.assets, UUID(line["asset_id"]))
+        if order["archived"] or order["status"] not in {"confirmed", "planned", "production", "quality"}:
+            raise NestingError("nesting_order_unavailable")
+        current_due = order["due_at"].astimezone(UTC).isoformat() if order["due_at"] else None
+        if current_due != line["due_at"]:
+            raise NestingError("nesting_order_deadline_changed")
+        if (
+            asset["request_id"] != order["request_id"]
+            or asset["state"] != "ready"
+            or asset["sha256"] != line["asset_sha256"]
+        ):
+            raise NestingError("nesting_model_not_ready")
+        contents = checked_contents(storage, asset)
+        key = asset["sha256"], asset["format"], line["unit"]
+        if key not in geometry_cache:
+            geometry_cache[key] = geometry(contents, asset["format"], line["unit"])
+        return geometry_cache[key]
+
+    def slice_plate(profile, printer, material, process, plate):
+        check()
+        layout = []
+        for placement in plate:
+            model_key = placement.copy.id.rsplit(":", 1)[0]
+            line = by_id[model_key]
+            layout.append(
+                [
+                    line["asset_sha256"],
+                    line["format"],
+                    line["unit"],
+                    line["axes"],
+                    placement.x,
+                    placement.y,
+                    placement.angle,
+                ]
+            )
+        key = (
+            "enot:nesting:"
+            + str(studio_id)
+            + ":"
+            + fingerprint(
+                [
+                    "toolpaths-3mf-1",
+                    ADAPTER_VERSION,
+                    engine.build,
+                    profile,
+                    payload["material"],
+                    process,
+                    layout,
+                ]
+            )
+        )
+        if key not in measurements:
+            measurements[key] = cached_slice(
+                cache, key, lambda: physically_slice(plate, printer, material, process, engine, check)
+            )
+        return measurements[key]
+
+    by_id = {line["item_id"]: line for line in payload["items"]}
+    result = compare_nesting(payload, load, slice_plate, check)
+    return result | {
+        "slicer": {"name": "PrusaSlicer", "version": VERSION, "binary_sha256": engine.build}
+    }
+
+
 def fulfill(db, storage, engine, cache, task):
     studio_id = task["studio_id"]
-    stop = time.monotonic() + JOB_SECONDS
+    nesting = task["kind"] == "nest"
+    stop = time.monotonic() + (NEST_JOB_SECONDS if nesting else JOB_SECONDS)
+    last_check = 0.0
 
     def check():
+        nonlocal last_check
+        current = time.monotonic()
+        if current >= stop:
+            raise JobDeadline("engineering_job_timeout")
+        if nesting and current - last_check < 0.25:
+            return
+        last_check = current
         with db.begin() as conn:
             set_tenant(conn, studio_id)
             row = Scope(conn, studio_id).get(JOBS, task["id"])
             if not active(task, row):
                 raise Cancelled("cancelled")
-        if time.monotonic() >= stop:
-            raise JobDeadline("engineering_job_timeout")
 
     def slice_plate(printer, material, process, offsets, spec, mesh):
         check()
@@ -208,6 +308,12 @@ def fulfill(db, storage, engine, cache, task):
         if task["attempts"] > MAX_ATTEMPTS:
             finalize(db, task, "failed", error="engineering_retry_limit")
             return
+        if nesting:
+            result = evaluate_nesting(db, storage, engine, cache, task, check)
+            check()
+            state = "done" if any(option["feasible"] for option in result["options"]) else "review"
+            finalize(db, task, state, result)
+            return
         with db.begin() as conn:
             set_tenant(conn, studio_id)
             asset = Scope(conn, studio_id).get(t.assets, task["asset_id"])
@@ -215,17 +321,7 @@ def fulfill(db, storage, engine, cache, task):
             finalize(db, task, "review", error="model_not_ready")
             return
         check()
-        body = storage.body(file_key(asset))
-        try:
-            contents = body.read(asset["size_bytes"] + 1)
-        finally:
-            body.close()
-        if (
-            len(contents) != asset["size_bytes"]
-            or hashlib.sha256(contents).hexdigest() != asset["sha256"]
-        ):
-            finalize(db, task, "review", error="model_checksum_mismatch")
-            return
+        contents = checked_contents(storage, asset)
         calculation = Calculation.model_validate(task["input"]["calculation"])
         report, mesh = geometry(contents, asset["format"], calculation.unit)
         check()
@@ -280,6 +376,8 @@ def fulfill(db, storage, engine, cache, task):
         )
     except Cancelled:
         return
+    except NestingError as error:
+        finalize(db, task, "review", error=str(error))
     except (JobDeadline, subprocess.TimeoutExpired):
         finalize(db, task, "review", error="engineering_timeout")
     except (BotoCoreError, ClientError, OSError, SliceError):

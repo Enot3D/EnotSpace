@@ -95,12 +95,22 @@ class RequestEdit(Revision):
     due_at: AwareDatetime | None = None
 
 
+class NestingProcess(Input):
+    nozzle_mm: float = Field(default=0.4, ge=0.15, le=1.2)
+    walls: int = Field(ge=1, le=20)
+    supports: bool
+    brim_mm: float = Field(default=0, ge=0, le=20)
+    raft_layers: int = Field(default=0, ge=0, le=8)
+    raft_expansion_mm: float = Field(default=3, ge=0, le=20)
+
+
 class Technical(Input):
     technology: Literal["fdm", "sla", "other"]
     material_id: UUID | None = None
     layer_height_mm: Decimal | None = Field(default=None, gt=0, le=10, decimal_places=3)
     infill_percent: int | None = Field(default=None, ge=0, le=100)
     notes: str = Field(default="", max_length=2000)
+    nesting: NestingProcess | None = None
 
 
 class QuoteLine(Input):

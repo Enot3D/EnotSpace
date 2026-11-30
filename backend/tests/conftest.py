@@ -8,6 +8,7 @@ from fastapi.testclient import TestClient
 from moto import mock_aws
 
 from enot.core import Config, Identity, RateLimit
+from enot.engineering.prusa import PrusaSlicer
 from enot.files import ObjectStorage
 from enot.main import create_app
 
@@ -85,3 +86,12 @@ def api(database, storage):
     app = create_app(config, db=database, verifier=verify, limiter=limiter, storage=storage)
     with TestClient(app, client=(f"{uuid4().hex[:8]}.example.test", 50000)) as client:
         yield Api(client, users)
+
+
+@pytest.fixture(scope="module")
+def engine():
+    binary = os.getenv("ENOT_TEST_PRUSA_PATH")
+    if not binary:
+        pytest.skip("Set ENOT_TEST_PRUSA_PATH to PrusaSlicer 2.9.2")
+    library = os.getenv("ENOT_TEST_PRUSA_LIBS")
+    return PrusaSlicer(binary, libraries=(library,) if library else ())
