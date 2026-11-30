@@ -132,6 +132,7 @@ requests = scoped(
     C("quantity", sa.Integer, nullable=False),
     C("comment", sa.String(4000), nullable=False),
     C("manual_review", sa.Boolean, nullable=False),
+    C("auto_slicing_allowed", sa.Boolean),
     C("estimate_cents", MONEY),
     C("confirmed_cents", MONEY),
     C("due_at", TS),
@@ -365,3 +366,42 @@ for table, fields in [
     sa.Index(
         f"ix_{table.name}_{'_'.join(fields)}", table.c.studio_id, *(table.c[field] for field in fields)
     )
+
+engineering_profiles = scoped(
+    "engineering_profiles",
+    C("kind", sa.String(12), nullable=False),
+    C("code", sa.String(48), nullable=False),
+    C("version", sa.Integer, nullable=False),
+    C("active", sa.Boolean, nullable=False),
+    C("data", JSONB, nullable=False),
+    C("actor", sa.String(128), nullable=False),
+    sa.UniqueConstraint("studio_id", "kind", "code", "version"),
+    check("kind IN ('printer','material','tariff') AND version > 0", "kind_version"),
+)
+engineering_jobs = scoped(
+    "engineering_jobs",
+    C("request_id", U, nullable=False),
+    ref("request_id", "requests"),
+    C("asset_id", U),
+    ref("asset_id", "assets"),
+    C("actor", sa.String(128), nullable=False),
+    C("kind", sa.String(12), nullable=False),
+    C("state", sa.String(12), nullable=False),
+    C("input", JSONB, nullable=False),
+    C("result", JSONB),
+    C("available_at", TS, nullable=False, server_default=sa.func.now()),
+    C("lease_id", U),
+    C("attempts", sa.Integer, nullable=False, server_default="0"),
+    C("error", sa.String(80)),
+    check("kind IN ('analyze','calculate','manual')", "kind"),
+    check(
+        "state IN ('queued','running','done','review','failed','cancelled') AND attempts >= 0", "state"
+    ),
+)
+sa.Index(
+    "ix_engineering_jobs_claim",
+    engineering_jobs.c.studio_id,
+    engineering_jobs.c.state,
+    engineering_jobs.c.available_at,
+)
+sa.Index("ix_engineering_jobs_request_id", engineering_jobs.c.studio_id, engineering_jobs.c.request_id)

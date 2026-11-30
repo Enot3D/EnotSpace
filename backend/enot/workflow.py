@@ -56,7 +56,12 @@ def create_request(scope, data):
         data.responsible_part or data.kind != "catalog" or (data.load or 0) >= 4 or bool(attachments)
     )
     row = scope.add(
-        t.requests, **values, client_id=client["id"], manual_review=review, estimate_cents=estimate
+        t.requests,
+        **values,
+        client_id=client["id"],
+        manual_review=review,
+        estimate_cents=estimate,
+        auto_slicing_allowed=data.kind == "model" and not data.responsible_part and (data.load or 0) < 4,
     )
     for asset in attachments:
         scope.change(t.assets, asset["id"], request_id=row["id"])
@@ -87,6 +92,7 @@ def review_request(scope, request_id, data):
         request_id,
         status=data.status,
         manual_review=row["manual_review"] or data.manual_review,
+        auto_slicing_allowed=False if data.manual_review else row["auto_slicing_allowed"],
         estimate_cents=data.estimate_cents,
         due_at=data.due_at,
     )
@@ -120,7 +126,7 @@ def quote_view(row, staff=False):
     return result
 
 
-def create_quote(scope, request_id, data):
+def create_quote(scope, request_id, data, *, engineering=None):
     row = scope.get(t.requests, request_id)
     require_revision(row, data.revision)
     if row["status"] not in {"received", "review", "offered"}:
@@ -160,6 +166,8 @@ def create_quote(scope, request_id, data):
             line.technical.model_dump(mode="json") if line.technical else {} for line in data.lines
         ],
     }
+    if engineering is not None:
+        technical["engineering"] = engineering
     quote = scope.add(
         t.quotes,
         request_id=request_id,

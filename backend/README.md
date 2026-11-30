@@ -56,3 +56,8 @@ uv run pytest -q
 ```
 
 Для полного прогона экспортируйте `ENOT_TEST_DATABASE_URL`, `ENOT_TEST_REDIS_URL` и `ENOT_TEST_FIREBASE_HOST` для локальных одноразовых сервисов. Выполните `alembic upgrade head` перед тестами. Integration-тесты создают собственные синтетические студии. S3 подменяется совместимым эмулятором Moto. Workflow [ENOT Backend](../.github/workflows/backend.yml) создаёт сервисы для проверок PR.
+
+## Анализ и слайсинг
+
+[TASK-005](../docs/backend/task-005-engineering.md) описывает API, профили, формулу,
+примеры расчёта и изолированный сервис `enot.engineering.worker`.

@@ -18,9 +18,9 @@ from xml.etree import ElementTree
 from xml.parsers import expat  # noqa: F401  Preload XML support before enabling seccomp.
 
 
-def sandbox():
-    resource.setrlimit(resource.RLIMIT_CPU, (6, 7))
-    resource.setrlimit(resource.RLIMIT_AS, (384 * 1024**2, 384 * 1024**2))
+def sandbox(cpu_seconds=6, memory_mib=384):
+    resource.setrlimit(resource.RLIMIT_CPU, (cpu_seconds, cpu_seconds + 1))
+    resource.setrlimit(resource.RLIMIT_AS, (memory_mib * 1024**2,) * 2)
     resource.setrlimit(resource.RLIMIT_FSIZE, (0, 0))
     resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
     lib = ctypes.CDLL("libseccomp.so.2")
