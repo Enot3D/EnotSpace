@@ -49,7 +49,7 @@ def check_engine(engine):
         "supports": False,
         "orientation": {"size_mm": [10, 10, 5]},
     }
-    result = engine.estimate(mesh, printer, material, process, offsets=[(5, 5)])
+    result = engine.estimate(mesh, printer, material, process, offsets=[(5, 5)], diagnostics=True)
     if result.print_seconds <= 0 or result.model <= 0:
         raise SliceError("engineering_self_test_failed")
     return result

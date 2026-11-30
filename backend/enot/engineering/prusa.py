@@ -265,7 +265,9 @@ class PrusaSlicer:
             *arguments,
         ]
 
-    def estimate(self, mesh, printer, material, process, check=lambda: None, offsets=()):
+    def estimate(
+        self, mesh, printer, material, process, check=lambda: None, offsets=(), *, diagnostics=False
+    ):
         expected = [(*offset, *process["orientation"]["size_mm"][:2]) for offset in offsets]
         with TemporaryDirectory(dir=self.scratch, prefix="enot-slice-") as scratch:
             directory = Path(scratch)
@@ -289,6 +291,8 @@ class PrusaSlicer:
                 "plate.stl",
             ]
             env = {"LC_ALL": "C", "HOME": scratch, "TMPDIR": scratch, "XDG_CACHE_HOME": scratch}
+            if diagnostics:
+                env["ENOT_SYNTHETIC_SELF_TEST"] = "1"
             if self.libraries:
                 env["LD_LIBRARY_PATH"] = ":".join(self.libraries)
             output = directory / "result.gcode"
@@ -300,7 +304,7 @@ class PrusaSlicer:
                     env=env,
                     stdin=subprocess.DEVNULL,
                     stdout=stream,
-                    stderr=subprocess.DEVNULL,
+                    stderr=None if diagnostics else subprocess.DEVNULL,
                     start_new_session=True,
                 ) as child,
             ):
@@ -325,5 +329,5 @@ class PrusaSlicer:
             if result == 90:
                 raise SliceError("slicer_sandbox_unavailable")
             if result != 0:
-                raise SliceError("slicer_failed")
+                raise SliceError(f"slicer_failed_{result}" if diagnostics else "slicer_failed")
             return metrics(output, printer, material, expected)

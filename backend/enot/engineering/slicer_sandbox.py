@@ -89,7 +89,7 @@ def main():
         result = subprocess.run(
             [sys.executable, "-I", __file__, "native", command, seconds, *arguments],
             stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
+            stderr=None if os.getenv("ENOT_SYNTHETIC_SELF_TEST") else subprocess.DEVNULL,
             check=False,
         )
         if result.returncode == 0:
@@ -110,5 +110,7 @@ def main():
 if __name__ == "__main__":
     try:
         main()
-    except (OSError, RuntimeError):
+    except (OSError, RuntimeError) as error:
+        if os.getenv("ENOT_SYNTHETIC_SELF_TEST"):
+            print(error, file=sys.stderr)
         sys.exit(90)
