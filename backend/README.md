@@ -8,7 +8,7 @@ FastAPI, PostgreSQL 17, SQLAlchemy 2 Core, Alembic, Pydantic, Redis и прив�
 
 ```bash
 sh ops/local-env.sh
-docker compose up -d --build
+docker compose up -d --build --wait
 curl --fail http://127.0.0.1:8000/readyz
 docker compose exec api python -m enot.local_smoke
 ```

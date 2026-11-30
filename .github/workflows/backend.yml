@@ -89,8 +89,8 @@ jobs:
         run: |
           sh ops/local-env.sh
           docker compose config --quiet
-          docker compose up -d --build
-          curl --fail --retry 30 --retry-connrefused --retry-delay 2 http://127.0.0.1:8000/readyz
+          docker compose up -d --build --wait --wait-timeout 240
+          curl --fail --max-time 5 --retry 10 --retry-all-errors --retry-delay 2 http://127.0.0.1:8000/readyz
       - name: Validate the order cycle with a model
         run: docker compose exec -T api python -m enot.local_smoke
       - name: Print container logs on failure
