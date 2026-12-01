@@ -69,12 +69,12 @@ function NewRequest({ slug }: { slug: string }) {
   const catalog = useLoad(signal => productId ?
     read<Contract['CatalogView']>(route('public', slug, '/catalog/' + encodeURIComponent(productId)), null, signal) : Promise.resolve(null), [slug, productId]);
   const product = catalog.data;
-  const [reference, setReference] = useState(false);
+  const [source, setSource] = useState<'model' | 'reference' | 'brief'>('model');
+  const [stage, setStage] = useState<1 | 2>(productId ? 2 : 1);
+  const step = useRef<HTMLHeadingElement>(null);
   const [file, setFile] = useState<File>();
   const [attachments, setAttachments] = useState<File[]>([]);
   const [priority, setPriority] = useState<Contract['RequestInput']['priority']>('strength');
-  const [load, setLoad] = useState(2);
-  const [detail, setDetail] = useState(2);
   const [unit, setUnit] = useState<Unit>('auto');
   const [busy, setBusy] = useState('');
   const [error, setError] = useState<unknown>();
@@ -84,6 +84,10 @@ function NewRequest({ slug }: { slug: string }) {
   function pick(candidate?: File) {
     if (busy) return;
     setError(undefined);
+    if (candidate && candidate.size > 50 * 1024 * 1024) {
+      setError(new ApiError(413, 'file_too_large'));
+      return;
+    }
     if (candidate && !modelFormats.includes(candidate.name.split('.').at(-1)?.toLowerCase() ?? '')) {
       setError(new Error('Выберите файл STL, OBJ или 3MF.'));
       return;
@@ -94,12 +98,12 @@ function NewRequest({ slug }: { slug: string }) {
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (locked.current) return;
+    if (locked.current || stage !== 2) return;
     const values = new FormData(event.currentTarget);
     const comment = String(values.get('comment') ?? '').trim();
     const responsible = values.has('responsible');
-    const kind = product ? 'catalog' : reference ? attachments.length ? 'reference' : 'brief' : 'model';
-    const files = product ? [] : reference ? attachments : file ? [file] : [];
+    const kind = product ? 'catalog' : source === 'reference' && !attachments.length ? 'brief' : source;
+    const files = kind === 'reference' ? attachments : kind === 'model' && file ? [file] : [];
     setError(undefined);
     if (kind === 'model' && !files.length) return setError(new Error('Выберите модель или продолжите по описанию.'));
     if (kind === 'brief' && !comment) return setError(new Error('Опишите изделие и укажите размеры.'));
@@ -116,7 +120,7 @@ function NewRequest({ slug }: { slug: string }) {
         assetIds.push(asset.id);
       }
       const body: Contract['RequestInput'] = {
-        kind, priority, load, detail, quantity: Number(values.get('quantity')),
+        kind, priority, load: 2, detail: 2, quantity: Number(values.get('quantity')),
         color: String(values.get('color') ?? '') || null, comment,
         responsible_part: responsible, catalog_id: product?.id, asset_ids: assetIds,
         customer: { name: String(values.get('name')).trim(), contact: String(values.get('contact')).trim() },
@@ -124,7 +128,7 @@ function NewRequest({ slug }: { slug: string }) {
       setBusy('Сохраняем черновик…');
       const result = await write<Contract['RequestView']>(route('public', slug, '/requests?draft=true'), user, body);
       router.replace(`/order/${slug}/track/${result.id}` +
-        (kind === 'model' && !responsible && load < 4 ? `?estimate=1&unit=${unit}` : ''));
+        (kind === 'model' && !responsible ? `?estimate=1&unit=${unit}` : ''));
     } catch (failure) {
       setError(failure);
       setBusy('');
@@ -135,52 +139,98 @@ function NewRequest({ slug }: { slug: string }) {
   if (productId && catalog.loading) return <Loading />;
   if (productId && !product) return <><Heading title="Изделие недоступно" /><ErrorNotice error={catalog.error} /><ActionLink href={`/order/${slug}/catalog`}>Вернуться в каталог</ActionLink></>;
 
-  return <form onSubmit={submit} className="fields">
-    <div className="order-hero"><div className="order-start">
-      <h1>{product?.name ?? 'Напечатайте свою идею'}</h1>
-      <p className="lead">{product?.description || 'Загрузите модель или расскажите, что нужно изготовить.'}</p>
-      {!product && (reference ? <>
-        <Field title="Фотографии и чертежи"><input type="file" multiple accept=".png,.jpg,.jpeg,.pdf" onChange={event => setAttachments(Array.from(event.target.files ?? []))} /></Field>
-        {!!attachments.length && <ul className="platform-list">{attachments.map((attachment, index) => <li key={index}>{attachment.name}</li>)}</ul>}
-      </> : <>
-        <label className="dropzone" onDragOver={event => event.preventDefault()} onDrop={event => { event.preventDefault(); pick(event.dataTransfer.files[0]); }}>
-          <Icon name="upload" size={32} /><strong>Загрузите 3D-модель</strong><small>STL, OBJ, 3MF</small>
-          <input aria-label="3D-модель" type="file" accept=".stl,.obj,.3mf" onChange={event => pick(event.target.files?.[0])} disabled={!!busy} />
-        </label>
-        {file && <div className="file-row"><span className="icon-tile"><Icon name="cube" /></span><div className="platform-long">{file.name}</div><button className="icon-button" type="button" aria-label="Убрать модель" onClick={() => pick()} disabled={!!busy}><Icon name="close" /></button></div>}
-        {file && !file.name.toLowerCase().endsWith('.3mf') && <Select title="Единицы модели" options={units} value={unit} onChange={event => setUnit(event.target.value as Unit)} disabled={!!busy} />}
-      </>)}
-      {!product && <button className="button text-button" type="button" onClick={() => setReference(value => !value)} disabled={!!busy}>{reference ? 'У меня есть 3D-модель' : 'У меня нет 3D-модели'}</button>}
-    </div>
-    {!reference && !product && file ? <Viewer file={file} unit={unit} /> :
-      <div className="model-stage"><img className="model-image" src="/enot/illustrations/bracket.webp" alt="Пример напечатанного изделия" /></div>}
-    </div>
-    <div className="order-options"><section className="preferences">
-      <h2>Что для вас важнее?</h2>
-      <div className="mode-grid">{(['strength', 'appearance'] as const).map(value =>
-        <button className="mode" type="button" key={value} aria-pressed={priority === value} onClick={() => setPriority(value)} disabled={!!busy}>
-          <span className="icon-tile"><Icon name={value === 'strength' ? 'strength' : 'detail'} /></span>
-          <strong>{priorityLabels[value]}</strong><small>{value === 'strength' ? 'Крепления, корпуса и рабочие детали' : 'Фигурки, декор и макеты'}</small>
-        </button>
-      )}</div>
-      <Field title="Нагрузка на деталь"><input type="range" min="0" max="5" value={load} aria-valuetext={['Без нагрузки', 'Лёгкая', 'Повседневная', 'Средняя', 'Рабочая', 'Высокая'][load]} onChange={event => setLoad(Number(event.target.value))} disabled={!!busy} /></Field>
-      <div className="range-labels"><span>Без нагрузки</span><span>Рабочая нагрузка</span></div>
-      <Field title="Детализация"><input type="range" min="0" max="5" value={detail} aria-valuetext={['Минимальная', 'Невысокая', 'Стандартная', 'Повышенная', 'Высокая', 'Максимальная'][detail]} onChange={event => setDetail(Number(event.target.value))} disabled={!!busy} /></Field>
-      <div className="range-labels"><span>Стандартная</span><span>Максимальная</span></div>
-      <label className="check"><input type="checkbox" name="responsible" disabled={!!busy} />Ответственная деталь, требуется согласование</label>
-      <Field title={reference ? 'Опишите изделие и его размеры' : 'Комментарии и требования'}><textarea name="comment" maxLength={4000} disabled={!!busy} /></Field>
-    </section>
-    <section className="card fields">
-      <Select title="Цвет изделия" name="color" options={[[ '', 'Подберёт студия' ], ...(colors.data ?? []).map((color): [string, string] => [color, color])]} disabled={!!busy} />
-      <Input title="Количество" name="quantity" type="number" min="1" max="100000" defaultValue="1" required disabled={!!busy} />
-      <Input title="Как к вам обращаться" name="name" required maxLength={160} autoComplete="name" disabled={!!busy} />
-      <Input title="Телефон или почта" name="contact" required maxLength={254} disabled={!!busy} />
-      <p>{reference || product ? 'Студия уточнит цену и срок по заявке.' : 'Сначала покажем предварительный расчёт. Затем вы сможете отправить заявку в студию.'}</p>
-      <Submit busy={!!busy}>Продолжить к оформлению</Submit>
-      {busy && <Loading>{busy}</Loading>}
-      <ErrorNotice error={error} />
-    </section></div>
+  function changeStage(next: 1 | 2) {
+    if (next === 2 && source === 'model' && !file) {
+      setError(new Error('Загрузите модель или выберите другой способ.'));
+      return;
+    }
+    setError(undefined);
+    setStage(next);
+    requestAnimationFrame(() => step.current?.focus());
+  }
+
+  return <form onSubmit={submit} className="fields request-form">
+    <Heading title={product?.name ?? 'Новая заявка'}>{product?.description}</Heading>
+    <ol className="order-steps" aria-label="Этапы заявки">
+      <li aria-current={stage === 1 ? 'step' : undefined}>Исходные материалы</li>
+      <li aria-current={stage === 2 ? 'step' : undefined}>Пожелания и контакты</li>
+      <li>Расчёт и отправка</li>
+    </ol>
+    {stage === 1 && <div className="order-hero request-source">
+      <section className="card fields">
+        <h2 tabIndex={-1} ref={step}>Что у вас есть?</h2>
+        <div className="actions" aria-label="Исходные материалы">
+          {([['model', '3D-модель', 'cube'], ['reference', 'Фото или эскиз', 'photo'], ['brief', 'Только идея', 'edit']] as const).map(([value, name, icon]) =>
+            <button type="button" className="button source-choice" aria-pressed={source === value} key={value} onClick={() => { setSource(value); setError(undefined); }}>
+              <Icon name={icon} />{name}
+            </button>)}
+        </div>
+        {source === 'model' && <>
+          <label className="dropzone" onDragOver={event => event.preventDefault()} onDrop={event => { event.preventDefault(); pick(event.dataTransfer.files[0]); }}>
+            <Icon name="upload" size={32} /><strong>Загрузите 3D-модель</strong><small>STL, OBJ, 3MF</small>
+            <input aria-label="3D-модель" type="file" accept=".stl,.obj,.3mf" onChange={event => { pick(event.currentTarget.files?.[0]); event.currentTarget.value = ''; }} />
+          </label>
+          {file && <div className="file-row"><span className="icon-tile"><Icon name="cube" /></span><div className="platform-long">{file.name}</div>
+            <button className="icon-button" type="button" aria-label="Убрать модель" onClick={() => pick()}><Icon name="close" /></button>
+          </div>}
+          {file && !file.name.toLowerCase().endsWith('.3mf') && <details className="platform-details">
+            <summary>Уточнить размер модели</summary>
+            <Select title="Единицы модели" options={units} value={unit} onChange={event => setUnit(event.target.value as Unit)} />
+          </details>}
+        </>}
+        {source === 'reference' && <>
+          <Field title="Фотографии и чертежи"><input type="file" multiple accept=".png,.jpg,.jpeg,.pdf" onChange={event => setAttachments(Array.from(event.target.files ?? []))} /></Field>
+          {!!attachments.length && <ul className="platform-list">{attachments.map((attachment, index) => <li key={index}>{attachment.name}</li>)}</ul>}
+        </>}
+        {source === 'brief' && <p>На следующем шаге опишите изделие и укажите примерные размеры.</p>}
+      </section>
+      {source === 'model' && file ? <Viewer file={file} unit={unit} /> :
+        source === 'reference' && attachments.some(file => /\.(png|jpe?g)$/i.test(file.name)) ? <ReferencePreview files={attachments} /> :
+          <div className="model-stage"><img className="model-image" src="/enot/illustrations/bracket.webp" alt="Пример напечатанного изделия" /></div>}
+      <div className="actions"><button type="button" className="button primary" onClick={() => changeStage(2)}>Продолжить</button></div>
+    </div>}
+    <fieldset hidden={stage !== 2} disabled={stage !== 2 || !!busy} className="order-options request-options">
+      <section className="card fields">
+        <h2 tabIndex={-1} ref={stage === 2 ? step : undefined}>Что для вас важнее?</h2>
+        <div className="mode-grid">{(['strength', 'appearance'] as const).map(value =>
+          <button className="mode" type="button" key={value} aria-pressed={priority === value} onClick={() => setPriority(value)}>
+            <span className="icon-tile"><Icon name={value === 'strength' ? 'strength' : 'detail'} /></span>
+            <strong>{priorityLabels[value]}</strong><small>{value === 'strength' ? 'Крепления, корпуса и рабочие детали' : 'Фигурки, декор и макеты'}</small>
+          </button>
+        )}</div>
+        <Field title={source === 'model' || product ? 'Комментарии и требования' : 'Опишите изделие и его размеры'}>
+          <textarea name="comment" maxLength={4000} required={!product && (source === 'brief' || (source === 'reference' && !attachments.length))} />
+        </Field>
+        {!product && source === 'model' && <label className="check"><input type="checkbox" name="responsible" />Деталь будет испытывать значительную нагрузку</label>}
+      </section>
+      <section className="card fields">
+        <h2>Параметры заказа</h2>
+        <Select title="Цвет изделия" name="color" options={[[ '', 'Подберёт студия' ], ...(colors.data ?? []).map((color): [string, string] => [color, color])]} />
+        <Input title="Количество" name="quantity" type="number" min="1" max="100000" defaultValue="1" required />
+        <Input title="Как к вам обращаться" name="name" required maxLength={160} autoComplete="name" />
+        <Input title="Телефон или почта" name="contact" required maxLength={254} />
+        <p>{source !== 'model' || product ? 'Окончательные цену и срок подтвердит студия.' : 'Сначала покажем предварительный расчёт. Затем вы сможете отправить заявку в студию.'}</p>
+        <div className="actions">
+          {!product && <button className="button" type="button" onClick={() => changeStage(1)}>Назад</button>}
+          <Submit busy={!!busy}>Продолжить к оформлению</Submit>
+        </div>
+      </section>
+    </fieldset>
+    {busy && <Loading>{busy}</Loading>}
+    <ErrorNotice error={error} />
   </form>;
+}
+
+function ReferencePreview({ files }: { files: File[] }) {
+  const image = files.find(file => /\.(png|jpe?g)$/i.test(file.name));
+  const [url, setUrl] = useState('');
+  useEffect(() => {
+    if (!image) return;
+    const objectUrl = URL.createObjectURL(image);
+    setUrl(objectUrl);
+    return () => URL.revokeObjectURL(objectUrl);
+  }, [image]);
+  return url && <div className="reference-preview"><img src={url} alt="Ваше фото изделия" /></div>;
 }
 
 function Tracking({ slug, id, order }: { slug: string; id?: string; order: boolean }) {

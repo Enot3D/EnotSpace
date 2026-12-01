@@ -126,30 +126,50 @@ def register_studio(request: Request, actor: Actor, body: c.StudioCreate, key: K
 
 
 @cloud.get("/studios", response_model=list[c.StudioView])
-def list_owned_studios(request: Request, actor: Actor):
+def list_member_studios(request: Request, actor: Actor):
+    if actor.anonymous:
+        return []
     with request.app.state.db.begin() as conn:
+        conn.execute(sa.select(sa.func.set_config("enot.discovery_uid", actor.uid, True)))
         studios = conn.execute(
-            sa.select(t.studios.c.id, t.studios.c.slug)
+            sa.select(t.studios.c.id, t.studios.c.slug, t.members.c.role)
+            .join(t.members, t.members.c.studio_id == t.studios.c.id)
             .where(
-                t.studios.c.created_by == actor.uid,
+                t.members.c.uid == actor.uid,
+                t.members.c.active.is_(True),
+                t.members.c.role.in_(PRODUCTION),
             )
-            .order_by(t.studios.c.created_at)
+            .order_by(t.studios.c.created_at, t.studios.c.slug)
         ).all()
+        conn.execute(sa.select(sa.func.set_config("enot.discovery_uid", "", True)))
         result = []
-        for studio_id, slug in studios:
+        for studio_id, slug, role in studios:
             set_tenant(conn, studio_id)
-            scope = Scope(conn, studio_id)
-            member = scope.one(t.members, t.members.c.uid == actor.uid, t.members.c.active.is_(True))
-            if member and not actor.anonymous:
-                result.append(
-                    {
-                        "id": studio_id,
-                        "slug": slug,
-                        "name": one_settings(scope)["name"],
-                        "role": member["role"],
-                    }
-                )
+            result.append(
+                {
+                    "id": studio_id,
+                    "slug": slug,
+                    "name": one_settings(Scope(conn, studio_id))["name"],
+                    "role": role,
+                }
+            )
         return result
+
+
+@public.get("/storefronts", response_model=list[c.StorefrontListing])
+def list_public_storefronts(request: Request, page: Page):
+    request.app.state.limit("public_ip", peer(request), 120)
+    with request.app.state.db.begin() as conn:
+        conn.execute(sa.select(sa.func.set_config("enot.discover_storefronts", "on", True)))
+        query = (
+            sa.select(t.studios.c.slug, t.settings.c.name, t.settings.c.description)
+            .join(t.settings, t.settings.c.studio_id == t.studios.c.id)
+            .where(t.settings.c.public.is_(True))
+            .order_by(t.settings.c.name, t.studios.c.slug)
+            .offset(page.offset)
+            .limit(page.limit)
+        )
+        return conn.execute(query).mappings().all()
 
 
 @space.get("/me", response_model=c.StudioView)
@@ -518,6 +538,20 @@ def list_orders(
         ]
 
 
+@space.post("/orders", response_model=c.OrderView, response_model_exclude_unset=True, status_code=201)
+def create_staff_order(request: Request, slug: c.Slug, actor: Actor, key: Key, body: c.StaffOrderInput):
+    return command(
+        request,
+        slug,
+        actor,
+        FINANCE,
+        key,
+        "order.create",
+        body,
+        lambda scope: flow.create_staff_order(scope, body),
+    )
+
+
 @public.get("/{slug}/orders", response_model=list[c.OrderView], response_model_exclude_unset=True)
 def list_own_orders(request: Request, slug: c.Slug, actor: Actor, page: Page):
     with workspace(request, slug, actor, PUBLIC_CUSTOMER, public_customer=True) as scope:
@@ -531,8 +565,13 @@ def list_own_orders(request: Request, slug: c.Slug, actor: Actor, page: Page):
 
 
 @space.get("/orders/{order_id}", response_model=c.OrderView, response_model_exclude_unset=True)
-@public.get("/{slug}/orders/{order_id}", response_model=c.OrderView, response_model_exclude_unset=True)
 def get_order(request: Request, slug: c.Slug, order_id: UUID, actor: Actor):
+    with workspace(request, slug, actor, PRODUCTION) as scope:
+        return flow.order_view(scope, scope.get(t.orders, order_id), detailed=True)
+
+
+@public.get("/{slug}/orders/{order_id}", response_model=c.OrderView, response_model_exclude_unset=True)
+def get_customer_order(request: Request, slug: c.Slug, order_id: UUID, actor: Actor):
     with workspace(request, slug, actor, ALL_ROLES, public_customer=True) as scope:
         return flow.order_view(scope, customer_resource(scope, t.orders, order_id), detailed=True)
 
@@ -820,6 +859,45 @@ def dashboard(
             "jobs": states(t.jobs, t.jobs.c.status, *criteria(t.jobs)[1:]),
             "equipment": states(t.printers, t.printers.c.state),
         }
+        active_orders = (
+            scope.filter(t.orders),
+            t.orders.c.archived.is_(False),
+            t.orders.c.status.in_(("confirmed", "planned", "production", "quality", "ready")),
+        )
+        result["deadlines"] = (
+            scope.conn.execute(
+                sa.select(t.orders.c.id, t.orders.c.title, t.orders.c.status, t.orders.c.due_at)
+                .where(*active_orders, t.orders.c.due_at.is_not(None))
+                .order_by(t.orders.c.due_at, t.orders.c.id)
+                .limit(5)
+            )
+            .mappings()
+            .all()
+        )
+        result["busy_printers"] = scope.conn.scalar(
+            sa.select(sa.func.count(sa.distinct(t.jobs.c.printer_id)))
+            .select_from(t.jobs.join(t.printers, t.jobs.c.printer_id == t.printers.c.id))
+            .where(scope.filter(t.jobs), t.jobs.c.status == "running", t.printers.c.state == "available")
+        )
+        result["stock"] = (
+            scope.conn.execute(
+                sa.select(
+                    t.materials.c.id,
+                    t.materials.c.name,
+                    t.materials.c.unit,
+                    (t.materials.c.on_hand - t.materials.c.reserved).label("available"),
+                )
+                .where(scope.filter(t.materials))
+                .order_by(
+                    (t.materials.c.on_hand > t.materials.c.reserved),
+                    t.materials.c.name,
+                    t.materials.c.id,
+                )
+                .limit(5)
+            )
+            .mappings()
+            .all()
+        )
         if scope.role in FINANCE:
             net = sa.case(
                 (t.payments.c.kind == "payment", t.payments.c.amount_cents),

@@ -48,7 +48,11 @@ export async function customerSession() {
 
 const firebaseErrors: Record<string, string> = {
   'auth/invalid-credential': 'Проверьте почту и пароль.',
-  'auth/email-already-in-use': 'Эта почта уже используется. Для сохранения гостевых заявок привяжите свободный адрес.',
+  'auth/user-not-found': 'Проверьте почту и пароль.',
+  'auth/wrong-password': 'Проверьте почту и пароль.',
+  'auth/user-disabled': 'Доступ к аккаунту приостановлен.',
+  'auth/invalid-email': 'Проверьте адрес электронной почты.',
+  'auth/email-already-in-use': 'Эта почта уже используется. Войдите или восстановите пароль.',
   'auth/weak-password': 'Пароль должен содержать не менее шести символов.',
   'auth/network-request-failed': 'Сервис входа временно недоступен.',
   'auth/too-many-requests': 'Слишком много попыток. Повторите позже.',

@@ -146,6 +146,16 @@ class QuoteInput(Revision):
     inspected: bool = False
 
 
+class StaffOrderInput(Input):
+    client_id: UUID | None = None
+    title: Name
+    quantity: Quantity
+    unit_price_cents: Cents
+    planned_cost_cents: Cents = 0
+    due_at: AwareDatetime | None = None
+    notes: str = Field(default="", max_length=4000)
+
+
 class OrderEdit(Revision):
     title: Name
     notes: str = Field(max_length=4000)
@@ -255,6 +265,12 @@ class StorefrontPublic(BaseModel):
     accent: str | None
     currency: str
     logo_url: str | None = None
+
+
+class StorefrontListing(BaseModel):
+    slug: Slug
+    name: str
+    description: str
 
 
 class StorefrontView(StorefrontPublic, Row):
@@ -400,11 +416,28 @@ class ExpenseView(Row):
     description: str
 
 
+class DashboardDeadline(BaseModel):
+    id: UUID
+    title: str
+    status: str
+    due_at: datetime
+
+
+class DashboardStock(BaseModel):
+    id: UUID
+    name: str
+    unit: str
+    available: Decimal
+
+
 class DashboardView(BaseModel):
     requests: dict[str, int]
     orders: dict[str, int]
     jobs: dict[str, int]
     equipment: dict[str, int]
+    deadlines: list[DashboardDeadline]
+    stock: list[DashboardStock]
+    busy_printers: int
     payments_net_cents: int | None = None
     order_costs_cents: int | None = None
     studio_expenses_cents: int | None = None

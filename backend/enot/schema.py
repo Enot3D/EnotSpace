@@ -79,6 +79,11 @@ members = scoped(
     sa.UniqueConstraint("studio_id", "uid"),
     check("role IN ('owner','admin','manager','operator','customer')", "role"),
 )
+sa.Index(
+    "ix_members_discovery_uid",
+    members.c.uid,
+    postgresql_where=sa.and_(members.c.active, members.c.role != "customer"),
+)
 clients = scoped(
     "clients",
     C("uid", sa.String(128)),

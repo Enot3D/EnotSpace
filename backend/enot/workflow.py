@@ -248,6 +248,34 @@ def accept_quote(scope, quote_id, data):
     return order_view(scope, order)
 
 
+def create_staff_order(scope, data):
+    if data.client_id is not None:
+        scope.get(t.clients, data.client_id)
+    total = data.unit_price_cents * data.quantity
+    if total > MAX_TOTAL_CENTS:
+        fail(422, "quote_limit_exceeded")
+    order = scope.add(
+        t.orders,
+        client_id=data.client_id,
+        title=data.title,
+        status="confirmed",
+        total_cents=total,
+        planned_cost_cents=data.planned_cost_cents,
+        due_at=data.due_at,
+        notes=data.notes,
+    )
+    scope.add(
+        t.items,
+        order_id=order["id"],
+        name=data.title,
+        quantity=data.quantity,
+        unit_price_cents=data.unit_price_cents,
+        technical={},
+    )
+    scope.event("order.create", order["id"], total_cents=total)
+    return order_view(scope, order, detailed=True)
+
+
 def paid(scope, order_id):
     net = sa.case(
         (t.payments.c.kind == "payment", t.payments.c.amount_cents), else_=-t.payments.c.amount_cents

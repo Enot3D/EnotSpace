@@ -8,8 +8,10 @@ import { useState, type FormEvent } from 'react';
 import { authClient, authError, type Audience } from '../lib/auth';
 import { ErrorNotice, Input, Submit } from './ui';
 
-export function Account({ audience, user, onVerified }: { audience: Audience; user: User | null; onVerified?: () => void }) {
-  const [mode, setMode] = useState<'login' | 'signup' | 'reset'>('login');
+type Mode = 'login' | 'signup' | 'reset';
+
+export function Account({ audience, user, onVerified, initialMode = 'login' }: { audience: Audience; user: User | null; onVerified?: () => void; initialMode?: Mode }) {
+  const [mode, setMode] = useState<Mode>(initialMode);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>();
   const [message, setMessage] = useState('');
@@ -41,7 +43,11 @@ export function Account({ audience, user, onVerified }: { audience: Audience; us
           setMessage('Проверьте письмо для подтверждения почты.');
         }
       } else if (mode === 'reset') {
-        await sendPasswordResetEmail(auth, email);
+        try {
+          await sendPasswordResetEmail(auth, email);
+        } catch (failure) {
+          if ((failure as { code?: string }).code !== 'auth/user-not-found') throw failure;
+        }
         setMessage('Если адрес зарегистрирован, на него придёт письмо для сброса пароля.');
       } else {
         await signInWithEmailAndPassword(auth, email, password);
@@ -50,10 +56,17 @@ export function Account({ audience, user, onVerified }: { audience: Audience; us
   }
 
   return <section className="card">
-    <h2>{guest ? 'Сохранить доступ на другом устройстве' : user ? 'Учётная запись' : 'Вход по почте'}</h2>
+    <h2>{guest ? 'Сохранить доступ на другом устройстве' : user ? 'Учётная запись' : mode === 'signup' ? 'Регистрация' : mode === 'reset' ? 'Восстановление пароля' : 'Вход по почте'}</h2>
     {user && !guest ? <div className="fields">
       <p>{user.email}</p>
-      {audience === "studio" && <p className="platform-long">UID {user.uid}</p>}
+      {audience === 'studio' && <details className="platform-details">
+        <summary>Идентификатор для приглашения</summary>
+        <p className="platform-long">{user.uid}</p>
+        <button type="button" className="button" disabled={busy} onClick={() => void act(async () => {
+          await navigator.clipboard.writeText(user.uid);
+          setMessage('Идентификатор скопирован.');
+        })}>Скопировать идентификатор</button>
+      </details>}
       {audience === 'studio' && !user.emailVerified && <>
         <p>Подтверждение почты требуется для создания студии.</p>
         <div className="actions">
@@ -73,12 +86,12 @@ export function Account({ audience, user, onVerified }: { audience: Audience; us
     </div> : <form className="fields platform-form" onSubmit={submit}>
       {guest && <p>Привяжите почту к текущему сеансу, чтобы сохранить доступ к заявкам.</p>}
       <Input title="Почта" autoComplete="email" type="email" name="email" required maxLength={254} />
-      {(mode !== 'reset' || guest) && <Input title="Пароль" autoComplete={guest || mode === 'signup' ? 'new-password' : 'current-password'} type="password" name="password" minLength={6} required />}
+      {(mode !== 'reset' || guest) && <Input title="Пароль" autoComplete={guest || mode === 'signup' ? 'new-password' : 'current-password'} type="password" name="password" minLength={guest || mode === 'signup' ? 6 : undefined} required />}
       <Submit busy={busy}>{guest ? 'Привязать почту' : mode === 'signup' ? 'Создать аккаунт' : mode === 'reset' ? 'Отправить письмо' : 'Войти'}</Submit>
       {!guest && <div className="actions">
-        {mode !== 'login' && <button type="button" className="button text-button" onClick={() => setMode('login')}>Вход</button>}
-        {mode !== 'signup' && <button type="button" className="button text-button" onClick={() => setMode('signup')}>Регистрация</button>}
-        {mode !== 'reset' && <button type="button" className="button text-button" onClick={() => setMode('reset')}>Забыли пароль?</button>}
+        {mode !== 'login' && <button type="button" className="button text-button" disabled={busy} onClick={() => { setError(undefined); setMessage(''); setMode('login'); }}>Вход</button>}
+        {mode !== 'signup' && <button type="button" className="button text-button" disabled={busy} onClick={() => { setError(undefined); setMessage(''); setMode('signup'); }}>Регистрация</button>}
+        {mode !== 'reset' && <button type="button" className="button text-button" disabled={busy} onClick={() => { setError(undefined); setMessage(''); setMode('reset'); }}>Забыли пароль?</button>}
       </div>}
     </form>}
     {message && <p role="status" className="notice">{message}</p>}

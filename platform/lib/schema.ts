@@ -4,6 +4,23 @@
  */
 
 export interface paths {
+    "/v1/public/storefronts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Public Storefronts */
+        get: operations["list_public_storefronts_v1_public_storefronts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/public/{slug}/storefront": {
         parameters: {
             query?: never;
@@ -165,8 +182,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get Order */
-        get: operations["get_order_v1_public__slug__orders__order_id__get"];
+        /** Get Customer Order */
+        get: operations["get_customer_order_v1_public__slug__orders__order_id__get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -233,8 +250,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List Owned Studios */
-        get: operations["list_owned_studios_v1_studios_get"];
+        /** List Member Studios */
+        get: operations["list_member_studios_v1_studios_get"];
         put?: never;
         /** Register Studio */
         post: operations["register_studio_v1_studios_post"];
@@ -499,7 +516,8 @@ export interface paths {
         /** List Orders */
         get: operations["list_orders_v1_studios__slug__orders_get"];
         put?: never;
-        post?: never;
+        /** Create Staff Order */
+        post: operations["create_staff_order_v1_studios__slug__orders_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1582,6 +1600,37 @@ export interface components {
             /** Actual Order Profit Cents */
             actual_order_profit_cents: number;
         };
+        /** DashboardDeadline */
+        DashboardDeadline: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Title */
+            title: string;
+            /** Status */
+            status: string;
+            /**
+             * Due At
+             * Format: date-time
+             */
+            due_at: string;
+        };
+        /** DashboardStock */
+        DashboardStock: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Unit */
+            unit: string;
+            /** Available */
+            available: string;
+        };
         /** DashboardView */
         DashboardView: {
             /** Requests */
@@ -1600,6 +1649,12 @@ export interface components {
             equipment: {
                 [key: string]: number;
             };
+            /** Deadlines */
+            deadlines: components["schemas"]["DashboardDeadline"][];
+            /** Stock */
+            stock: components["schemas"]["DashboardStock"][];
+            /** Busy Printers */
+            busy_printers: number;
             /** Payments Net Cents */
             payments_net_cents?: number | null;
             /** Order Costs Cents */
@@ -2732,6 +2787,29 @@ export interface components {
              */
             base_margin_mm?: number;
         };
+        /** StaffOrderInput */
+        StaffOrderInput: {
+            /** Client Id */
+            client_id?: string | null;
+            /** Title */
+            title: string;
+            /** Quantity */
+            quantity: number;
+            /** Unit Price Cents */
+            unit_price_cents: number;
+            /**
+             * Planned Cost Cents
+             * @default 0
+             */
+            planned_cost_cents?: number;
+            /** Due At */
+            due_at?: string | null;
+            /**
+             * Notes
+             * @default
+             */
+            notes?: string;
+        };
         /** StockMovement */
         StockMovement: {
             /** Quantity */
@@ -2768,6 +2846,15 @@ export interface components {
             public: boolean;
             /** Logo Url */
             logo_url?: string | null;
+        };
+        /** StorefrontListing */
+        StorefrontListing: {
+            /** Slug */
+            slug: string;
+            /** Name */
+            name: string;
+            /** Description */
+            description: string;
         };
         /** StorefrontPublic */
         StorefrontPublic: {
@@ -3023,6 +3110,39 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    list_public_storefronts_v1_public_storefronts_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                offset?: number;
+                q?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StorefrontListing"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     public_storefront_v1_public__slug__storefront_get: {
         parameters: {
             query?: never;
@@ -3374,7 +3494,7 @@ export interface operations {
             };
         };
     };
-    get_order_v1_public__slug__orders__order_id__get: {
+    get_customer_order_v1_public__slug__orders__order_id__get: {
         parameters: {
             query?: never;
             header?: never;
@@ -3495,7 +3615,7 @@ export interface operations {
             };
         };
     };
-    list_owned_studios_v1_studios_get: {
+    list_member_studios_v1_studios_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -4321,6 +4441,43 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["OrderView"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_staff_order_v1_studios__slug__orders_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StaffOrderInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderView"];
                 };
             };
             /** @description Validation Error */

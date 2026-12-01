@@ -33,10 +33,10 @@ export interface RecordsConfig<T extends RecordRow> {
   extra?: (row: T, reload: () => void) => ReactNode;
 }
 
-export function Records<T extends RecordRow>({ scope, config }: { scope: Workspace; config: RecordsConfig<T> }) {
+export function Records<T extends RecordRow>({ scope, config, initiallyCreating = false }: { scope: Workspace; config: RecordsConfig<T>; initiallyCreating?: boolean }) {
   const [query, setQuery] = useState('');
   const [page, setPage] = useState(0);
-  const [creating, setCreating] = useState(false);
+  const [creating, setCreating] = useState(initiallyCreating && !!config.canCreate);
   const result = useLoad(signal => read<T[]>(scope.base + config.path + `?limit=${pageSize}&offset=${page * pageSize}&q=${encodeURIComponent(query)}`, scope.user, signal),
     [scope.base, scope.user.uid, config.path, page, query]);
   const matching = result.data;
@@ -93,8 +93,8 @@ export function Printers({ scope }: { scope: Workspace }) {
   }} />;
 }
 
-export function Warehouse({ scope }: { scope: Workspace }) {
-  return <Records<Contract['MaterialView']> scope={scope} config={{
+export function Warehouse({ scope, creating }: { scope: Workspace; creating?: boolean }) {
+  return <Records<Contract['MaterialView']> scope={scope} initiallyCreating={creating} config={{
     title: 'Склад', path: '/materials', newLabel: 'Добавить материал',
     name: row => row.name, summary: row => <p>В наличии {row.on_hand} {row.unit} · Резерв {row.reserved} {row.unit}</p>,
     describe: row => row.unit_cost_cents != null && <p>{rub(row.unit_cost_cents)} за {row.unit}</p>,

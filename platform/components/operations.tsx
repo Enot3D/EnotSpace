@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { cents, dateTime, label, read, rub, short, write, type Contract } from '../lib/api';
 import { orderSteps, jobSteps, type Workspace } from '../lib/workspace';
 import { CommandForm, iso, localDateTime, optional, text } from './forms';
@@ -10,28 +11,54 @@ import { ActionLink, Empty, ErrorNotice, Facts, Field, Heading, Icon, Input, Loa
 const openOrders = ['confirmed', 'planned', 'production', 'quality'];
 const orderStatuses = [...openOrders, 'ready', 'completed', 'cancelled'];
 const jobsStatuses = ['queued', 'running', 'quality', 'done', 'failed', 'cancelled'];
+const inventoryUnits: Record<string, string> = { g: 'г', ml: 'мл', pcs: 'шт.' };
 
 export function Dashboard({ scope }: { scope: Workspace }) {
   const data = useLoad(signal => read<Contract['DashboardView']>(scope.base + '/dashboard', scope.user, signal), [scope.base, scope.user.uid]);
-  const sum = (values: Record<string, number>) => Object.values(values).reduce((total, value) => total + value, 0);
+  const base = `/space/${scope.slug}`;
+  const dashboard = data.data;
+  const active = dashboard ? [...openOrders, 'ready'].reduce((total, status) => total + (dashboard.orders[status] ?? 0), 0) : 0;
+  const availablePrinters = dashboard?.equipment.available ?? 0;
   return <>
-    <Heading title="Дашборд">Заявки, загрузка производства и показатели студии.</Heading>
-    <div className="actions"><ActionLink href={`/order/${scope.slug}`} icon="store">Витрина студии</ActionLink><button className="button" type="button" onClick={data.reload}>Обновить</button></div>
+    <Heading title="Главная" />
+    {scope.finance && <section className="card studio-shortcuts">
+      <h2>Быстрые действия</h2>
+      <div className="actions">
+        <ActionLink href={base + '/orders/new'} icon="plus" primary>Создать заказ</ActionLink>
+        <ActionLink href={base + '/calculator'} icon="calculator">Рассчитать стоимость</ActionLink>
+        <ActionLink href={base + '/warehouse/new'} icon="warehouse">Добавить материал</ActionLink>
+        <ActionLink href={base + '/nesting'} icon="layers">Сформировать партию</ActionLink>
+      </div>
+    </section>}
     <ErrorNotice error={data.error} />
-    {data.loading ? <Loading /> : data.data && <>
-      <div className="cards three">
-        {scope.manage && <Metric icon="inbox" title="Новые заявки" value={data.data.requests.received ?? 0} />}
-        <Metric icon="orders" title="Всего заказов" value={sum(data.data.orders)} />
-        <Metric icon="printer" title="Задания в работе" value={data.data.jobs.running ?? 0} />
+    {data.loading ? <Loading /> : dashboard && <>
+      <div className="dashboard-metrics">
         {scope.finance && <>
-          <Metric icon="finance" title="Оплачено за вычетом возвратов" value={rub(data.data.payments_net_cents)} />
-          <Metric icon="analytics" title="Фактическая прибыль по заказам" value={rub(data.data.actual_order_profit_cents)} />
-          <Metric icon="receipt" title="Общие расходы студии" value={rub(data.data.studio_expenses_cents)} />
+          <Metric icon="finance" title="Выручка за вычетом возвратов" value={rub(dashboard.payments_net_cents)} />
+          <Metric icon="analytics" title="Фактическая прибыль студии" value={rub((dashboard.actual_order_profit_cents ?? 0) - (dashboard.studio_expenses_cents ?? 0))} />
         </>}
+        <Metric icon="orders" title="Активные заказы" value={active} />
+        <article className="card">
+          <span className="icon-tile"><Icon name="printer" /></span>
+          <h2>Загрузка принтеров</h2>
+          <strong className="number">{dashboard.busy_printers} / {availablePrinters}</strong>
+          {availablePrinters > 0 && <meter aria-label="Доступные принтеры в работе" min={0} max={availablePrinters} value={dashboard.busy_printers} />}
+        </article>
       </div>
       <div className="cards two">
-        <section className="card"><h2>Состояние заказов</h2><Facts values={orderStatuses.map(value => [label(value), data.data!.orders[value] ?? 0])} /></section>
-        <section className="card"><h2>Принтеры</h2><Facts values={['available', 'maintenance', 'retired'].map(value => [label(value), data.data!.equipment[value] ?? 0])} /></section>
+        <section className="card">
+          <div className="section-head"><h2>Ближайшие сроки</h2><ActionLink href={base + '/orders'}>Все заказы</ActionLink></div>
+          {dashboard.deadlines.length ? dashboard.deadlines.map(row => <div className="dashboard-row" key={row.id}>
+            <div><strong>{row.title}</strong><p>{dateTime(row.due_at)}</p></div>
+            <ActionLink href={base + '/orders/' + row.id}>Открыть</ActionLink>
+          </div>) : <Empty>Нет активных заказов со сроком.</Empty>}
+        </section>
+        <section className="card">
+          <div className="section-head"><h2>Остатки материалов</h2><ActionLink href={base + '/warehouse'}>На склад</ActionLink></div>
+          {dashboard.stock.length ? <dl className="facts">{dashboard.stock.map(row => <div className="platform-row" key={row.id}>
+            <dt>{row.name}</dt><dd>{Number(row.available).toLocaleString('ru-RU')} {inventoryUnits[row.unit] ?? row.unit}</dd>
+          </div>)}</dl> : <Empty>Материалы ещё не добавлены.</Empty>}
+        </section>
       </div>
     </>}
   </>;
@@ -41,7 +68,7 @@ function Metric({ icon, title, value }: { icon: string; title: string; value: nu
   return <article className="card"><span className="icon-tile"><Icon name={icon} /></span><h2>{title}</h2><strong className="number">{value}</strong></article>;
 }
 
-export function Orders({ scope }: { scope: Workspace }) {
+export function Orders({ scope, creating }: { scope: Workspace; creating?: boolean }) {
   const [page, setPage] = useState(0);
   const [filter, setFilter] = useState('');
   const [query, setQuery] = useState('');
@@ -50,7 +77,10 @@ export function Orders({ scope }: { scope: Workspace }) {
     [scope.base, scope.user.uid, filter, page, query]);
   const orders = result.data;
   return <>
-    <Heading title="Заказы" />
+    <div className="section-head"><Heading title="Заказы" />
+      {scope.finance && <ActionLink href={`/space/${scope.slug}/orders${creating ? '' : '/new'}`} primary={!creating} icon={creating ? 'back' : 'plus'}>{creating ? 'Закрыть форму' : 'Создать заказ'}</ActionLink>}
+    </div>
+    {creating && scope.finance && <NewOrder scope={scope} />}
     <div className="platform-toolbar"><Input title="Поиск по названию или номеру" type="search" value={query} maxLength={160} onChange={event => { setQuery(event.target.value); setPage(0); }} />
       <Select title="Статус заказа" options={[[ '', 'Все статусы' ], ...orderStatuses.map((status): [string, string] => [status, label(status)])]} value={filter}
         onChange={event => { setFilter(event.target.value); setPage(0); }} /></div>
@@ -65,6 +95,31 @@ export function Orders({ scope }: { scope: Workspace }) {
       <Pager page={page} count={result.data!.length} change={setPage} />
     </>}
   </>;
+}
+
+function NewOrder({ scope }: { scope: Workspace }) {
+  const router = useRouter();
+  const clients = useLoad(signal => read<Contract['ClientView'][]>(scope.base + '/clients?limit=100', scope.user, signal), [scope.base, scope.user.uid]);
+  return <section className="card">
+    <h2>Новый заказ</h2>
+    <ErrorNotice error={clients.error} />
+    <CommandForm label="Сохранить новый заказ" execute={async data => {
+      const row = await write<Contract['OrderView']>(scope.base + '/orders', scope.user, {
+        title: text(data, 'title'), client_id: optional(data, 'client'),
+        quantity: Number(data.get('quantity')), unit_price_cents: cents(data.get('price')),
+        planned_cost_cents: cents(data.get('cost')), due_at: iso(data, 'due'), notes: text(data, 'notes'),
+      } satisfies Contract['StaffOrderInput']);
+      router.push(`/space/${scope.slug}/orders/${row.id}`);
+    }}>
+      <Input title="Название заказа" name="title" maxLength={160} required />
+      <Select title="Клиент" name="client" options={[[ '', 'Без привязки' ], ...(clients.data ?? []).map((client): [string, string] => [client.id, client.name])]} />
+      <Input title="Количество" name="quantity" type="number" min="1" max="100000" defaultValue="1" required />
+      <Input title="Цена за штуку, ₽" name="price" type="number" min="0" max="10000000000" step=".01" required />
+      <Input title="Плановая себестоимость всего заказа, ₽" name="cost" type="number" min="0" max="10000000000" step=".01" />
+      <Input title="Готовность до" name="due" type="datetime-local" />
+      <Field title="Заметки"><textarea name="notes" maxLength={4000} /></Field>
+    </CommandForm>
+  </section>;
 }
 
 export function OrderDetail({ scope, id }: { scope: Workspace; id: string }) {
@@ -156,7 +211,7 @@ export function Production({ scope, view = 'production', order, onChange }: { sc
   }, [scope.base, scope.user.uid, order?.id, page, day, calendar, query, filter]);
 
   const fetchAgain = () => { result.reload(); onChange?.(); };
-  const title = calendar ? 'Календарь' : view === 'queue' ? 'Очередь печати' : order ? 'Задания заказа' : 'Производство';
+  const title = calendar ? 'Календарь производства' : view === 'queue' ? 'Очередь печати' : order ? 'Задания заказа' : 'Производство';
   return <>
     {order ? <h2>{title}</h2> : <Heading title={title} />}
     <div className="platform-toolbar">

@@ -4,7 +4,6 @@ import { useState, type ReactNode } from 'react';
 import { cents, read, write, type Contract } from '../lib/api';
 import type { Profile } from '../lib/engineering';
 import type { Workspace } from '../lib/workspace';
-import { Account } from './account';
 import { CommandForm, checked, number, optional, text } from './forms';
 import { ActionLink, Empty, ErrorNotice, Field, Heading, Input, Loading, Select, State, useLoad } from './ui';
 
@@ -14,17 +13,30 @@ const codePattern = /[a-z0-9][a-z0-9_\-]{0,47}/.source;
 
 export function Settings({ scope }: { scope: Workspace }) {
   const storefront = useLoad(signal => read<Contract['StorefrontView']>(scope.base + '/storefront', scope.user, signal), [scope.base, scope.user.uid]);
+  const [copyState, setCopyState] = useState('');
   return <>
     <Heading title="Настройки" />
     <div className="cards two">
       <section className="card">
-        <div className="section-head"><h2>Клиентская витрина</h2><ActionLink href={`/order/${scope.slug}`}>Открыть</ActionLink></div>
+        <h2>Клиентская витрина</h2>
+        {storefront.data?.public && <div className="actions">
+          <ActionLink href={`/order/${scope.slug}`}>Открыть витрину</ActionLink>
+          <button type="button" className="button" onClick={async () => {
+            try {
+              await navigator.clipboard.writeText(new URL(`/order/${scope.slug}`, window.location.origin).href);
+              setCopyState('Ссылка скопирована.');
+            } catch {
+              setCopyState('Скопируйте адрес после открытия витрины.');
+            }
+          }}>Скопировать ссылку</button>
+        </div>}
+        {copyState && <p role="status">{copyState}</p>}
         <ErrorNotice error={storefront.error} />
         {storefront.loading ? <Loading /> : storefront.data && (scope.finance ?
           <StorefrontForm scope={scope} row={storefront.data} reload={storefront.reload} key={storefront.data.revision} /> :
           <p>{storefront.data.name} · {storefront.data.public ? 'Опубликована' : 'Закрыта'}</p>)}
       </section>
-      <Account audience="studio" user={scope.user} />
+      <section className="card"><h2>Мой аккаунт</h2><ActionLink href="/cloud?mode=profile" icon="user">Открыть профиль</ActionLink></section>
     </div>
     {scope.finance && <><Subscription scope={scope} /><Profiles scope={scope} /></>}
   </>;
@@ -48,7 +60,7 @@ function StorefrontForm({ scope, row, reload }: { scope: Workspace; row: Contrac
 
 function Subscription({ scope }: { scope: Workspace }) {
   const info = useLoad(signal => read<Contract['SubscriptionView']>(scope.base + '/subscription', scope.user, signal), [scope.base, scope.user.uid]);
-  return <section className="card"><div className="section-head"><h2>Тариф студии</h2><ActionLink href="/cloud">Доступные тарифы</ActionLink></div>
+  return <section className="card"><div className="section-head"><h2>Тариф студии</h2></div>
     <ErrorNotice error={info.error} />
     {info.loading ? <Loading /> : info.data && <>
       <p>{info.data.plan_code} · <State value={info.data.status} /></p>

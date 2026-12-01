@@ -1,9 +1,9 @@
 'use client';
 
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState, type ComponentProps, type ReactNode } from 'react';
-import { explain, label } from '../lib/api';
+import { explain, label, type Contract } from '../lib/api';
 
 export function Icon({ name, size = 20 }: { name: string; size?: number }) {
   return <img src={`/enot/icons/${name}.svg`} width={size} height={size} alt="" aria-hidden="true" />;
@@ -15,53 +15,86 @@ export function ActionLink({ href, children, icon, primary }: { href: string; ch
 
 type NavItem = [string, string, string];
 const roleNavigation: NavItem[] = [
-  ['', 'Дашборд', 'home'], ['/inbox', 'Входящие', 'inbox'], ['/orders', 'Заказы', 'orders'],
-  ['/calculator', 'Калькулятор', 'calculator'], ['/production', 'Производство', 'production'],
-  ['/queue', 'Очередь печати', 'plan'], ['/nesting', 'Совместная печать', 'layers'], ['/calendar', 'Календарь', 'calendar'],
-  ['/printers', 'Принтеры', 'printer'], ['/warehouse', 'Склад', 'warehouse'], ['/catalog', 'Каталог', 'catalog'],
-  ['/clients', 'Клиенты', 'users'], ['/finance', 'Финансы', 'finance'], ['/analytics', 'Аналитика', 'analytics'],
+  ['', 'Главная', 'home'], ['/inbox', 'Заявки', 'inbox'], ['/orders', 'Заказы', 'orders'],
+  ['/production', 'Производство', 'production'], ['/nesting', 'Smart Nesting', 'layers'], ['/calendar', 'Календарь', 'calendar'],
+  ['/printers', 'Принтеры', 'printer'], ['/warehouse', 'Склад', 'warehouse'], ['/finance', 'Финансы', 'finance'],
+  ['/clients', 'Клиенты', 'users'], ['/catalog', 'Каталог продукции', 'catalog'], ['/analytics', 'Аналитика', 'analytics'],
   ['/employees', 'Сотрудники', 'users'], ['/settings', 'Настройки', 'settings'],
 ];
+const mobileMain = new Set(['', '/orders', '/production', '/warehouse']);
 
-function Nav({ links, base }: { links: NavItem[]; base: string }) {
+function Nav({ links, base, title = 'Разделы' }: { links: NavItem[]; base: string; title?: string }) {
   const current = usePathname();
-  return <nav aria-label="Разделы">{links.map(([path, title, icon]) =>
-    <Link key={path} href={base + path} aria-current={current === base + path ? 'page' : undefined}><Icon name={icon} />{title}</Link>
-  )}</nav>;
+  return <nav aria-label={title}>{links.map(([path, name, icon]) => {
+    const href = base + path;
+    const active = current === href || (path && current.startsWith(href + '/'));
+    return <Link key={path} href={href} aria-current={active ? 'page' : undefined}><Icon name={icon} /><span>{name}</span></Link>;
+  })}</nav>;
 }
 
-export function Shell({ product, slug, role, children }: { product: 'order' | 'space' | 'cloud'; slug?: string; role?: string; children: ReactNode }) {
-  const base = slug ? `/${product}/${slug}` : '/cloud';
+function StudioSwitcher({ active, studios }: { active: Contract['StudioView']; studios: Contract['StudioView'][] }) {
+  const router = useRouter();
+  if (studios.length < 2) return <span className="studio-label">{active.name}</span>;
+  return <select value={active.slug} aria-label="Переключить студию" onChange={event => router.push(`/space/${event.target.value}`)}>
+    {studios.map(studio => <option key={studio.id} value={studio.slug}>{studio.name} · {label(studio.role)}</option>)}
+  </select>;
+}
+
+export function Shell({ product, slug, studio, studios = [], children }: {
+  product: 'order' | 'space' | 'cloud';
+  slug?: string;
+  studio?: Contract['StudioView'];
+  studios?: Contract['StudioView'][];
+  children: ReactNode;
+}) {
+  const current = usePathname();
+  const base = slug ? `/${product}/${slug}` : product === 'order' ? '/order' : '/cloud';
   const space = product === 'space';
-  const publicLinks: NavItem[] = [['', 'Главная', 'home'], ['/catalog', 'Каталог', 'catalog'], ['/new', 'Оформить заявку', 'upload'], ['/track', 'Мои заявки', 'orders']];
-  const spaceHome = slug ? `/space/${slug}` : '/cloud';
+  const publicLinks: NavItem[] = [['', 'Витрина', 'store'], ['/catalog', 'Каталог', 'catalog'], ['/new', 'Заказать', 'upload'], ['/track', 'Мои заявки', 'orders']];
   const links = roleNavigation.filter(([path]) => {
-    if (role === 'operator') return ['', '/orders', '/production', '/queue', '/calendar', '/printers', '/warehouse'].includes(path);
-    if (role === 'manager') return !['/calculator', '/nesting', '/finance', '/analytics', '/employees'].includes(path);
-    return !!role;
+    if (studio?.role === 'operator') return ['', '/orders', '/production', '/calendar', '/printers', '/warehouse'].includes(path);
+    if (studio?.role === 'manager') return !['/nesting', '/finance', '/analytics', '/employees'].includes(path);
+    return !!studio;
   });
-  return <div className={space ? "app-wrap owner" : "app-wrap"}>
+  const publicNav = product === 'order' && !!slug;
+  return <div className={space ? 'app-wrap owner platform-shell' : 'app-wrap platform-shell'}>
     <a className="skip" href="#content">К содержанию</a>
-    <div className="ecosystem">
-      {slug && <Link href={`/order/${slug}`} aria-current={product === 'order' ? 'page' : undefined}>ENOT Order</Link>}
-      <Link href={spaceHome} aria-current={space ? 'page' : undefined}>ENOT Space</Link>
-      <Link href="/cloud" aria-current={product === 'cloud' ? 'page' : undefined}>ENOT Cloud</Link>
-    </div>
     <div className="shell">
       <header className="header">
-        <Link href={base} className="brand"><img className="platform-brand-image" src={`/enot/logos/enot-${product}-color.svg`} alt={`ENOT ${{ order: 'Order', space: 'Space', cloud: 'Cloud' }[product]}`} /></Link>
-        {product === 'order' && <div className="top-nav"><Nav links={publicLinks} base={base} /></div>}
-        {space && role && <span className="studio-label">{slug} · {label(role)}</span>}
+        <Link href="/" className="brand"><img className="platform-brand-image" src={`/enot/logos/enot-${product}-color.svg`} alt={`ENOT ${{ order: 'Order', space: 'Space', cloud: 'Cloud' }[product]}`} /></Link>
+        {publicNav && <div className="top-nav"><Nav links={publicLinks} base={base} /></div>}
+        {studio && <div className="studio-header">
+          <StudioSwitcher active={studio} studios={studios} />
+          <Link className="icon-button" href="/cloud?mode=profile" aria-label="Профиль"><Icon name="user" /></Link>
+        </div>}
       </header>
-      {product === "order" && <div className="platform-nav platform-public-nav"><Nav links={publicLinks} base={base} /></div>}
-      {space && links.length > 0 && <details className="platform-nav"><summary>Разделы кабинета</summary><Nav links={links} base={base} /></details>}
       <div className={space ? 'layout' : undefined}>
-        {space && links.length > 0 && <aside className="sidebar"><Nav links={links} base={base} /><img src="/enot/illustrations/waves.svg" alt="" /></aside>}
+        {studio && <aside className="sidebar"><Nav links={links} base={base} /></aside>}
         <main id="content" tabIndex={-1} className={product === 'order' ? 'customer-main' : undefined}>
           {children}
         </main>
       </div>
-      <footer className="platform-footer"><span>ENOT Space 2.0</span>{slug && <Link href={`/order/${slug}/track`}>Статус заявки</Link>}</footer>
+      {(studio || publicNav) && <div className="mobile-navigation">
+        <Nav title="Основные разделы" links={studio ? links.filter(([path]) => mobileMain.has(path)) : publicLinks} base={base} />
+        {studio && <details key={current} onClick={event => {
+          if (event.target instanceof Element && event.target.closest('a')) event.currentTarget.open = false;
+        }} onKeyDown={event => {
+          if (event.key === 'Escape' && event.currentTarget.open) {
+            event.currentTarget.open = false;
+            event.currentTarget.querySelector('summary')?.focus();
+          }
+        }}>
+          <summary><Icon name="more" /><span>Ещё</span></summary>
+          <div className="mobile-menu">
+            <Nav title="Все разделы" links={links.filter(([path]) => !mobileMain.has(path))} base={base} />
+            <ActionLink href="/cloud?mode=profile" icon="user">Профиль</ActionLink>
+          </div>
+        </details>}
+      </div>}
+      <footer className={studio || publicNav ? 'platform-footer has-mobile-navigation' : 'platform-footer'}>
+        <Link href="/">ENOT Space</Link>
+        {publicNav && <Link href="/order">Все студии</Link>}
+      </footer>
     </div>
   </div>;
 }
