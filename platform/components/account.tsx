@@ -3,7 +3,7 @@
 import {
   createUserWithEmailAndPassword, EmailAuthProvider, linkWithCredential, sendEmailVerification,
   sendPasswordResetEmail, signInWithEmailAndPassword, signOut, type User,
-} from 'firebase/auth';
+} from '@firebase/auth';
 import { useState, type FormEvent } from 'react';
 import { authClient, authError, type Audience } from '../lib/auth';
 import { ErrorNotice, Input, Submit } from './ui';

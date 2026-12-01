@@ -1,7 +1,7 @@
 'use client';
 
-import { getApps, initializeApp } from 'firebase/app';
-import { connectAuthEmulator, getAuth, onAuthStateChanged, signInAnonymously, type Auth, type User } from 'firebase/auth';
+import { getApps, initializeApp } from '@firebase/app';
+import { connectAuthEmulator, getAuth, onAuthStateChanged, signInAnonymously, type Auth, type User } from '@firebase/auth';
 import { useEffect, useState } from 'react';
 
 export type Audience = 'customer' | 'studio';

@@ -1,4 +1,4 @@
-import type { User } from 'firebase/auth';
+import type { User } from '@firebase/auth';
 import type { components } from './schema';
 
 export type Contract = components['schemas'];

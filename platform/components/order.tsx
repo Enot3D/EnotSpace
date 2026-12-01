@@ -4,7 +4,7 @@ import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState, type FormEvent, type CSSProperties } from 'react';
-import type { User } from 'firebase/auth';
+import type { User } from '@firebase/auth';
 import { ApiError, dateTime, hours, read, route, rub, short, upload, write, type Contract, type Unit } from '../lib/api';
 import { authError, customerSession, useSession } from '../lib/auth';
 import { modelFile, modelFormats, units, working, type EngineeringJob } from '../lib/engineering';

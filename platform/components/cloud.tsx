@@ -2,7 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
-import type { User } from 'firebase/auth';
+import type { User } from '@firebase/auth';
 import { read, rub, write, type Contract } from '../lib/api';
 import { useSession } from '../lib/auth';
 import { Account } from './account';

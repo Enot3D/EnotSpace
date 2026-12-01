@@ -1,6 +1,6 @@
 'use client';
 
-import type { User } from 'firebase/auth';
+import type { User } from '@firebase/auth';
 import { read, route, type Contract } from '../lib/api';
 import { useSession } from '../lib/auth';
 import type { Workspace } from '../lib/workspace';
