@@ -1,5 +1,7 @@
 import hashlib
 import json
+import logging
+import os
 from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -14,11 +16,14 @@ import sqlalchemy as sa
 from fastapi import Depends, Header, HTTPException, Request
 from fastapi.encoders import jsonable_encoder
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
-from firebase_admin import auth
+from firebase_admin import auth, credentials
+from google.auth.exceptions import GoogleAuthError
 from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from . import schema as t
+
+LOGGER = logging.getLogger(__name__)
 
 FINANCE = {"owner", "admin"}
 MANAGEMENT = FINANCE | {"manager"}
@@ -79,9 +84,26 @@ class FirebaseVerifier:
     def __init__(self, project_id):
         self.project_id = project_id
         self.app = None
+        self.credential = None
+        self.credential_status = None
+        raw = os.getenv("ENOT_FIREBASE_SERVICE_ACCOUNT_JSON")
+        if raw is not None:
+            try:
+                info = json.loads(raw.lstrip("\ufeff \t\r\n"))
+                if isinstance(info, str):
+                    info = json.loads(info)
+                if not isinstance(info, dict):
+                    raise TypeError("Expected service account JSON")
+                self.credential = credentials.Certificate(info)
+            except (ValueError, TypeError, KeyError, GoogleAuthError):
+                self.credential_status = "invalid_credentials"
+            else:
+                self.credential_status = (
+                    "configured" if self.credential.project_id == project_id else "project_mismatch"
+                )
 
     def __call__(self, token):
-        if not self.project_id:
+        if not self.project_id or self.credential_status in {"invalid_credentials", "project_mismatch"}:
             fail(503, "auth_unavailable")
         if self.app is None:
             name = f"enot:{self.project_id}"
@@ -90,6 +112,7 @@ class FirebaseVerifier:
             except ValueError:
                 try:
                     self.app = firebase_admin.initialize_app(
+                        credential=self.credential,
                         options={"projectId": self.project_id, "httpTimeout": 5},
                         name=name,
                     )
@@ -97,11 +120,10 @@ class FirebaseVerifier:
                     self.app = firebase_admin.get_app(name)
         try:
             claims = auth.verify_id_token(token, app=self.app, check_revoked=True)
-        except (auth.CertificateFetchError, auth.InsufficientPermissionError):
-            fail(503, "auth_unavailable")
         except (auth.InvalidIdTokenError, auth.UserDisabledError, auth.RevokedIdTokenError, ValueError):
             fail(401, "invalid_token")
-        except firebase_admin.exceptions.FirebaseError:
+        except (firebase_admin.exceptions.FirebaseError, GoogleAuthError) as error:
+            LOGGER.warning("Firebase authentication service unavailable: %s", type(error).__name__)
             fail(503, "auth_unavailable")
         return Identity(
             claims["uid"],

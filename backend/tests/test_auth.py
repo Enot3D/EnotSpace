@@ -1,12 +1,14 @@
+import json
 import os
 import time
+from types import SimpleNamespace
 from uuid import uuid4
 
 import httpx
 import pytest
 from fastapi import HTTPException
 from fastapi.testclient import TestClient
-from firebase_admin import auth
+from firebase_admin import auth, credentials
 
 from enot.core import Config, FirebaseVerifier, RateLimit
 from enot.main import create_app
@@ -20,6 +22,24 @@ def test_openapi_has_bearer_roles_and_money_contract():
     assert "Idempotency-Key" in {parameter["name"] for parameter in route["parameters"]}
     upload = spec["paths"]["/v1/public/{slug}/files"]["post"]
     assert "application/octet-stream" in upload["requestBody"]["content"]
+
+
+def test_firebase_reports_invalid_service_account_without_raising(monkeypatch):
+    monkeypatch.setenv("ENOT_FIREBASE_SERVICE_ACCOUNT_JSON", "malformed")
+    verifier = FirebaseVerifier("enot-space-staging")
+    assert verifier.credential_status == "invalid_credentials"
+    with pytest.raises(HTTPException) as caught:
+        verifier("token")
+    assert caught.value.status_code == 503
+
+
+def test_firebase_accepts_json_wrapped_by_environment_editor(monkeypatch):
+    service_account = {"project_id": "enot-space-staging", "type": "service_account"}
+    monkeypatch.setenv("ENOT_FIREBASE_SERVICE_ACCOUNT_JSON", json.dumps(json.dumps(service_account)))
+    monkeypatch.setattr(credentials, "Certificate", lambda info: SimpleNamespace(**info))
+    verifier = FirebaseVerifier("enot-space-staging")
+    assert verifier.credential_status == "configured"
+    assert FirebaseVerifier("different").credential_status == "project_mismatch"
 
 
 def test_redis_limit():

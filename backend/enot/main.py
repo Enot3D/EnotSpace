@@ -62,7 +62,11 @@ def create_app(config=None, *, db=None, verifier=None, limiter=None, storage=Non
             conn.execute(sa.text("SELECT version_num FROM alembic_version")).scalar_one()
         if isinstance(request.app.state.limit, RateLimit):
             request.app.state.limit.ready()
-        return {"status": "ready"}
+        result = {"status": "ready"}
+        verifier = request.app.state.verify
+        if isinstance(verifier, FirebaseVerifier) and verifier.credential_status is not None:
+            result["firebase"] = verifier.credential_status
+        return result
 
     @app.exception_handler(RequestValidationError)
     async def validation_error(_request, error):
