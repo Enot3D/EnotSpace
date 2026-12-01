@@ -6,18 +6,23 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from decimal import Decimal
+from functools import partial
 from pathlib import Path
 from typing import Annotated
 from uuid import UUID
 
 import firebase_admin
 import redis
+import requests
 import sqlalchemy as sa
+from cachecontrol import CacheControl
 from fastapi import Depends, Header, HTTPException, Request
 from fastapi.encoders import jsonable_encoder
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from firebase_admin import auth, credentials
-from google.auth.exceptions import GoogleAuthError
+from google.auth.exceptions import GoogleAuthError, TransportError
+from google.auth.transport.requests import Request as GoogleRequest
+from google.oauth2.id_token import verify_firebase_token
 from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -38,6 +43,7 @@ class Config(BaseSettings):
     database_url: str = ""
     redis_url: str = "redis://127.0.0.1:6379/0"
     firebase_project_id: str = ""
+    firebase_web_api_key: SecretStr = SecretStr("")
     origins: list[str] = []
     s3_endpoint: str | None = None
     s3_bucket: str = "enot-private"
@@ -128,6 +134,65 @@ class FirebaseVerifier:
         return Identity(
             claims["uid"],
             claims.get("email_verified") is True,
+            claims.get("firebase", {}).get("sign_in_provider") == "anonymous",
+        )
+
+
+class FirebaseAccountLookupVerifier:
+    """Verify signed Firebase tokens and look up only their own account."""
+
+    LOOKUP_URL = "https://identitytoolkit.googleapis.com/v1/accounts:lookup"
+
+    def __init__(self, project_id, api_key):
+        self.project_id = project_id
+        self.api_key = api_key
+        self.request = partial(GoogleRequest(session=CacheControl(requests.Session())), timeout=5)
+
+    def __call__(self, token):
+        if not self.project_id:
+            fail(503, "auth_unavailable")
+        try:
+            claims = verify_firebase_token(token, self.request, audience=self.project_id)
+        except TransportError:
+            fail(503, "auth_unavailable")
+        except (GoogleAuthError, ValueError):
+            fail(401, "invalid_token")
+        auth_time = claims.get("auth_time")
+        if type(auth_time) is not int or not 0 <= auth_time <= claims["iat"]:
+            fail(401, "invalid_token")
+
+        try:
+            response = requests.post(
+                self.LOOKUP_URL,
+                params={"key": self.api_key},
+                json={"idToken": token},
+                timeout=5,
+                allow_redirects=False,
+            )
+            result = response.json()
+        except (requests.RequestException, ValueError):
+            fail(503, "auth_unavailable")
+        if response.status_code != 200:
+            error = result.get("error", {}).get("message", "") if isinstance(result, dict) else ""
+            if error in {"INVALID_ID_TOKEN", "TOKEN_EXPIRED", "USER_NOT_FOUND", "USER_DISABLED"}:
+                fail(401, "invalid_token")
+            fail(503, "auth_unavailable")
+
+        try:
+            (user,) = result["users"]
+            # Firebase omits validSince until a revocation timestamp is set.
+            valid_since = int(user.get("validSince", "0"))
+        except (AttributeError, KeyError, TypeError, ValueError):
+            fail(503, "auth_unavailable")
+        if user.get("localId") != claims["sub"] or user.get("disabled") is True:
+            fail(401, "invalid_token")
+        if valid_since < 0:
+            fail(503, "auth_unavailable")
+        if auth_time < valid_since:
+            fail(401, "invalid_token")
+        return Identity(
+            claims["sub"],
+            claims.get("email_verified") is True and user.get("emailVerified") is True,
             claims.get("firebase", {}).get("sign_in_provider") == "anonymous",
         )
 

@@ -10,7 +10,8 @@ from fastapi import HTTPException
 from fastapi.testclient import TestClient
 from firebase_admin import auth, credentials
 
-from enot.core import Config, FirebaseVerifier, RateLimit
+from enot import core
+from enot.core import Config, FirebaseAccountLookupVerifier, FirebaseVerifier, RateLimit
 from enot.main import create_app
 
 
@@ -40,6 +41,43 @@ def test_firebase_accepts_json_wrapped_by_environment_editor(monkeypatch):
     verifier = FirebaseVerifier("enot-space-staging")
     assert verifier.credential_status == "configured"
     assert FirebaseVerifier("different").credential_status == "project_mismatch"
+
+
+@pytest.mark.parametrize(
+    ("status", "body", "expected"),
+    [
+        (200, {"users": [{"localId": "user", "emailVerified": True}]}, 200),
+        (200, {"users": [{"localId": "user", "validSince": "121"}]}, 401),
+        (200, {"users": [{"localId": "user", "disabled": True}]}, 401),
+        (200, {"users": [{"localId": "different"}]}, 401),
+        (400, {"error": {"message": "TOKEN_EXPIRED"}}, 401),
+        (503, {}, 503),
+    ],
+)
+def test_firebase_account_lookup_enforces_current_account_status(monkeypatch, status, body, expected):
+    claims = {
+        "sub": "user",
+        "auth_time": 120,
+        "iat": 120,
+        "email_verified": True,
+        "firebase": {"sign_in_provider": "password"},
+    }
+    monkeypatch.setattr(core, "verify_firebase_token", lambda *_a, **_kw: claims)
+
+    def post(url, **kwargs):
+        assert url == FirebaseAccountLookupVerifier.LOOKUP_URL
+        assert kwargs["json"] == {"idToken": "signed"}
+        assert not kwargs["allow_redirects"]
+        return SimpleNamespace(status_code=status, json=lambda: body)
+
+    monkeypatch.setattr(core.requests, "post", post)
+    verify = FirebaseAccountLookupVerifier("enot-space-staging", "public-web-key")
+    if expected == 200:
+        assert verify("signed").verified_email
+    else:
+        with pytest.raises(HTTPException) as caught:
+            verify("signed")
+        assert caught.value.status_code == expected
 
 
 def test_redis_limit():

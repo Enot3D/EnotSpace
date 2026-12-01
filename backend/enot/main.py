@@ -10,7 +10,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from . import api, files
-from .core import Config, FirebaseVerifier, RateLimit, check_db_role
+from .core import Config, FirebaseAccountLookupVerifier, FirebaseVerifier, RateLimit, check_db_role
 from .engineering import api as engineering
 
 LOGGER = logging.getLogger(__name__)
@@ -24,9 +24,12 @@ def create_app(config=None, *, db=None, verifier=None, limiter=None, storage=Non
         if os.getenv("FIREBASE_AUTH_EMULATOR_HOST") and not config.allow_firebase_emulator:
             raise RuntimeError("Firebase Auth Emulator requires explicit local configuration")
         app.state.db = db if db is not None else config.database()
-        app.state.verify = (
-            verifier if verifier is not None else FirebaseVerifier(config.firebase_project_id)
-        )
+        if verifier is not None:
+            app.state.verify = verifier
+        elif api_key := config.firebase_web_api_key.get_secret_value():
+            app.state.verify = FirebaseAccountLookupVerifier(config.firebase_project_id, api_key)
+        else:
+            app.state.verify = FirebaseVerifier(config.firebase_project_id)
         app.state.limit = limiter if limiter is not None else RateLimit(config.redis_url)
         app.state.storage = storage if storage is not None else files.ObjectStorage(config)
         app.state.upload_slots = asyncio.Semaphore(4)
