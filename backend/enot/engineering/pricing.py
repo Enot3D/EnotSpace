@@ -86,7 +86,7 @@ def price(usage, quantity, printer, tariff, material_unit_cost, *, rush=False, s
     discount = max(tiers, key=lambda tier: tier.from_quantity).percent if tiers else D(0)
     after_discount = base_price * (1 - discount / 100)
     rush_fee = after_discount * tariff.rush_percent / 100 if rush else D(0)
-    before_rounding = max(tariff.minimum_cents, after_discount + rush_fee + service_price)
+    before_rounding = max(D(tariff.minimum_cents), after_discount + rush_fee + service_price)
     rounding = tariff.rounding_cents
     total = int((before_rounding / rounding).to_integral_value(rounding=ROUND_CEILING)) * rounding
     if max(total, planned_cost) > 10**12:

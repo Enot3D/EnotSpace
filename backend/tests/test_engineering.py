@@ -129,6 +129,14 @@ def test_price_components_and_sla_have_one_charge_each():
     assert sla["cost_lines_cents"]["sla_solvent_consumables"] == 200
 
 
+def test_minimum_price_keeps_decimal_rounding():
+    tariff = Tariff.model_validate(TARIFF | {"minimum_cents": 50001, "rounding_cents": 100})
+    usage = Usage(120, 1, D("0.8"), D(0), D(0))
+    result = price(usage, 1, printer(), tariff, 100)
+    assert result["planned_cost_cents"] < tariff.minimum_cents
+    assert result["total_cents"] == 50100
+
+
 @pytest.mark.parametrize(
     ("fixture_index", "copies", "supports"), [(1, 1, False), (2, 1, True), (3, 6, False)]
 )
