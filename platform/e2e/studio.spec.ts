@@ -92,6 +92,71 @@ async function submitModel(page: Page, slug: string, index: number) {
   return new URL(page.url()).pathname.split('/').at(-1)!;
 }
 
+test('единая точка входа, профиль, ручной заказ и мобильная навигация', async ({ browser, request }, info) => {
+  const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
+  const guestContext = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  const owner = await context.newPage();
+  const guest = await guestContext.newPage();
+  const suffix = randomUUID().slice(0, 8);
+  const name = `ENOT QA ${suffix}`;
+  const { slug, token } = await signUp(owner, request, 'enot-qa-' + suffix, name);
+  await publish(owner);
+
+  await owner.goto('/');
+  await owner.screenshot({ path: info.outputPath('home-1440.png') });
+  await owner.getByRole('link', { name: 'Управление студией', exact: true }).click();
+  await expect(owner).toHaveURL(new RegExp(`/space/${slug}$`));
+  await owner.getByRole('link', { name: 'Создать заказ', exact: true }).click();
+  await owner.getByLabel('Название заказа', { exact: true }).fill('Ручной заказ QA');
+  await owner.getByLabel('Цена за штуку, ₽').fill('240');
+  await owner.getByRole('button', { name: 'Сохранить новый заказ' }).click();
+  await expect(owner.getByRole('heading', { name: 'Ручной заказ QA' })).toBeVisible();
+  await owner.getByRole('link', { name: 'Профиль', exact: true }).click();
+  await expect(owner.getByRole('heading', { name: 'Учётная запись' })).toBeVisible();
+  await owner.getByRole('link', { name: 'Открыть кабинет' }).click();
+
+  const second = await api<Contract['StudioView']>(request, '/v1/studios', token, {
+    method: 'POST', data: { slug: 'enot-qa-extra-' + suffix, name: 'Вторая QA студия' },
+  }, 201);
+  await owner.reload();
+  await owner.getByLabel('Переключить студию').selectOption(second.slug);
+  await expect(owner).toHaveURL(new RegExp(`/space/${second.slug}$`));
+  await owner.getByLabel('Переключить студию').selectOption(slug);
+  await expect(owner).toHaveURL(new RegExp(`/space/${slug}$`));
+  await expect(owner.getByRole('heading', { name: 'Активные заказы' })).toBeVisible();
+  await owner.screenshot({ path: info.outputPath('owner-1440.png') });
+
+  await guest.goto('/');
+  await guest.screenshot({ path: info.outputPath('home-390.png') });
+  await guest.getByRole('link', { name: 'Заказать 3D-печать', exact: true }).click();
+  await guest.getByRole('article').filter({ has: guest.getByRole('heading', { name, exact: true }) }).getByRole('link', { name: 'Открыть витрину' }).click();
+  await expect(guest).toHaveURL(new RegExp(`/order/${slug}$`));
+  await expect(guest.getByRole('heading', { name, exact: true })).toBeVisible();
+  await guest.screenshot({ path: info.outputPath('storefront-390.png') });
+  await measure(guest);
+
+  await owner.setViewportSize({ width: 390, height: 844 });
+  const navigation = owner.getByRole('navigation', { name: 'Основные разделы' });
+  await navigation.getByRole('link', { name: 'Склад' }).click();
+  await expect(owner.getByRole('heading', { name: 'Склад', exact: true })).toBeVisible();
+  await owner.getByText('Ещё', { exact: true }).click();
+  await owner.getByRole('navigation', { name: 'Все разделы' }).getByRole('link', { name: 'Финансы' }).click();
+  await expect(owner).toHaveURL(/\/finance$/);
+  await navigation.getByRole('link', { name: 'Главная' }).click();
+  await expect(owner.getByRole('heading', { name: 'Активные заказы' })).toBeVisible();
+  await measure(owner);
+  await owner.screenshot({ path: info.outputPath('owner-390.png') });
+  await owner.getByRole('link', { name: 'Профиль', exact: true }).click();
+  await owner.getByRole('button', { name: 'Выйти' }).click();
+  await expect(owner.getByRole('heading', { name: 'Вход по почте' })).toBeVisible();
+  await owner.getByRole('button', { name: 'Забыли пароль?' }).click();
+  await owner.getByLabel('Почта', { exact: true }).fill(`enot-qa-${suffix}@example.test`);
+  await owner.getByRole('button', { name: 'Отправить письмо' }).click();
+  await expect(owner.getByText('Если адрес зарегистрирован, на него придёт письмо для сброса пароля.')).toBeVisible();
+  await context.close();
+  await guestContext.close();
+});
+
 test('две студии, модель, предложение, размещение и финансовый учёт', async ({ browser, request }, info) => {
   const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, acceptDownloads: true });
   const guestContext = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
@@ -105,17 +170,6 @@ test('две студии, модель, предложение, размеще�
   const { slug: otherSlug, token: otherToken } = await signUp(other, request, 'enot-qa-' + randomUUID().slice(0, 8), 'Другая QA студия');
   await publish(other);
   await api(request, base + '/dashboard', otherToken, undefined, 404);
-  await owner.goto('/cloud');
-  await expect(owner).toHaveURL(new RegExp(`/space/${slug}$`));
-  await owner.getByRole('link', { name: 'Создать заказ', exact: true }).click();
-  await owner.getByLabel('Название заказа', { exact: true }).fill('Ручной заказ QA');
-  await owner.getByLabel('Цена за штуку, ₽').fill('240');
-  await owner.getByRole('button', { name: 'Сохранить новый заказ' }).click();
-  await expect(owner.getByRole('heading', { name: 'Ручной заказ QA' })).toBeVisible();
-  await guest.goto('/');
-  await guest.getByRole('link', { name: 'Заказать 3D-печать', exact: true }).click();
-  await guest.getByRole('article').filter({ has: guest.getByRole('heading', { name: 'ENOT QA', exact: true }) }).getByRole('link', { name: 'Открыть витрину' }).click();
-  await expect(guest).toHaveURL(new RegExp(`/order/${slug}$`));
 
   await owner.goto(`/space/${slug}/printers`);
   await owner.getByRole('button', { name: 'Добавить принтер' }).click();

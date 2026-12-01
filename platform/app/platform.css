@@ -38,9 +38,9 @@
   .platform-hero {min-height:auto}
 }
 .top-nav nav {display:flex;flex-wrap:wrap;gap:3px}
-.facts {display:block}
-.facts .platform-row {grid-template-columns:1fr 1fr}
-.facts .platform-row > * {padding:0;border:0}
+.platform-shell .facts {display:block}
+.platform-shell .facts .platform-row {grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.platform-shell .facts .platform-row > * {padding:0;border:0}
 .facts dd {overflow-wrap:anywhere}
 .platform-public-nav {border-bottom:1px solid var(--line);padding:8px 0 0}
 .platform-card-list fieldset {min-width:0}
@@ -64,7 +64,7 @@
 .landing-visual {min-width:0;display:grid;place-items:center}
 .landing-visual img {width:100%;aspect-ratio:1.15;object-fit:contain;mix-blend-mode:multiply;mask-image:radial-gradient(ellipse at 50% 49%,#000 29%,transparent 73%)}
 .landing-header .button,.landing-hero .button {min-height:46px}
-.platform-shell {padding-top:22px}
+.app-wrap.platform-shell {padding-top:22px}
 .auth-panel {width:min(100%,440px);margin-inline:auto}
 .top-nav img {width:16px;height:16px;margin-right:7px}
 .studio-header {margin-left:auto;min-width:0;display:flex;align-items:center;gap:8px}
@@ -82,7 +82,7 @@
 .request-form {gap:20px}
 .request-source {gap:14px}
 .request-source .model-stage {min-height:220px}
-.request-options {padding:0;border:0;margin:0;min-width:0}
+.request-form .request-options {padding:0;border:0;margin:0;min-width:0}
 .source-choice[aria-pressed=true] {background:var(--selection);color:var(--accent-ink);border-color:var(--accent)}
 .order-steps {margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;list-style:none}
 .order-steps li {border-top:3px solid var(--line);padding:7px 3px;color:var(--muted);font-size:13px;font-weight:650}
@@ -106,7 +106,7 @@
   .platform-shell .shell {overflow:visible}
 }
 @media(max-width:620px) {
-  .platform-shell {padding-top:0}
+  .app-wrap.platform-shell {padding-top:0}
   .landing-header img {width:110px}
   .landing-header nav {gap:2px}
   .landing-header .button {padding-inline:7px;font-size:12px}
@@ -118,6 +118,5 @@
   .dashboard-metrics .card {padding:12px}
   .dashboard-metrics h2 {font-size:15px}
   .request-source .model-stage {min-height:155px}
-  .request-options {padding-top:0}
   .request-form .primary {min-height:48px}
 }

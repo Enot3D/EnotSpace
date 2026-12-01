@@ -24,15 +24,14 @@ export function SpaceApp({ slug, view, id }: { slug: string; view: string; id?: 
 
 function WorkspaceApp({ slug, user, view, id }: { slug: string; user: User; view: string; id?: string }) {
   const base = route('studios', slug);
-  const membership = useLoad(signal => read<Contract['StudioView']>(base + '/me', user, signal), [user.uid, base]);
   const studios = useLoad(signal => read<Contract['StudioView'][]>('/v1/studios', user, signal), [user.uid]);
-  const studio = membership.data;
+  const studio = studios.data?.find(candidate => candidate.slug === slug);
   const role = studio?.role;
 
-  if (membership.loading || !studio || !role || role === 'customer') return <Shell product="space" slug={slug}>
+  if (studios.loading || !studio || !role || role === 'customer') return <Shell product="space" slug={slug}>
     <Heading title="Кабинет студии" />
-    {membership.loading ? <Loading /> : <>
-      <ErrorNotice error={membership.error ?? new Error('Для кабинета требуется роль сотрудника студии.')} />
+    {studios.loading ? <Loading /> : <>
+      <ErrorNotice error={studios.error ?? new Error('Для кабинета требуется роль сотрудника студии.')} />
       <div className="actions"><ActionLink href="/cloud">Мои студии</ActionLink><ActionLink href={`/order/${slug}`}>Клиентская витрина</ActionLink></div>
     </>}
   </Shell>;
