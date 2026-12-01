@@ -1,0 +1,97 @@
+name: enot-backend
+
+x-backend: &backend
+  build: .
+  environment: &runtime
+    ENOT_DATABASE_URL: postgresql+psycopg://enot_api:${ENOT_RUNTIME_DB_PASSWORD:?generate .env}@db:5432/enot
+    ENOT_REDIS_URL: redis://redis:6379/0
+    ENOT_S3_ENDPOINT: http://s3:8333
+    ENOT_S3_BUCKET: enot-private
+    ENOT_FILE_LINK_SECRET: ${ENOT_FILE_LINK_SECRET:?generate .env}
+    ENOT_FIREBASE_PROJECT_ID: demo-enot
+    ENOT_ALLOW_FIREBASE_EMULATOR: "true"
+    FIREBASE_AUTH_EMULATOR_HOST: auth:9099
+    ENOT_ORIGINS: '${ENOT_ORIGINS:-["http://localhost:5173","http://127.0.0.1:8090"]}'
+    AWS_ACCESS_KEY_ID: enot-local
+    AWS_SECRET_ACCESS_KEY: ${ENOT_S3_PASSWORD:?generate .env}
+  read_only: true
+  tmpfs: [/tmp]
+  security_opt: [no-new-privileges:true]
+  cap_drop: [ALL]
+
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: enot
+      POSTGRES_USER: enot_ddl
+      POSTGRES_PASSWORD: ${ENOT_DDL_DB_PASSWORD:?generate .env}
+      ENOT_RUNTIME_DB_PASSWORD: ${ENOT_RUNTIME_DB_PASSWORD:?generate .env}
+    volumes:
+      - pg:/var/lib/postgresql/data
+      - ./ops/init-role.sh:/docker-entrypoint-initdb.d/10-init-role.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U enot_ddl -d enot"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+  redis:
+    image: redis:8-alpine
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+  s3:
+    image: chrislusf/seaweedfs:4.55
+    command: ["mini", "-dir=/data"]
+    environment:
+      AWS_ACCESS_KEY_ID: enot-local
+      AWS_SECRET_ACCESS_KEY: ${ENOT_S3_PASSWORD:?generate .env}
+    volumes: [objects:/data]
+  auth:
+    image: node:22-bookworm-slim
+    working_dir: /tmp
+    command: ["npx", "--yes", "firebase-tools@15.37.0", "emulators:start", "--only", "auth", "--project", "demo-enot", "--config", "/config/firebase.json"]
+    volumes: ["./ops/firebase.json:/config/firebase.json:ro"]
+    ports: ["127.0.0.1:9099:9099"]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:9099').then(() => process.exit(0)).catch(() => process.exit(1))"]
+      interval: 5s
+      timeout: 3s
+      retries: 60
+  migrate:
+    <<: *backend
+    environment:
+      ENOT_MIGRATION_DATABASE_URL: postgresql+psycopg://enot_ddl:${ENOT_DDL_DB_PASSWORD:?generate .env}@db:5432/enot
+    command: ["alembic", "upgrade", "head"]
+    depends_on:
+      db: {condition: service_healthy}
+  bucket:
+    <<: *backend
+    command: ["python", "-m", "enot.init_local_storage"]
+    depends_on:
+      s3: {condition: service_started}
+  api:
+    <<: *backend
+    ports: ["127.0.0.1:8000:8000"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/readyz', timeout=2).close()"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+      bucket: {condition: service_completed_successfully}
+      redis: {condition: service_healthy}
+      auth: {condition: service_healthy}
+  worker:
+    <<: *backend
+    command: ["python", "-m", "enot.worker"]
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+      bucket: {condition: service_completed_successfully}
+volumes:
+  pg:
+  objects:

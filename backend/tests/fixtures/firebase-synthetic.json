@@ -1,0 +1,24 @@
+{
+  "schema_version": 1,
+  "source": "firebase:demo-enot/default_org",
+  "organization": {
+    "settings": {"businessName": "ENOT demo", "currency": "₽"},
+    "clients": [{"id":"client-1", "name":"Synthetic customer", "email":"customer@example.test"}],
+    "materials": [{"id":"material-1", "name":"PLA", "quantity":800, "unit":"г", "costPer100g":200}],
+    "printers": [{"id":"printer-1", "name":"Printer 1", "technology":"fdm"}],
+    "products": [{"id":"product-1", "name":"Holder", "price":450}],
+    "orders": [{"id":"order-1", "clientId":"client-1", "title":"Test part", "status":"issued",
+                "price":1300.01, "cost":610.43, "quantity":3, "paid":true,
+                "createdAt":"2025-11-30T10:00:00+03:00", "deadline":"2025-12-07T10:00:00+03:00",
+                "materialId":"material-1", "printerId":"printer-1", "stockDeducted":true}],
+    "transactions": [
+      {"id":"transaction-1", "type":"income", "category":"order", "amount":1300.01, "orderId":"order-1"},
+      {"id":"transaction-2", "type":"expense", "category":"materials", "amount":570.02, "orderId":"order-1"}
+    ],
+    "purchases": [{"id":"purchase-1", "materialId":"material-1", "quantity":1000}],
+    "users": [{"id":"synthetic-operator", "orgId":"default_org", "role":"operator", "active":true}],
+    "accessAudit": [{"id":"audit-1", "actor":"synthetic-owner", "target":"synthetic-operator"}],
+    "dailyTasks": {"synthetic-operator": [{"task":"Synthetic daily task", "done":false}]}
+  },
+  "memberships": [{"uid":"synthetic-operator", "role":"operator", "active":true}]
+}

@@ -1,5 +1,6 @@
-import React, { useState, useCallback, useContext } from 'react';
-import { StoreContext } from '../App';
+import React, { useState, useCallback, useContext, useRef } from 'react';
+import { StoreContext, AuthContext } from '../App';
+import { hasPermissionSync } from '../firebase/auth';
 import { v4 as uuid } from 'uuid';
 
 const STATUS_COLS = [
@@ -86,7 +87,7 @@ function CostBreakdown({ calc, margin }) {
 }
 
 // ── Order card ──────────────────────────────────────────────────────────
-function OrderCard({ order, onClick, store }) {
+function OrderCard({ order, onClick, store, canViewFinance }) {
   const dl      = new Date(order.deadline)-Date.now();
   const dlText  = dl<0?'просрочен':dl<86400000?'сегодня':Math.floor(dl/86400000)+'д';
   const dlColor = dl<0?'var(--red)':dl<86400000?'var(--amber)':'var(--text3)';
@@ -110,19 +111,19 @@ function OrderCard({ order, onClick, store }) {
           <div style={{ fontSize:13, fontWeight:500, color:'var(--text0)', overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>{order.title}</div>
           <div style={{ fontSize:11, color:'var(--text2)', marginTop:2 }}>{order.client}</div>
         </div>
-        <div style={{ textAlign:'right', flexShrink:0, marginLeft:8 }}>
+        {canViewFinance && <div style={{ textAlign:'right', flexShrink:0, marginLeft:8 }}>
           <div style={{ fontSize:13, fontWeight:600, fontFamily:'var(--font-display)', color:'var(--cyan)' }}>{fmt(order.price)} ₽</div>
           {order.cost>0 && <div style={{ fontSize:10, color:'var(--text3)' }}>маржа {Math.round(((order.price-order.cost)/Math.max(1,order.price))*100)}%</div>}
-        </div>
+        </div>}
       </div>
       <div style={{ display:'flex', alignItems:'center', gap:6, flexWrap:'wrap' }}>
         <span className="dot" style={{ background:sc[order.status], boxShadow:`0 0 5px ${sc[order.status]}` }}/>
         <span style={{ fontSize:11, color:sc[order.status] }}>{sl}</span>
         <span style={{ fontSize:10, color:dlColor, marginLeft:4 }}>⏱ {dlText}</span>
         {order.priority==='high' && <span className="badge badge-red" style={{ fontSize:9, padding:'1px 6px' }}>Срочно</span>}
-        {order.paid
+        {canViewFinance && (order.paid
           ? <span style={{ fontSize:10, color:'var(--green)', marginLeft:'auto' }}>✓ оплачен</span>
-          : order.status!=='new' && <span style={{ fontSize:10, color:'var(--red)', marginLeft:'auto' }}>не оплачен</span>}
+          : order.status!=='new' && <span style={{ fontSize:10, color:'var(--red)', marginLeft:'auto' }}>не оплачен</span>)}
         {nextStatus && (
           <button
             onClick={(e) => {
@@ -178,7 +179,7 @@ function MaterialWarning({ matName, needed, available, unit, onForce, onCancel }
 }
 
 // ── Order modal ─────────────────────────────────────────────────────────
-function OrderModal({ order, onClose, store }) {
+function OrderModal({ order, onClose, store, canViewFinance }) {
   const isNew = !order.id;
   const [form, setForm] = useState(() => ({
     title:'', client:'', status:'new', priority:'normal',
@@ -215,62 +216,32 @@ function OrderModal({ order, onClose, store }) {
     return false;
   };
 
-  // Commit save after optional material check
-  const commitSave = (item, forceDeductAvailable=false) => {
-    const prevStatus = order.status;
-    const goingInProgress = item.status==='in_progress' && prevStatus!=='in_progress';
-
-    if (isNew) {
-      store.addItem('orders', item);
-    } else {
-      store.updateItem('orders', item.id, item);
-    }
-
-    // Deduct material from warehouse when going in_progress
-    if (goingInProgress && item.materialId && item.materialGrams) {
-      const mat = (store.data.materials||[]).find(m=>m.id===item.materialId);
-      if (mat) {
-        const needed = Number(item.materialGrams)*(Number(item.quantity)||1);
-        const deduct = forceDeductAvailable ? Math.min(needed, mat.quantity) : needed;
-        store.updateItem('materials', mat.id, { quantity: Math.max(0, mat.quantity-deduct) });
-      }
-    }
-
-    // Auto-add income transaction when marked paid
-    const wasPaid = order.paid;
-    if (item.paid && !wasPaid && item.price>0) {
-      store.addItem('transactions', {
-        id:uuid(), type:'income', category:'order', amount:item.price,
-        description:'Заказ: '+item.title, date:new Date().toISOString(), orderId:item.id,
-      });
-      // Reserve (чёрный день)
-      const reservePct = store.data.settings.reservePercent||0;
-      if (reservePct>0) {
-        const reserveAmt = Math.round(item.price*(reservePct/100));
-        store.addItem('transactions', {
-          id:uuid(), type:'expense', category:'reserve', amount:reserveAmt,
-          description:`Резерв ${reservePct}%: ${item.title}`, date:new Date().toISOString(), orderId:item.id,
-        });
-      }
-    }
-    onClose();
+  const newOrderId = useRef(uuid());
+  const formRevision = useRef(store.revision);
+  const commitSave = async (item, forceDeductAvailable = false) => {
+    if (await store.saveOrder(item, forceDeductAvailable, formRevision.current)) onClose();
   };
 
   const save = () => {
     if (!form.title||!form.client) return alert('Укажи название и клиента');
     const item = {
-      ...form, id:form.id||uuid(),
+      ...form, id:form.id || newOrderId.current,
       createdAt:form.createdAt||new Date().toISOString(),
       deadline: form.deadline ? new Date(form.deadline).toISOString() : new Date(Date.now()+86400000*3).toISOString(),
       price:Number(form.price)||0, cost:Number(form.cost)||0,
       materialGrams:Number(form.materialGrams)||0, printHours:Number(form.printHours)||0,
       quantity:Number(form.quantity)||1, modelingPrice:Number(form.modelingPrice)||0,
     };
-    if (!checkMaterial(item)) return; // show warning dialog instead
-    commitSave(item);
+    if (!canViewFinance) {
+      const { price, cost, modelingPrice, notes, paid, ...production } = item;
+      return commitSave(production);
+    }
+    if (checkMaterial(item)) commitSave(item);
   };
 
-  const del = () => { if(window.confirm('Удалить заказ?\nСвязанные транзакции в финансах тоже удалятся.')){ store.deleteOrder(form.id); onClose(); } };
+  const del = async () => {
+    if (window.confirm('Перенести заказ в архив?') && await store.archiveOrder(form.id)) onClose();
+  };
 
   return (
     <>
@@ -292,7 +263,7 @@ function OrderModal({ order, onClose, store }) {
         <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:10 }}>
           <div className="form-group">
             <label>Статус</label>
-            <select value={form.status} onChange={e=>set('status',e.target.value)}>
+            <select disabled={!canViewFinance} value={form.status} onChange={e=>set('status',e.target.value)}>
               {STATUS_COLS.map(c=><option key={c.id} value={c.id}>{c.label}</option>)}
             </select>
           </div>
@@ -354,6 +325,7 @@ function OrderModal({ order, onClose, store }) {
           </div>
         </div>
 
+        {canViewFinance && <>
         <div className="form-group">
           <label>Цена за моделирование ₽ (если есть)</label>
           <input type="number" min="0" value={form.modelingPrice} onChange={e=>set('modelingPrice',e.target.value)} placeholder="0 — не нужно"/>
@@ -424,9 +396,12 @@ function OrderModal({ order, onClose, store }) {
           </label>
         </div>
 
+        </>}
+        {store.syncError && <p role="alert">{store.syncError}</p>}
+
         <div style={{ display:'flex', gap:8 }}>
           <button className="btn btn-primary" style={{ flex:1 }} onClick={save}>{isNew?'Создать заказ':'Сохранить'}</button>
-          {!isNew && <button className="btn btn-danger" onClick={del}>Удалить</button>}
+          {canViewFinance && !isNew && <button className="btn btn-danger" onClick={del}>В архив</button>}
           <button className="btn" onClick={onClose}>Отмена</button>
         </div>
       </div>
@@ -446,14 +421,18 @@ function OrderModal({ order, onClose, store }) {
 
 // ── Main Orders page ────────────────────────────────────────────────────
 export default function Orders() {
-  const store   = useContext(StoreContext);
+  const store = useContext(StoreContext);
+  const { userData } = useContext(AuthContext);
+  const canViewFinance = hasPermissionSync(userData.role, 'canViewFinance');
+  const canEditOrder = canViewFinance || userData.role === 'manager';
   const [filter, setFilter] = useState('all');
   const [modal,  setModal]  = useState(null);
   const [search, setSearch] = useState('');
 
   const orders = (store.data.orders||[]).filter(o=>{
+    if (!o?.id || o.archived) return false;
     if (filter!=='all' && o.status!==filter) return false;
-    if (search && !o.title.toLowerCase().includes(search.toLowerCase()) && !o.client.toLowerCase().includes(search.toLowerCase())) return false;
+    if (search && !(o.title || '').toLowerCase().includes(search.toLowerCase()) && !(o.client || '').toLowerCase().includes(search.toLowerCase())) return false;
     return true;
   });
 
@@ -461,24 +440,24 @@ export default function Orders() {
     <div style={{ padding:'16px' }}>
       <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:12 }}>
         <h2 style={{ fontSize:20, fontWeight:700 }}>Заказы</h2>
-        <button className="btn btn-primary btn-sm" onClick={()=>setModal({})}>+ Новый</button>
+        {canEditOrder && <button className="btn btn-primary btn-sm" onClick={()=>setModal({})}>+ Новый</button>}
       </div>
       <input value={search} onChange={e=>setSearch(e.target.value)} placeholder="🔍 Поиск..." style={{ marginBottom:10 }}/>
       <div style={{ display:'flex', gap:6, marginBottom:12, overflowX:'auto', paddingBottom:4 }}>
         {[{id:'all',label:'Все'}, ...STATUS_COLS].map(f=>(
           <button key={f.id} onClick={()=>setFilter(f.id)} className="btn btn-sm"
             style={{ flexShrink:0, background:filter===f.id?'var(--cyan-dim)':'', borderColor:filter===f.id?'var(--cyan)':'', color:filter===f.id?'var(--cyan)':'' }}>
-            {f.label} ({(store.data.orders||[]).filter(o=>f.id==='all'||o.status===f.id).length})
+            {f.label} ({(store.data.orders||[]).filter(o=>!o.archived && (f.id==='all'||o.status===f.id)).length})
           </button>
         ))}
       </div>
       {orders.length===0 && (
-        <div className="empty"><div className="empty-icon">📋</div><div className="empty-text">Нет заказов</div><div className="empty-sub">Нажми «+ Новый»</div></div>
+        <div className="empty"><div className="empty-icon">📋</div><div className="empty-text">Нет заказов</div>{canEditOrder && <div className="empty-sub">Нажми «+ Новый»</div>}</div>
       )}
       {orders.map(order=>(
-        <OrderCard key={order.id} order={order} onClick={()=>setModal(order)} store={store}/>
+        <OrderCard key={order.id} order={order} onClick={canEditOrder ? ()=>setModal(order) : undefined} store={store} canViewFinance={canViewFinance}/>
       ))}
-      {modal!==null && <OrderModal order={modal} onClose={()=>setModal(null)} store={store}/>}
+      {canEditOrder && modal!==null && <OrderModal order={modal} onClose={()=>setModal(null)} store={store} canViewFinance={canViewFinance}/>}
     </div>
   );
 }

@@ -1,0 +1,27 @@
+@font-face {font-family:"Open Sans";src:url("../brand/fonts/OpenSans-Regular.woff") format("woff");font-weight:400;font-display:swap}
+@font-face {font-family:"Open Sans";src:url("../brand/fonts/OpenSans-Semibold.woff") format("woff");font-weight:600;font-display:swap}
+@font-face {font-family:"Open Sans";src:url("../brand/fonts/OpenSans-Bold.woff") format("woff");font-weight:700;font-display:swap}
+@font-face {font-family:"Open Sans";src:url("../brand/fonts/OpenSans-ExtraBold.woff") format("woff");font-weight:800;font-display:swap}
+:root {
+  color-scheme: light;
+  --bg:#edf0fc; --shell:#f8f9fe; --panel:#fbfbff; --subtle:#eff1fa;
+  --ink:#101529; --muted:#515b78; --line:#e2e6f3; --accent:#164ff4;
+  --accent-ink:#1544cd; --selection:#e5ebff; --accent-end:#1051eb;
+  --positive:#087638; --positive-bg:#e4f7ea; --warning:#875500; --warning-bg:#fff1d8;
+  --negative:#a2253a; --negative-bg:#fde9ee;
+  --white:#fff; --canvas:#e9ebf8;
+  --shadow:0 5px 18px #2d3c7910; --shell-shadow:0 28px 75px #2c3b7330;
+  --font:"Open Sans", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+  --step-1:4px; --step-2:8px; --step-3:12px; --step-4:16px; --step-5:20px;
+  --step-6:24px; --step-8:32px; --step-10:40px;
+  --radius-sm:10px; --radius:16px; --radius-lg:24px;
+  --control:44px; --transition:160ms ease-out;
+}
+[data-theme="dark"] {
+  color-scheme: dark;
+  --bg:#101524; --shell:#171d30; --panel:#1d243b; --subtle:#252e49;
+  --ink:#f2f4ff; --muted:#b6c1e2; --line:#384463; --accent:#2455e9;
+  --accent-ink:#a7baff; --selection:#283b78; --accent-end:#1e4acf;
+  --positive:#8ce5ad; --positive-bg:#193e30; --warning:#ffd584; --warning-bg:#513b1e;
+  --negative:#ffb7c3; --negative-bg:#52283b; --canvas:#232b46;
+}

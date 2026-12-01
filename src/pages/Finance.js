@@ -1,4 +1,4 @@
-import React, { useState, useContext, useMemo } from 'react';
+import React, { useRef, useState, useContext, useMemo } from 'react';
 import { StoreContext } from '../App';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, LineChart, Line } from 'recharts';
 import { v4 as uuid } from 'uuid';
@@ -25,22 +25,22 @@ function getLast7Days(transactions) {
 // ── Transaction modal (create + edit) ──────────────────────────────────
 function TxModal({ tx, onClose, store }) {
   const isNew = !tx.id;
+  const newTransactionId = useRef(uuid());
   const [f, setF] = useState(tx || {
     type:'income', category:'order', amount:'', description:'',
     date: new Date().toISOString().slice(0,10),
   });
   const set = (k, v) => setF(p => ({ ...p, [k]: v }));
 
-  const save = () => {
-    if (!f.amount || !f.description) return alert('Заполни сумму и описание');
-    const obj = { ...f, id: f.id || uuid(), amount: Number(f.amount), date: new Date(f.date).toISOString() };
-    if (isNew) store.addItem('transactions', obj);
-    else store.updateItem('transactions', obj.id, obj);
-    onClose();
+  const save = async () => {
+    if (!Number.isFinite(Number(f.amount)) || Number(f.amount) <= 0 || !f.description) return alert('Заполни сумму и описание');
+    const obj = { ...f, id: f.id || newTransactionId.current, amount: Number(f.amount), date: new Date(f.date).toISOString() };
+    const saved = await (isNew ? store.addItem('transactions', obj) : store.updateItem('transactions', obj.id, obj));
+    if (saved) onClose();
   };
 
-  const del = () => {
-    if (window.confirm('Удалить операцию?')) { store.deleteItem('transactions', f.id); onClose(); }
+  const del = async () => {
+    if (window.confirm('Удалить операцию?') && await store.deleteItem('transactions', f.id)) onClose();
   };
 
   return (
@@ -48,6 +48,7 @@ function TxModal({ tx, onClose, store }) {
       <div className="modal">
         <div className="modal-handle"/>
         <div className="modal-title">{isNew ? 'Новая операция' : 'Редактировать операцию'}</div>
+        {store.syncError && <p role="alert">{store.syncError}</p>}
 
         <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:10}}>
           <div className="form-group">

@@ -16,7 +16,6 @@ export default function BottomNav() {
 
   // Фильтруем разделы по правам доступа
   const visibleItems = NAV_ITEMS.filter(item => {
-    if (!auth?.userData?.role) return true;
     return hasSectionAccessSync(auth.userData.role, item.id);
   });
 
