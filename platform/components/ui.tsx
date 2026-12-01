@@ -40,7 +40,7 @@ export function Shell({ product, slug, role, children }: { product: 'order' | 's
     if (role === 'manager') return !['/calculator', '/nesting', '/finance', '/analytics', '/employees'].includes(path);
     return !!role;
   });
-  return <div className="app-wrap">
+  return <div className={space ? "app-wrap owner" : "app-wrap"}>
     <a className="skip" href="#content">К содержанию</a>
     <div className="ecosystem">
       {slug && <Link href={`/order/${slug}`} aria-current={product === 'order' ? 'page' : undefined}>ENOT Order</Link>}

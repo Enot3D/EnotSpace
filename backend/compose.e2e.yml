@@ -9,7 +9,6 @@ services:
       dockerfile: Dockerfile.slicer
     command: ["python", "-m", "enot.engineering.worker"]
     security_opt:
-      - no-new-privileges:true
       - seccomp=unconfined
       - apparmor=unconfined
     depends_on:

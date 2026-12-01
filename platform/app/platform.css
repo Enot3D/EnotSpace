@@ -15,7 +15,7 @@
 .platform-form legend {font-weight:700}
 .platform-form details {margin:10px 0}
 .platform-details summary {cursor:pointer;padding-block:8px;font-weight:700}
-.platform-brand-image {width:132px;height:auto;max-height:45px;object-fit:contain}
+.header .brand img.platform-brand-image {width:132px;height:auto;max-height:45px;object-fit:contain}
 .studio-logo {width:74px;height:74px;object-fit:contain;border-radius:12px;margin-bottom:12px}
 .platform-nav {display:none}
 .platform-muted {color:var(--muted)}
@@ -49,7 +49,8 @@
 .card fieldset {min-inline-size:0}
 @media (max-width:450px) {
   .section-head {flex-wrap:wrap}
-  .fact dd {min-width:0}
+  .facts dd {min-width:0}
+  .card .badge {max-width:100%;white-space:normal}
   .number {font-size:clamp(24px,8vw,36px);overflow-wrap:anywhere}
   .platform-public-nav nav {grid-template-columns:repeat(2,minmax(0,1fr))}
 }

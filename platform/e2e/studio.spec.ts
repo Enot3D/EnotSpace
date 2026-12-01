@@ -259,6 +259,15 @@ test('две студии, модель, предложение, размеще�
     await owner.goto(batchPath);
     await expect(owner.locator('path[data-piece]')).toHaveCount(2);
     await measure(owner);
+    const sidebar = owner.locator('.sidebar');
+    if (width <= 850) {
+      await expect(sidebar).toBeHidden();
+      await expect(owner.getByText('Разделы кабинета', { exact: true })).toBeVisible();
+      const content = await owner.locator('main').boundingBox();
+      expect(content!.width).toBeGreaterThanOrEqual(width - 26);
+    } else {
+      await expect(sidebar).toBeVisible();
+    }
     if (width === 390 || width === 1440) await owner.screenshot({ path: info.outputPath(`nesting-${width}.png`), fullPage: true });
     await owner.goto(`/space/${slug}`);
     await expect(owner.getByRole('heading', { name: 'Дашборд' })).toBeVisible();
