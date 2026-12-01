@@ -249,16 +249,21 @@ test('две студии, модель, предложение, размеще�
   expect(order.actual_profit_cents).toBe(87000);
   await api(request, base + '/finance/timeline?start=2026-01-01T00:00:00Z&end=2026-12-31T00:00:00Z', otherToken, undefined, 404);
 
+  await guest.goto(`/order/${slug}/new`);
+  await expect(guest.getByLabel('3D-модель', { exact: true })).toBeVisible();
+  await owner.goto(batchPath);
+  await expect(owner.locator('path[data-piece]')).toHaveCount(2);
+  const dashboard = await context.newPage();
+  await dashboard.goto(`/space/${slug}`);
+  await expect(dashboard.getByRole('heading', { name: 'Дашборд' })).toBeVisible();
+  await expect(dashboard.getByRole('heading', { name: 'Оплачено за вычетом возвратов' })).toBeVisible();
   for (const width of [320, 390, 768, 1440]) {
     await guest.setViewportSize({ width, height: 900 });
-    await guest.goto(`/order/${slug}/new`);
-    await expect(guest.getByLabel('3D-модель', { exact: true })).toBeVisible();
-    await measure(guest);
-    if (width === 390 || width === 1440) await guest.screenshot({ path: info.outputPath(`order-${width}.png`), fullPage: true });
     await owner.setViewportSize({ width, height: 900 });
-    await owner.goto(batchPath);
-    await expect(owner.locator('path[data-piece]')).toHaveCount(2);
+    await dashboard.setViewportSize({ width, height: 900 });
+    await measure(guest);
     await measure(owner);
+    await measure(dashboard);
     const sidebar = owner.locator('.sidebar');
     if (width <= 850) {
       await expect(sidebar).toBeHidden();
@@ -268,15 +273,13 @@ test('две студии, модель, предложение, размеще�
     } else {
       await expect(sidebar).toBeVisible();
     }
-    if (width === 390 || width === 1440) await owner.screenshot({ path: info.outputPath(`nesting-${width}.png`), fullPage: true });
-    await owner.goto(`/space/${slug}`);
-    await expect(owner.getByRole('heading', { name: 'Дашборд' })).toBeVisible();
-    await measure(owner);
-    if (width === 390 || width === 1440) await owner.screenshot({ path: info.outputPath(`space-${width}.png`), fullPage: true });
+    if (width === 390 || width === 1440) {
+      await guest.screenshot({ path: info.outputPath(`order-${width}.png`), fullPage: true });
+      await owner.screenshot({ path: info.outputPath(`nesting-${width}.png`), fullPage: true });
+      await dashboard.screenshot({ path: info.outputPath(`space-${width}.png`), fullPage: true });
+    }
   }
 
-  await owner.goto(batchPath);
-  await expect(owner.locator('path[data-piece]')).toHaveCount(2);
   await owner.getByLabel('Изделие на платформе').selectOption({ index: 1 });
   const x = owner.getByLabel('X, мм', { exact: true });
   await x.fill((Number(await x.inputValue()) + 0.05).toFixed(2));

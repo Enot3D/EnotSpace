@@ -20,7 +20,8 @@
 ```sh
 cd backend
 sh ops/local-env.sh
-ENOT_ORIGINS='["http://127.0.0.1:3000"]' docker compose up -d --build --wait
+export ENOT_ORIGINS='["http://127.0.0.1:3000"]'
+docker compose up -d --build --wait
 docker compose exec -T api python -m enot.local_smoke
 cd ../platform
 cp .env.example .env.local
@@ -34,7 +35,7 @@ npm run dev -- --hostname 127.0.0.1
 4. Возьмите заявку во входящих, проверьте файл, создайте предложение. Откройте исходную клиентскую ссылку и согласуйте действующую версию. Подтверждённый заказ появится в кабинете.
 5. Для второго сотрудника запросите его Firebase UID из ENOT Cloud, назначьте роль и передайте URL кабинета. Для теста изоляции зарегистрируйте второй независимый аккаунт и собственную студию.
 
-Изолированный тест FDM выполняет workflow [ENOT Space integration](../../.github/workflows/platform.yml). Он запускает контейнер с PrusaSlicer 2.9.2, отдельными подменными сервисами Firebase и S3-совместимым SeaweedFS, PostgreSQL и Redis. Укажите ширины 320, 390, 768 и 1440 px в Playwright. Снимки ключевых страниц сохраняются рядом с отчётом. Для локального воспроизведения FDM поднимите `docker compose -f compose.yml -f compose.e2e.yml up -d --build --wait`, выполните `docker compose -f compose.yml -f compose.e2e.yml exec -T slicer python -m enot.engineering.worker --self-test` и задайте `ENOT_E2E_REQUIRE_SLICER=1` при запуске `npm run test:e2e`. Дополнительный Compose-файл предназначен для одноразового QA-хоста, предоставляющего пространства имён контейнеру. Сам PrusaSlicer работает под обязательным Bubblewrap и внутренним seccomp.
+Изолированный тест FDM выполняет workflow [ENOT Space integration](../../.github/workflows/platform.yml). Он запускает контейнер с PrusaSlicer 2.9.2, отдельными подменными сервисами Firebase и S3-совместимым SeaweedFS, PostgreSQL и Redis. Укажите ширины 320, 390, 768 и 1440 px в Playwright. Снимки ключевых страниц сохраняются рядом с отчётом. Для локального воспроизведения FDM задайте тот же `ENOT_ORIGINS` и поднимите `docker compose -f compose.yml -f compose.e2e.yml up -d --build --wait`, выполните `docker compose -f compose.yml -f compose.e2e.yml exec -T slicer python -m enot.engineering.worker --self-test` и задайте `ENOT_E2E_REQUIRE_SLICER=1` при запуске `npm run test:e2e`. Дополнительный Compose-файл предназначен для одноразового QA-хоста, предоставляющего пространства имён контейнеру. Сам PrusaSlicer работает под обязательным Bubblewrap и внутренним seccomp.
 
 ## Отдельный Railway и Vercel
 
