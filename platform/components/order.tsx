@@ -1,0 +1,376 @@
+'use client';
+
+import dynamic from 'next/dynamic';
+import Link from 'next/link';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { useEffect, useRef, useState, type FormEvent, type CSSProperties } from 'react';
+import type { User } from 'firebase/auth';
+import { ApiError, dateTime, hours, read, route, rub, short, upload, write, type Contract, type Unit } from '../lib/api';
+import { authError, customerSession, useSession } from '../lib/auth';
+import { modelFile, modelFormats, units, working, type EngineeringJob } from '../lib/engineering';
+import { Account } from './account';
+import { ActionLink, Empty, ErrorNotice, Field, Heading, Icon, Input, Loading, Select, Shell, State, Submit, useLoad } from './ui';
+
+const Viewer = dynamic(() => import('./viewer'), { ssr: false, loading: () => <Loading>Открываем 3D-просмотр…</Loading> });
+const priorityLabels = { strength: 'Прочность', appearance: 'Внешний вид' } as const;
+
+export function OrderApp({ slug, view, id }: { slug: string; view: string; id?: string }) {
+  const storefront = useLoad(signal => read<Contract['StorefrontPublic']>(route('public', slug, '/storefront'), null, signal), [slug]);
+  const base = `/order/${slug}`;
+  return <Shell product="order" slug={slug}><div className="order-page">
+    {view === 'track' || view === 'status' ? <Tracking slug={slug} id={id} order={view === 'status'} /> :
+      storefront.loading ? <Loading /> : storefront.error ? <ErrorNotice error={storefront.error} /> : storefront.data && (
+        view === 'catalog' ? <Catalog slug={slug} /> :
+        view === 'new' ? <NewRequest slug={slug} /> :
+        <div className="order-hero platform-hero" style={storefront.data.accent && /^#[0-9a-f]{6}$/i.test(storefront.data.accent) ? { "--accent": storefront.data.accent } as CSSProperties : undefined}>
+          <section className="order-start">
+            {storefront.data.logo_url && <img className="studio-logo" src={storefront.data.logo_url} referrerPolicy="no-referrer" alt="" />}
+            <h1>{storefront.data.name}</h1>
+            <p className="lead">{storefront.data.description || 'Напечатайте свою идею. Отправьте модель или расскажите, какое изделие вам нужно.'}</p>
+            <div className="actions">
+              <ActionLink href={base + '/new'} icon="upload" primary>Оформить заявку</ActionLink>
+              <ActionLink href={base + '/catalog'} icon="catalog">Открыть каталог</ActionLink>
+            </div>
+            {storefront.data.contact && <p className="lead platform-long">{storefront.data.contact}</p>}
+          </section>
+          <div className="model-stage"><img className="model-image" src="/enot/illustrations/bracket.webp" alt="Напечатанный кронштейн" /></div>
+        </div>
+      )}
+  </div></Shell>;
+}
+
+function Catalog({ slug }: { slug: string }) {
+  const catalog = useLoad(signal => read<Contract['CatalogView'][]>(route('public', slug, '/catalog?limit=100'), null, signal), [slug]);
+  const [query, setQuery] = useState('');
+  const products = catalog.data?.filter(item => (item.name + ' ' + item.description).toLocaleLowerCase('ru').includes(query.toLocaleLowerCase('ru')));
+  return <>
+    <Heading title="Каталог">Готовые изделия студии</Heading>
+    <Input title="Поиск по каталогу" type="search" value={query} onChange={event => setQuery(event.target.value)} />
+    <ErrorNotice error={catalog.error} />
+    {catalog.loading ? <Loading /> : products && (products.length === 0 ? <Empty>По этому запросу изделий нет.</Empty> :
+      <div className="platform-card-list platform-form">{products.map(item => <article className="card" key={item.id}>
+        <span className="icon-tile"><Icon name="cube" /></span><h2>{item.name}</h2>
+        {item.description && <p>{item.description}</p>}
+        <p>{item.price_cents == null ? 'Цена по согласованию' : rub(item.price_cents)}</p>
+        <ActionLink href={`/order/${slug}/new?product=${item.id}`} primary>Заказать</ActionLink>
+      </article>)}</div>)}
+  </>;
+}
+
+function NewRequest({ slug }: { slug: string }) {
+  const router = useRouter();
+  const productId = useSearchParams().get('product');
+  const colors = useLoad(signal => read<string[]>(route('public', slug, '/engineering/colors'), null, signal), [slug]);
+  const catalog = useLoad(signal => productId ?
+    read<Contract['CatalogView'][]>(route('public', slug, '/catalog?limit=100'), null, signal) : Promise.resolve([]), [slug, productId]);
+  const product = catalog.data?.find(item => item.id === productId);
+  const [reference, setReference] = useState(false);
+  const [file, setFile] = useState<File>();
+  const [attachments, setAttachments] = useState<File[]>([]);
+  const [priority, setPriority] = useState<Contract['RequestInput']['priority']>('strength');
+  const [load, setLoad] = useState(2);
+  const [detail, setDetail] = useState(2);
+  const [unit, setUnit] = useState<Unit>('auto');
+  const [busy, setBusy] = useState('');
+  const [error, setError] = useState<unknown>();
+  const savedUploads = useRef(new Map<File, Contract['FileInfo']>());
+  const locked = useRef(false);
+
+  function pick(candidate?: File) {
+    if (busy) return;
+    setError(undefined);
+    if (candidate && !modelFormats.includes(candidate.name.split('.').at(-1)?.toLowerCase() ?? '')) {
+      setError(new Error('Выберите файл STL, OBJ или 3MF.'));
+      return;
+    }
+    setFile(candidate);
+    setUnit('auto');
+  }
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (locked.current) return;
+    const values = new FormData(event.currentTarget);
+    const comment = String(values.get('comment') ?? '').trim();
+    const responsible = values.has('responsible');
+    const kind = product ? 'catalog' : reference ? attachments.length ? 'reference' : 'brief' : 'model';
+    const files = product ? [] : reference ? attachments : file ? [file] : [];
+    setError(undefined);
+    if (kind === 'model' && !files.length) return setError(new Error('Выберите модель или продолжите по описанию.'));
+    if (kind === 'brief' && !comment) return setError(new Error('Опишите изделие и укажите размеры.'));
+    if (files.length > 10) return setError(new Error('Можно прикрепить до десяти файлов.'));
+    locked.current = true;
+    setBusy('Открываем сеанс…');
+    try {
+      const user = await customerSession().catch(error => { throw new Error(authError(error)); });
+      const assetIds: string[] = [];
+      for (const [index, attachment] of files.entries()) {
+        setBusy(`Загружаем файл ${index + 1} из ${files.length}…`);
+        const asset = savedUploads.current.get(attachment) ?? await upload('public', slug, user, attachment);
+        savedUploads.current.set(attachment, asset);
+        assetIds.push(asset.id);
+      }
+      const body: Contract['RequestInput'] = {
+        kind, priority, load, detail, quantity: Number(values.get('quantity')),
+        color: String(values.get('color') ?? '') || null, comment,
+        responsible_part: responsible, catalog_id: product?.id, asset_ids: assetIds,
+        customer: { name: String(values.get('name')).trim(), contact: String(values.get('contact')).trim() },
+      };
+      setBusy('Отправляем заявку…');
+      const result = await write<Contract['RequestView']>(route('public', slug, '/requests'), user, body);
+      router.replace(`/order/${slug}/track/${result.id}` +
+        (kind === 'model' && !responsible && load < 4 ? `?estimate=1&unit=${unit}` : ''));
+    } catch (failure) {
+      setError(failure);
+      setBusy('');
+      locked.current = false;
+    }
+  }
+
+  if (productId && catalog.loading) return <Loading />;
+  if (productId && !product) return <><Heading title="Изделие недоступно" /><ErrorNotice error={catalog.error} /><ActionLink href={`/order/${slug}/catalog`}>Вернуться в каталог</ActionLink></>;
+
+  return <form onSubmit={submit} className="fields">
+    <div className="order-hero"><div className="order-start">
+      <h1>{product?.name ?? 'Напечатайте свою идею'}</h1>
+      <p className="lead">{product?.description || 'Загрузите модель или расскажите, что нужно изготовить.'}</p>
+      {!product && (reference ? <>
+        <Field title="Фотографии и чертежи"><input type="file" multiple accept=".png,.jpg,.jpeg,.pdf" onChange={event => setAttachments(Array.from(event.target.files ?? []))} /></Field>
+        {!!attachments.length && <ul className="platform-list">{attachments.map((attachment, index) => <li key={index}>{attachment.name}</li>)}</ul>}
+      </> : <>
+        <label className="dropzone" onDragOver={event => event.preventDefault()} onDrop={event => { event.preventDefault(); pick(event.dataTransfer.files[0]); }}>
+          <Icon name="upload" size={32} /><strong>Загрузите 3D-модель</strong><small>STL, OBJ, 3MF</small>
+          <input aria-label="3D-модель" type="file" accept=".stl,.obj,.3mf" onChange={event => pick(event.target.files?.[0])} disabled={!!busy} />
+        </label>
+        {file && <div className="file-row"><span className="icon-tile"><Icon name="cube" /></span><div className="platform-long">{file.name}</div><button className="icon-button" type="button" aria-label="Убрать модель" onClick={() => pick()} disabled={!!busy}><Icon name="close" /></button></div>}
+        {file && !file.name.toLowerCase().endsWith('.3mf') && <Select title="Единицы модели" options={units} value={unit} onChange={event => setUnit(event.target.value as Unit)} disabled={!!busy} />}
+      </>)}
+      {!product && <button className="button text-button" type="button" onClick={() => setReference(value => !value)} disabled={!!busy}>{reference ? 'У меня есть 3D-модель' : 'У меня нет 3D-модели'}</button>}
+    </div>
+    {!reference && !product && file ? <Viewer file={file} unit={unit} /> :
+      <div className="model-stage"><img className="model-image" src="/enot/illustrations/bracket.webp" alt="Пример напечатанного изделия" /></div>}
+    </div>
+    <div className="order-options"><section className="preferences">
+      <h2>Что для вас важнее?</h2>
+      <div className="mode-grid">{(['strength', 'appearance'] as const).map(value =>
+        <button className="mode" type="button" key={value} aria-pressed={priority === value} onClick={() => setPriority(value)} disabled={!!busy}>
+          <span className="icon-tile"><Icon name={value === 'strength' ? 'strength' : 'detail'} /></span>
+          <strong>{priorityLabels[value]}</strong><small>{value === 'strength' ? 'Крепления, корпуса и рабочие детали' : 'Фигурки, декор и макеты'}</small>
+        </button>
+      )}</div>
+      <Field title="Нагрузка на деталь"><input type="range" min="0" max="5" value={load} aria-valuetext={['Без нагрузки', 'Лёгкая', 'Повседневная', 'Средняя', 'Рабочая', 'Высокая'][load]} onChange={event => setLoad(Number(event.target.value))} disabled={!!busy} /></Field>
+      <div className="range-labels"><span>Без нагрузки</span><span>Рабочая нагрузка</span></div>
+      <Field title="Детализация"><input type="range" min="0" max="5" value={detail} aria-valuetext={['Минимальная', 'Невысокая', 'Стандартная', 'Повышенная', 'Высокая', 'Максимальная'][detail]} onChange={event => setDetail(Number(event.target.value))} disabled={!!busy} /></Field>
+      <div className="range-labels"><span>Стандартная</span><span>Максимальная</span></div>
+      <label className="check"><input type="checkbox" name="responsible" disabled={!!busy} />Ответственная деталь, требуется согласование</label>
+      <Field title={reference ? 'Опишите изделие и его размеры' : 'Комментарии и требования'}><textarea name="comment" maxLength={4000} disabled={!!busy} /></Field>
+    </section>
+    <section className="card fields">
+      <Select title="Цвет изделия" name="color" options={[[ '', 'Подберёт студия' ], ...(colors.data ?? []).map((color): [string, string] => [color, color])]} disabled={!!busy} />
+      <Input title="Количество" name="quantity" type="number" min="1" max="100000" defaultValue="1" required disabled={!!busy} />
+      <Input title="Как к вам обращаться" name="name" required maxLength={160} autoComplete="name" disabled={!!busy} />
+      <Input title="Телефон или почта" name="contact" required maxLength={254} disabled={!!busy} />
+      <p>{reference || product ? 'Студия уточнит цену и срок по заявке.' : 'После отправки расчёт появится в заявке. Если модели нужна проверка специалистом, студия подготовит предложение вручную.'}</p>
+      <Submit busy={!!busy}>Оформить заявку</Submit>
+      {busy && <Loading>{busy}</Loading>}
+      <ErrorNotice error={error} />
+    </section></div>
+  </form>;
+}
+
+function Tracking({ slug, id, order }: { slug: string; id?: string; order: boolean }) {
+  const session = useSession('customer');
+  const [, rerender] = useState(0);
+  if (session.loading) return <Loading />;
+  if (session.error) return <ErrorNotice error={new Error(session.error)} />;
+  const user = session.user;
+  return <div className="fields">
+    {!user ? <><Heading title="Мои заявки">Откройте заявку в том же браузере или войдите с привязанной почтой.</Heading><Account audience="customer" user={null} /></> :
+      id && order ? <CustomerOrder slug={slug} user={user} id={id} /> :
+      id ? <CustomerRequest key={id} slug={slug} user={user} id={id} /> : <MyRequests slug={slug} user={user} />}
+    {user && <details className="platform-details"><summary>{user.isAnonymous ? 'Сохранить доступ с другого устройства' : 'Мой аккаунт'}</summary>
+      <Account audience="customer" user={user} onVerified={() => rerender(value => value + 1)} />
+    </details>}
+  </div>;
+}
+
+function MyRequests({ slug, user }: { slug: string; user: User }) {
+  const list = useLoad(signal => Promise.all([
+    read<Contract['RequestView'][]>(route('public', slug, '/requests?limit=100'), user, signal),
+    read<Contract['OrderView'][]>(route('public', slug, '/orders?limit=100'), user, signal),
+  ]), [slug, user.uid]);
+
+  return <>
+    <Heading title="Мои заявки" /><ErrorNotice error={list.error} />
+    {list.loading ? <Loading /> : list.data && <>
+      {!list.data[0].length && !list.data[1].length && <Empty>У вас пока нет заявок.</Empty>}
+      {list.data[0].map(row => <Link className="card section-head" key={row.id} href={`/order/${slug}/track/${row.id}`}>
+        <strong>Заявка № {short(row.id)}</strong><State value={row.status} />
+      </Link>)}
+      {list.data[1].map(row => <Link className="card section-head" key={row.id} href={`/order/${slug}/status/${row.id}`}>
+        <strong>Заказ № {short(row.id)}</strong><State value={row.status} />
+      </Link>)}
+    </>}
+  </>;
+}
+
+function CustomerOrder({ slug, user, id }: { slug: string; user: User; id: string }) {
+  const order = useLoad(signal => read<Contract['OrderView']>(route('public', slug, `/orders/${id}`), user, signal), [slug, user.uid, id]);
+  return <><Heading title={`Заказ № ${short(id)}`} /><ErrorNotice error={order.error} />
+    {order.loading ? <Loading /> : order.data && <article className="card">
+      <div className="section-head"><h2>{order.data.title}</h2><State value={order.data.status} /></div>
+      <p>{rub(order.data.total_cents)} · {dateTime(order.data.due_at)}</p>
+      {order.data.items?.map(item => <p key={item.id}>{item.name} · {item.quantity} шт.</p>)}
+    </article>}
+    <div><ActionLink href={`/order/${slug}/track`}>Все заявки</ActionLink></div></>;
+}
+
+type TrackingData = { row: Contract['RequestView']; assets: Contract['FileInfo'][]; quotes: Contract['QuoteView'][]; jobs: EngineeringJob[] };
+
+function CustomerRequest({ slug, user, id }: { slug: string; user: User; id: string }) {
+  const router = useRouter();
+  const query = useSearchParams();
+  const requestedUnit = query.get('unit');
+  const [unit, setUnit] = useState<Unit>(units.find(([value]) => value === requestedUnit)?.[0] ?? 'auto');
+  const [data, setData] = useState<TrackingData>();
+  const [error, setError] = useState<unknown>();
+  const [actionError, setActionError] = useState<unknown>();
+  const [busy, setBusy] = useState(false);
+  const [refresh, setRefresh] = useState(0);
+  const [replacement, setReplacement] = useState<File>();
+  const started = useRef(false);
+  const actionLock = useRef(false);
+  const path = route('public', slug, `/requests/${id}`);
+  const latestAnalyze = data?.jobs.find(job => job.kind === 'analyze');
+  const latestCalculate = data?.jobs.find(job => job.kind === 'calculate');
+  const geometry = latestAnalyze?.model ?? latestCalculate?.model;
+  const estimate = latestCalculate && (!latestAnalyze || latestAnalyze.created_at <= latestCalculate.created_at) ? latestCalculate.preliminary : undefined;
+  const active = data?.jobs.some(job => working(job.state));
+  const eligibleAsset = data ? modelFile(data.assets) : undefined;
+  const pending = data?.assets.some(file => file.state === 'pending' || file.state === 'uploading');
+
+  useEffect(() => {
+    const controller = new AbortController();
+    let timer: ReturnType<typeof setTimeout>;
+    const poll = async () => {
+      try {
+        const [row, assets, quotes, jobs] = await Promise.all([
+          read<Contract['RequestView']>(path, user, controller.signal),
+          read<Contract['FileInfo'][]>(path + '/files', user, controller.signal),
+          read<Contract['QuoteView'][]>(path + '/quotes?limit=100', user, controller.signal),
+          read<EngineeringJob[]>(path + '/engineering/jobs?limit=20', user, controller.signal),
+        ]);
+        if (controller.signal.aborted) return;
+        setData({ row, assets, quotes, jobs });
+        setError(undefined);
+        const evolving = assets.some(asset => asset.state === 'pending') || jobs.some(job => working(job.state));
+        timer = setTimeout(poll, evolving && !document.hidden ? 2200 : 15_000);
+      } catch (failure) {
+        if (controller.signal.aborted) return;
+        setError(failure);
+        if (!(failure instanceof ApiError) || failure.status >= 500 || failure.status === 429) timer = setTimeout(poll, 10000);
+      }
+    };
+    void poll();
+    return () => { controller.abort(); clearTimeout(timer); };
+  }, [path, user, refresh]);
+
+  async function act(action: () => Promise<void>) {
+    if (actionLock.current) return;
+    actionLock.current = true;
+    setBusy(true);
+    setActionError(undefined);
+    try { await action(); setRefresh(value => value + 1); }
+    catch (failure) { setActionError(failure); }
+    finally { setBusy(false); actionLock.current = false; }
+  }
+
+  function start(selected: Unit) {
+    if (!eligibleAsset) return;
+    void act(async () => {
+      const body: Contract['Calculation'] = { asset_id: eligibleAsset.id, unit: selected };
+      await write<EngineeringJob>(path + '/engineering/analyze', user, body);
+    });
+  }
+
+  useEffect(() => {
+    if (query.get('estimate') !== '1' || started.current || !eligibleAsset || !data || data.jobs.length || !data.row.auto_slicing_allowed || data.row.status !== 'received') return;
+    started.current = true;
+    start(unit);
+    // The estimate is requested once after the validated asset becomes available.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [data, eligibleAsset, query, unit]);
+
+  const canCalculate = eligibleAsset && data && data.row.auto_slicing_allowed && !['accepted', 'rejected'].includes(data.row.status);
+  const autoCalculation = useRef(new Set<string>());
+  useEffect(() => {
+    if (!canCalculate || !latestAnalyze || latestAnalyze.state !== 'done' || latestAnalyze.model?.unit_confirmation_required ||
+      (latestCalculate && latestCalculate.created_at >= latestAnalyze.created_at) || autoCalculation.current.has(latestAnalyze.id)) return;
+    autoCalculation.current.add(latestAnalyze.id);
+    void act(async () => {
+      await write<EngineeringJob>(path + '/engineering/calculate', user, { asset_id: eligibleAsset.id, unit: latestAnalyze.unit ?? unit });
+    });
+    // The calculation follows each successful analysis once.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [canCalculate, latestAnalyze, latestCalculate, path, unit, user, eligibleAsset]);
+
+  async function followOrder() {
+    const orders = await read<Contract['OrderView'][]>(route('public', slug, '/orders?limit=100'), user);
+    const placed = orders.find(item => item.request_id === id);
+    if (placed) router.push(`/order/${slug}/status/${placed.id}`);
+    else throw new Error('Откройте заказ в списке «Мои заявки».');
+  }
+
+  return <>
+    <Heading title={`Заявка № ${short(id)}`} />
+    <ErrorNotice error={error} /><ErrorNotice error={actionError} />
+    {!data && !error && <Loading />}
+    {data && <>
+      <section className="card">
+        <div className="section-head"><h2>Статус заявки</h2><State value={data.row.status} /></div>
+        {data.row.comment && <p className="platform-long">{data.row.comment}</p>}
+        {data.assets.map(asset => <div key={asset.id} className="platform-row"><span>{asset.filename}</span><State value={asset.state} /></div>)}
+        {data.assets.some(asset => asset.state === 'rejected') && !['accepted', 'rejected'].includes(data.row.status) && <form className="fields platform-form" onSubmit={event => {
+          event.preventDefault();
+          if (replacement) void act(async () => {
+            const saved = await upload('public', slug, user, replacement);
+            await write(path + '/files/attach', user, { asset_ids: [saved.id], revision: data.row.revision });
+            setReplacement(undefined);
+          });
+        }}>
+          <Input title="Заменить отклонённый файл" type="file" accept={data.row.kind === 'model' ? '.stl,.obj,.3mf' : '.png,.jpg,.jpeg,.pdf'} required onChange={event => setReplacement(event.target.files?.[0])} />
+          <Submit busy={busy} disabled={!replacement}>Прикрепить файл</Submit>
+        </form>}
+        {data.row.status === 'accepted' && <button className="button primary" type="button" disabled={busy} onClick={() => void act(followOrder)}>Открыть заказ</button>}
+      </section>
+      {data.row.kind === 'model' && <section className="card">
+        <h2>Предварительная цена</h2>
+        {pending ? <Loading>Проверяем файл…</Loading> : active ? <><Loading>Анализируем модель и рассчитываем изготовление…</Loading><p>Заявка сохранена. Пока идёт расчёт, вы можете закрыть страницу. Если понадобится ручная оценка, предложение появится здесь.</p></> : estimate ?
+          <><strong className="number">{rub(estimate.total_cents)}</strong><p>Ориентировочный срок изготовления {hours(estimate.lead_seconds)}. Итоговые условия подтвердит студия.</p></> :
+          <p>{geometry?.unit_confirmation_required ? 'Укажите единицы измерения, в которых создана модель.' : 'Заявка уже в студии. Если автоматический расчёт недоступен, стоимость сообщит специалист.'}</p>}
+        {geometry?.size_mm && <p>Размеры {geometry.size_mm.map(value => value.toLocaleString('ru-RU', { maximumFractionDigits: 2 })).join(' × ')} мм</p>}
+        {canCalculate && !active && !estimate && <div className="fields platform-form">
+          <Select title="Единицы модели" options={units} value={unit} onChange={event => setUnit(event.target.value as Unit)} />
+          <button type="button" className="button" disabled={busy || (geometry?.unit_confirmation_required && unit === 'auto')} onClick={() => start(unit)}>
+            {geometry?.unit_confirmation_required ? 'Подтвердить размер и рассчитать' : 'Рассчитать стоимость'}
+          </button>
+        </div>}
+      </section>}
+      <section className="card">
+        <h2>Коммерческие предложения</h2>
+        {!data.quotes.length && <p>Предложение появится после проверки заявки студией.</p>}
+        {data.quotes.map(quote => <article className="platform-form" key={quote.id}>
+          <div className="section-head"><strong>Версия {quote.version} · {rub(quote.total_cents)}</strong><State value={quote.status} /></div>
+          <p>Действует до {dateTime(quote.expires_at)} · Готовность до {dateTime(quote.due_at)}</p>
+          <ul className="platform-list">{quote.lines.map((line, index) => <li key={index}>{line.name} · {line.quantity} шт. · {rub(line.unit_price_cents)} за шт.</li>)}</ul>
+          {quote.status === 'offered' && data.row.status === 'offered' && new Date(quote.expires_at).getTime() > Date.now() &&
+            <button type="button" className="button primary" disabled={busy} onClick={() => void act(async () => {
+              const order = await write<Contract['OrderView']>(route('public', slug, `/quotes/${quote.id}/accept`), user, { request_revision: data.row.revision });
+              router.push(`/order/${slug}/status/${order.id}`);
+            })}>Согласовать предложение</button>}
+        </article>)}
+      </section>
+    </>}
+    <div className="actions"><ActionLink href={`/order/${slug}/track`}>Все заявки</ActionLink><button className="button" type="button" onClick={() => setRefresh(value => value + 1)}>Обновить</button></div>
+  </>;
+}

@@ -6,7 +6,7 @@ from fastapi import APIRouter, Request
 from enot import contracts as c
 from enot import schema as t
 from enot.api import Page, command
-from enot.core import FINANCE, Actor, Key, fail, workspace
+from enot.core import FINANCE, Actor, Key, customer_resource, fail, peer, workspace
 
 from . import contracts as ec
 from . import nesting_accounting, nesting_service, service
@@ -16,6 +16,25 @@ space = APIRouter(prefix="/v1/studios/{slug}", tags=["Engineering"])
 public = APIRouter(prefix="/v1/public/{slug}", tags=["Engineering"])
 ROLES = FINANCE | {"customer"}
 Prefix = "/requests/{request_id}/engineering"
+
+
+@public.get("/engineering/colors", response_model=list[str])
+def colors(request: Request, slug: c.Slug):
+    request.app.state.limit("public_ip", peer(request), 120)
+    with workspace(request, slug, None, ()) as scope:
+        available = {
+            str(row["id"])
+            for row in scope.select(
+                scope.rows(t.materials, t.materials.c.on_hand > t.materials.c.reserved)
+            )
+        }
+        return sorted(
+            {
+                row["data"]["color"]
+                for row in service.latest(scope, "material")
+                if row["active"] and row["data"]["material_id"] in available
+            }
+        )
 
 
 @space.get("/engineering/templates")
@@ -115,6 +134,20 @@ def calculate(
         lambda scope: service.start(scope, request_id, body, "calculate"),
         public_customer=True,
     )
+
+
+@space.get(Prefix + "/jobs")
+@public.get(Prefix + "/jobs")
+def list_request_jobs(request: Request, slug: c.Slug, request_id: UUID, actor: Actor, page: Page):
+    with workspace(request, slug, actor, ROLES, public_customer=True) as scope:
+        customer_resource(scope, t.requests, request_id)
+        filters = [service.JOBS.c.request_id == request_id]
+        if scope.role == "customer":
+            filters.append(service.JOBS.c.actor == scope.uid)
+        return [
+            service.job_view(row, scope.role in FINANCE)
+            for row in scope.list(service.JOBS, *filters, **page.model_dump())
+        ]
 
 
 @space.get(Prefix + "/jobs/{job_id}")

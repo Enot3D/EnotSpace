@@ -1,0 +1,18 @@
+# Disposable CI stack. User namespaces are required by the engine's own sandbox.
+services:
+  slicer:
+    extends:
+      file: compose.yml
+      service: worker
+    build:
+      context: .
+      dockerfile: Dockerfile.slicer
+    command: ["python", "-m", "enot.engineering.worker"]
+    security_opt:
+      - no-new-privileges:true
+      - seccomp=unconfined
+      - apparmor=unconfined
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+      bucket: {condition: service_completed_successfully}
+      redis: {condition: service_healthy}

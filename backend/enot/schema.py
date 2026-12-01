@@ -93,6 +93,7 @@ settings = scoped(
     C("description", sa.String(2000), nullable=False, server_default=""),
     C("contact", sa.String(254)),
     C("accent", sa.String(7)),
+    C("logo_url", sa.String(500)),
     C("public", sa.Boolean, nullable=False, server_default=sa.false()),
     C("currency", sa.String(3), nullable=False, server_default="RUB"),
     revision(),

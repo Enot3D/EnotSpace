@@ -245,6 +245,12 @@ def list_clients(request: Request, slug: c.Slug, actor: Actor, page: Page):
         return scope.list(t.clients, **page.model_dump())
 
 
+@space.get("/clients/{client_id}", response_model=c.ClientView)
+def get_client(request: Request, slug: c.Slug, actor: Actor, client_id: UUID):
+    with workspace(request, slug, actor, MANAGEMENT) as scope:
+        return scope.get(t.clients, client_id)
+
+
 @space.post("/clients", response_model=c.ClientView, status_code=201)
 def add_client(request: Request, slug: c.Slug, actor: Actor, key: Key, body: c.ClientInput):
     return command(

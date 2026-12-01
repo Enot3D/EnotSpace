@@ -1,0 +1,55 @@
+.platform-footer {padding:18px 24px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;color:var(--muted)}
+.platform-card-list {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:12px}
+.platform-row {display:grid;grid-template-columns:minmax(120px,1fr) minmax(0,2fr);gap:14px;padding:10px 0;overflow-wrap:anywhere}
+.platform-row + .platform-row {border-top:1px solid var(--line)}
+.platform-toolbar {display:flex;gap:12px;align-items:end;flex-wrap:wrap}
+.platform-toolbar > .field {flex:1 1 160px}
+.platform-form {margin-top:16px}
+.platform-card-list .card {overflow-wrap:anywhere}
+.platform-canvas {height:clamp(220px,34vw,420px);width:100%;position:relative;overflow:hidden;border:1px solid var(--line);border-radius:var(--radius);background:var(--canvas)}
+.platform-canvas canvas {width:100%;height:100%;display:block;touch-action:none}
+.platform-canvas .model-tools {position:absolute}
+.platform-nesting {display:block;width:100%;max-height:510px;touch-action:none;margin:12px auto}
+.platform-nesting path[data-piece] {cursor:grab}
+.platform-form fieldset {border:1px solid var(--line);border-radius:var(--radius);min-inline-size:0;padding:14px}
+.platform-form legend {font-weight:700}
+.platform-form details {margin:10px 0}
+.platform-details summary {cursor:pointer;padding-block:8px;font-weight:700}
+.platform-brand-image {width:132px;height:auto;max-height:45px;object-fit:contain}
+.studio-logo {width:74px;height:74px;object-fit:contain;border-radius:12px;margin-bottom:12px}
+.platform-nav {display:none}
+.platform-muted {color:var(--muted)}
+.platform-error {overflow-wrap:anywhere}
+.platform-list {padding-inline-start:20px}
+.platform-choice {display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.platform-hero {min-height:340px}
+.platform-empty-image {width:min(240px,80%);max-height:240px;object-fit:contain;margin:auto}
+.platform-long {overflow-wrap:anywhere}
+@media (max-width:850px) {
+  .platform-nav {display:block;margin:0 12px}
+  .platform-nav summary {min-height:44px;display:flex;align-items:center;cursor:pointer}
+  .platform-nav nav {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr));gap:4px;padding-bottom:10px}
+  .platform-nav nav a {padding:8px 10px;display:flex;align-items:center;gap:7px;font-size:13px}
+  .platform-nav nav a[aria-current] {background:var(--selection);border-radius:10px}
+}
+@media (max-width:580px) {
+  .platform-row {grid-template-columns:1fr;gap:4px}
+  .platform-footer {padding:14px}
+  .platform-hero {min-height:auto}
+}
+.top-nav nav {display:flex;flex-wrap:wrap;gap:3px}
+.facts {display:block}
+.facts .platform-row {grid-template-columns:1fr 1fr}
+.facts .platform-row > * {padding:0;border:0}
+.facts dd {overflow-wrap:anywhere}
+.platform-public-nav {border-bottom:1px solid var(--line);padding:8px 0 0}
+.platform-card-list fieldset {min-width:0}
+.platform-form textarea {overflow-wrap:anywhere}
+.section-head > :first-child {min-width:0;overflow-wrap:anywhere}
+.card fieldset {min-inline-size:0}
+@media (max-width:450px) {
+  .section-head {flex-wrap:wrap}
+  .fact dd {min-width:0}
+  .number {font-size:clamp(24px,8vw,36px);overflow-wrap:anywhere}
+  .platform-public-nav nav {grid-template-columns:repeat(2,minmax(0,1fr))}
+}

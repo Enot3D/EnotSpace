@@ -1,0 +1,8 @@
+[build]
+builder = "DOCKERFILE"
+dockerfilePath = "Dockerfile"
+watchPatterns = ["/backend/migrations/**"]
+
+[deploy]
+startCommand = "alembic upgrade head"
+restartPolicyType = "NEVER"

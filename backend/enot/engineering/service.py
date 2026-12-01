@@ -118,6 +118,7 @@ def get_job(scope, request_id, job_id):
 
 def job_view(row, staff=False):
     value = public_fields(row, "id request_id asset_id kind state created_at")
+    value["unit"] = row["input"].get("calculation", {}).get("unit")
     result = row["result"]
     if staff:
         return value | {"result": result, "error": row["error"], "attempts": row["attempts"]}

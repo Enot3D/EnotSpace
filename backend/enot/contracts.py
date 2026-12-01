@@ -8,6 +8,7 @@ from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, StringConstrai
 Slug = Annotated[
     str, StringConstraints(min_length=3, max_length=64, pattern=r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 ]
+LogoURL = Annotated[str, StringConstraints(max_length=500, pattern=r"^https://[^\s/?#]+/[^\s]*$")]
 Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=160)]
 UID = Annotated[str, StringConstraints(min_length=1, max_length=128)]
 Cents = Annotated[int, Field(ge=0, le=10**12, strict=True)]
@@ -22,6 +23,9 @@ class Input(BaseModel):
 
 
 class Page(Input):
+    # FastAPI passes other parameters declared on the same route to this query model.
+    model_config = ConfigDict(extra="ignore")
+
     limit: int = Field(default=50, ge=1, le=100)
     offset: int = Field(default=0, ge=0, le=100000)
 
@@ -41,6 +45,7 @@ class StorefrontEdit(Revision):
     contact: str | None = Field(default=None, max_length=254)
     accent: str | None = Field(default=None, pattern=r"^#[0-9A-Fa-f]{6}$")
     public: bool
+    logo_url: LogoURL | None = None
 
 
 class MemberCreate(Input):
@@ -243,6 +248,7 @@ class StorefrontPublic(BaseModel):
     contact: str | None
     accent: str | None
     currency: str
+    logo_url: str | None = None
 
 
 class StorefrontView(StorefrontPublic, Row):
@@ -283,6 +289,7 @@ class RequestView(Row):
     quantity: int
     comment: str
     manual_review: bool
+    auto_slicing_allowed: bool = False
     estimate_cents: int | None = None
     confirmed_cents: int | None = None
     due_at: datetime | None

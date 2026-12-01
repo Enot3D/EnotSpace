@@ -74,6 +74,8 @@ def test_firebase_emulator_id_token_and_disabled_user(database, storage, monkeyp
         )
         auth.update_user(identity.uid, disabled=True, app=verifier.app)
         assert client.get(f"/v1/studios/{slug}/me", headers=auth_header).status_code == 401
-    prod = create_app(Config(firebase_project_id=project), db=database, storage=storage)
+    prod = create_app(
+        Config(firebase_project_id=project, allow_firebase_emulator=False), db=database, storage=storage
+    )
     with pytest.raises(RuntimeError, match="explicit local configuration"), TestClient(prod):
         pass
