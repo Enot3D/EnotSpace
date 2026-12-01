@@ -40,7 +40,7 @@ def box(width, depth, height):
         (3, 0, 4),
         (3, 4, 7),
     ]
-    return encode_stl(tuple(points[index] for index in face) for face in faces)
+    return bytes(encode_stl(tuple(points[index] for index in face) for face in faces))
 
 
 def main():
