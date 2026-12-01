@@ -153,7 +153,7 @@ export const short = (id: string) => id.slice(0, 8).toUpperCase();
 export const cents = (rubles: FormDataEntryValue | null) => Math.round(Number(rubles) * 100);
 
 export const status: Record<string, string> = {
-  received: 'Получена', review: 'На проверке', offered: 'Предложение отправлено', rejected: 'Отклонена',
+  draft: 'Черновик', received: 'Получена', review: 'На проверке', offered: 'Предложение отправлено', rejected: 'Отклонена',
   accepted: 'Согласовано', expired: 'Срок истёк', superseded: 'Заменено',
   confirmed: 'Подтверждён', planned: 'Запланирован', production: 'В производстве', quality: 'Контроль качества',
   ready: 'Готово', completed: 'Выдан', cancelled: 'Отменено', queued: 'В очереди',

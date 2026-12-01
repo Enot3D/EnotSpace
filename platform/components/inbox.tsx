@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { cents, dateTime, download, hours, label, read, rub, short, write, type Contract, type Unit } from '../lib/api';
 import { modelFile, units, working, type EngineeringJob, type Profile } from '../lib/engineering';
 import type { Workspace } from '../lib/workspace';
@@ -15,14 +15,14 @@ export function Inbox({ scope, calculator = false }: { scope: Workspace; calcula
   const [query, setQuery] = useState('');
   const [page, setPage] = useState(0);
   const rows = useLoad(signal => read<Contract['RequestView'][]>(
-    scope.base + '/requests?' + new URLSearchParams({ limit: String(pageSize), offset: String(page * pageSize), ...(filter && { status: filter }) }), scope.user, signal),
-    [scope.base, scope.user.uid, filter, page]);
+    scope.base + '/requests?' + new URLSearchParams({ limit: String(pageSize), offset: String(page * pageSize), q: query, ...(filter && { status: filter }) }), scope.user, signal),
+    [scope.base, scope.user.uid, filter, page, query]);
 
-  const requests = rows.data?.filter(item => (item.id + ' ' + item.comment).toLocaleLowerCase('ru').includes(query.toLocaleLowerCase('ru')));
+  const requests = rows.data;
   return <>
     <Heading title={calculator ? 'Калькулятор' : 'Входящие заявки'}>{calculator ? 'Выберите заявку, чтобы рассчитать изготовление или подготовить смету.' : 'Заявки с витрины и созданные сотрудниками.'}</Heading>
     <div className="platform-toolbar">
-      <Input title="Поиск по номеру и описанию" type="search" value={query} onChange={event => setQuery(event.target.value)} />
+      <Input title="Поиск по номеру и описанию" type="search" value={query} maxLength={160} onChange={event => { setQuery(event.target.value); setPage(0); }} />
       <Select title="Статус" options={[[ '', 'Все статусы' ], ...requestStatuses.map((value): [string, string] => [value, label(value)])]} value={filter}
         onChange={event => { setFilter(event.target.value); setPage(0); }} />
     </div>
@@ -215,50 +215,79 @@ function ManualEstimate({ scope, path, reload }: { scope: Workspace; path: strin
 }
 
 function ManualQuote({ scope, row, reload }: { scope: Workspace; row: Contract['RequestView']; reload: () => void }) {
-  const [technology, setTechnology] = useState('');
+  const [extraLines, setExtraLines] = useState<number[]>([]);
+  const nextLine = useRef(1);
   const materials = useLoad(signal => read<Contract['MaterialView'][]>(scope.base + '/materials?limit=100', scope.user, signal), [scope.base, scope.user.uid]);
   return <CommandForm label="Отправить предложение" onSuccess={reload} execute={data => {
-    const family = technology as Contract['Technical']['technology'];
-    const mat = optional(data, 'material');
-    const nested = mat && checked(data, 'allowNesting');
-    const technical: Contract['Technical'] | null = technology ? {
-      technology: family, material_id: mat,
-      ...(family === 'fdm' && {
-        layer_height_mm: optional(data, 'layer'), infill_percent: optional(data, 'infill') ? number(data, 'infill') : null,
-        ...(nested && { nesting: { walls: number(data, 'walls'), supports: checked(data, 'supports'), nozzle_mm: number(data, 'nozzle'), brim_mm: number(data, 'brim'), raft_layers: number(data, 'raft') } }),
-      }),
-      ...(family === 'sla' && nested && { sla_nesting: { platform_lift_mm: number(data, 'lift'), base_height_mm: number(data, 'baseHeight'), base_margin_mm: number(data, 'margin') } }),
-    } : null;
     const body: Contract['QuoteInput'] = {
       revision: row.revision, ...quoteDates(data), planned_cost_cents: cents(data.get('cost')),
-      lines: [{ name: text(data, 'name'), quantity: row.quantity, unit_price_cents: cents(data.get('price')), technical }],
+      lines: [
+        { name: text(data, 'name'), quantity: number(data, 'quantity'), unit_price_cents: cents(data.get('price')), technical: technicalLine(data, '') },
+        ...extraLines.map(id => ({
+          name: text(data, `line-${id}-name`), quantity: number(data, `line-${id}-quantity`),
+          unit_price_cents: cents(data.get(`line-${id}-price`)), technical: technicalLine(data, `line-${id}-`),
+        })),
+      ],
     };
     return write(scope.base + `/requests/${row.id}/quotes`, scope.user, body);
   }}>
     <QuoteFields row={row} />
     <Input title="Цена за изделие, ₽" name="price" type="number" min="0" step=".01" defaultValue={row.estimate_cents == null ? undefined : row.estimate_cents / row.quantity / 100} required />
     <Input title="Себестоимость всей заявки, ₽" name="cost" type="number" min="0" step=".01" required />
-    <details className="platform-details"><summary>Технологические параметры производства</summary><div className="fields">
-      <Select title="Технология изготовления" value={technology} onChange={event => setTechnology(event.target.value)}
+    <Input title="Количество по позиции" name="quantity" type="number" min="1" max="100000" defaultValue={row.quantity} required />
+    <TechnicalFields prefix="" materials={materials.data ?? []} />
+    {extraLines.map((id, index) => <fieldset className="fields" key={id}>
+      <legend>Позиция {index + 2}</legend>
+      <Input title={`Название позиции ${index + 2}`} name={`line-${id}-name`} maxLength={160} required />
+      <Input title={`Количество по позиции ${index + 2}`} name={`line-${id}-quantity`} type="number" min="1" max="100000" defaultValue={1} required />
+      <Input title={`Цена за изделие по позиции ${index + 2}, ₽`} name={`line-${id}-price`} type="number" min="0" step=".01" required />
+      <TechnicalFields prefix={`line-${id}-`} materials={materials.data ?? []} />
+      <button className="button" type="button" onClick={() => setExtraLines(lines => lines.filter(line => line !== id))}>Убрать позицию {index + 2}</button>
+    </fieldset>)}
+    <button className="button" type="button" disabled={extraLines.length >= 29} onClick={() => {
+      const id = nextLine.current++;
+      setExtraLines(lines => [...lines, id]);
+    }}>Добавить позицию</button>
+  </CommandForm>;
+}
+
+function technicalLine(data: FormData, prefix: string): Contract['Technical'] | null {
+    const technology = text(data, prefix + 'technology');
+    const family = technology as Contract['Technical']['technology'];
+    const mat = optional(data, prefix + 'material');
+    const nested = mat && checked(data, prefix + 'allowNesting');
+    return technology ? {
+      technology: family, material_id: mat,
+      ...(family === 'fdm' && {
+        layer_height_mm: optional(data, prefix + 'layer'), infill_percent: optional(data, prefix + 'infill') ? number(data, prefix + 'infill') : null,
+        ...(nested && { nesting: { walls: number(data, prefix + 'walls'), supports: checked(data, prefix + 'supports'), nozzle_mm: number(data, prefix + 'nozzle'), brim_mm: number(data, prefix + 'brim'), raft_layers: number(data, prefix + 'raft') } }),
+      }),
+      ...(family === 'sla' && nested && { sla_nesting: { platform_lift_mm: number(data, prefix + 'lift'), base_height_mm: number(data, prefix + 'baseHeight'), base_margin_mm: number(data, prefix + 'margin') } }),
+    } : null;
+}
+
+function TechnicalFields({ prefix, materials }: { prefix: string; materials: Contract['MaterialView'][] }) {
+  const [technology, setTechnology] = useState('');
+  return <details className="platform-details"><summary>Технологические параметры производства</summary><div className="fields">
+      <Select title="Технология изготовления" name={prefix + 'technology'} value={technology} onChange={event => setTechnology(event.target.value)}
         options={[[ '', 'Уточнить позже' ], [ 'fdm', 'FDM' ], [ 'sla', 'SLA' ], [ 'other', 'Другая' ]]} />
       {['fdm', 'sla'].includes(technology) && <>
-        <Select title="Материал изготовления" name="material" key={technology} options={[[ '', 'Уточнить позже' ],
-          ...(materials.data ?? []).filter(row => row.unit === (technology === 'sla' ? 'ml' : 'g')).map((row): [string, string] => [row.id, row.name])]} />
-        <label className="check"><input type="checkbox" name="allowNesting" />Зафиксировать параметры совместной печати</label>
+        <Select title="Материал изготовления" name={prefix + 'material'} key={technology} options={[[ '', 'Уточнить позже' ],
+          ...materials.filter(row => row.unit === (technology === 'sla' ? 'ml' : 'g')).map((row): [string, string] => [row.id, row.name])]} />
+        <label className="check"><input type="checkbox" name={prefix + 'allowNesting'} />Зафиксировать параметры совместной печати</label>
         {technology === 'fdm' ? <>
-          <Input title="Высота слоя, мм" name="layer" type="number" step=".01" min=".01" defaultValue=".2" required />
-          <Input title="Заполнение, %" name="infill" type="number" min="0" max="100" defaultValue="15" required />
-          <Input title="Стенки" name="walls" type="number" min="1" max="20" defaultValue="2" required />
-          <Input title="Сопло, мм" name="nozzle" type="number" min=".15" max="1.2" step=".01" defaultValue=".4" required />
-          <Input title="Кайма, мм" name="brim" type="number" min="0" max="20" step=".1" defaultValue="0" required />
-          <Input title="Подложка, слои" name="raft" type="number" min="0" max="8" defaultValue="0" required />
-          <label className="check"><input type="checkbox" name="supports" />Поддержки</label>
+          <Input title="Высота слоя, мм" name={prefix + 'layer'} type="number" step=".01" min=".01" defaultValue=".2" required />
+          <Input title="Заполнение, %" name={prefix + 'infill'} type="number" min="0" max="100" defaultValue="15" required />
+          <Input title="Стенки" name={prefix + 'walls'} type="number" min="1" max="20" defaultValue="2" required />
+          <Input title="Сопло, мм" name={prefix + 'nozzle'} type="number" min=".15" max="1.2" step=".01" defaultValue=".4" required />
+          <Input title="Кайма, мм" name={prefix + 'brim'} type="number" min="0" max="20" step=".1" defaultValue="0" required />
+          <Input title="Подложка, слои" name={prefix + 'raft'} type="number" min="0" max="8" defaultValue="0" required />
+          <label className="check"><input type="checkbox" name={prefix + 'supports'} />Поддержки</label>
         </> : <>
-          <Input title="Подъём, мм" name="lift" type="number" min="0" max="40" defaultValue="5" required />
-          <Input title="Высота основания, мм" name="baseHeight" type="number" min="0" max="20" defaultValue="2" required />
-          <Input title="Припуск основания, мм" name="margin" type="number" min="0" max="30" defaultValue="3" required />
+          <Input title="Подъём, мм" name={prefix + 'lift'} type="number" min="0" max="40" defaultValue="5" required />
+          <Input title="Высота основания, мм" name={prefix + 'baseHeight'} type="number" min="0" max="20" defaultValue="2" required />
+          <Input title="Припуск основания, мм" name={prefix + 'margin'} type="number" min="0" max="30" defaultValue="3" required />
         </>}
       </>}
-    </div></details>
-  </CommandForm>;
+    </div></details>;
 }

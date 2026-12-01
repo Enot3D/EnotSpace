@@ -9,6 +9,7 @@ import { ApiError, dateTime, hours, read, route, rub, short, upload, write, type
 import { authError, customerSession, useSession } from '../lib/auth';
 import { modelFile, modelFormats, units, working, type EngineeringJob } from '../lib/engineering';
 import { Account } from './account';
+import { Pager, pageSize } from './resources';
 import { ActionLink, Empty, ErrorNotice, Field, Heading, Icon, Input, Loading, Select, Shell, State, Submit, useLoad } from './ui';
 
 const Viewer = dynamic(() => import('./viewer'), { ssr: false, loading: () => <Loading>Открываем 3D-просмотр…</Loading> });
@@ -40,12 +41,15 @@ export function OrderApp({ slug, view, id }: { slug: string; view: string; id?: 
 }
 
 function Catalog({ slug }: { slug: string }) {
-  const catalog = useLoad(signal => read<Contract['CatalogView'][]>(route('public', slug, '/catalog?limit=100'), null, signal), [slug]);
   const [query, setQuery] = useState('');
-  const products = catalog.data?.filter(item => (item.name + ' ' + item.description).toLocaleLowerCase('ru').includes(query.toLocaleLowerCase('ru')));
+  const [page, setPage] = useState(0);
+  const catalog = useLoad(signal => read<Contract['CatalogView'][]>(
+    route('public', slug, '/catalog?' + new URLSearchParams({ limit: String(pageSize), offset: String(page * pageSize), q: query })),
+    null, signal), [slug, page, query]);
+  const products = catalog.data;
   return <>
     <Heading title="Каталог">Готовые изделия студии</Heading>
-    <Input title="Поиск по каталогу" type="search" value={query} onChange={event => setQuery(event.target.value)} />
+    <Input title="Поиск по каталогу" type="search" value={query} maxLength={160} onChange={event => { setQuery(event.target.value); setPage(0); }} />
     <ErrorNotice error={catalog.error} />
     {catalog.loading ? <Loading /> : products && (products.length === 0 ? <Empty>По этому запросу изделий нет.</Empty> :
       <div className="platform-card-list platform-form">{products.map(item => <article className="card" key={item.id}>
@@ -54,6 +58,7 @@ function Catalog({ slug }: { slug: string }) {
         <p>{item.price_cents == null ? 'Цена по согласованию' : rub(item.price_cents)}</p>
         <ActionLink href={`/order/${slug}/new?product=${item.id}`} primary>Заказать</ActionLink>
       </article>)}</div>)}
+    {products && <Pager page={page} count={products.length} change={setPage} />}
   </>;
 }
 
@@ -62,8 +67,8 @@ function NewRequest({ slug }: { slug: string }) {
   const productId = useSearchParams().get('product');
   const colors = useLoad(signal => read<string[]>(route('public', slug, '/engineering/colors'), null, signal), [slug]);
   const catalog = useLoad(signal => productId ?
-    read<Contract['CatalogView'][]>(route('public', slug, '/catalog?limit=100'), null, signal) : Promise.resolve([]), [slug, productId]);
-  const product = catalog.data?.find(item => item.id === productId);
+    read<Contract['CatalogView']>(route('public', slug, '/catalog/' + encodeURIComponent(productId)), null, signal) : Promise.resolve(null), [slug, productId]);
+  const product = catalog.data;
   const [reference, setReference] = useState(false);
   const [file, setFile] = useState<File>();
   const [attachments, setAttachments] = useState<File[]>([]);
@@ -116,8 +121,8 @@ function NewRequest({ slug }: { slug: string }) {
         responsible_part: responsible, catalog_id: product?.id, asset_ids: assetIds,
         customer: { name: String(values.get('name')).trim(), contact: String(values.get('contact')).trim() },
       };
-      setBusy('Отправляем заявку…');
-      const result = await write<Contract['RequestView']>(route('public', slug, '/requests'), user, body);
+      setBusy('Сохраняем черновик…');
+      const result = await write<Contract['RequestView']>(route('public', slug, '/requests?draft=true'), user, body);
       router.replace(`/order/${slug}/track/${result.id}` +
         (kind === 'model' && !responsible && load < 4 ? `?estimate=1&unit=${unit}` : ''));
     } catch (failure) {
@@ -170,8 +175,8 @@ function NewRequest({ slug }: { slug: string }) {
       <Input title="Количество" name="quantity" type="number" min="1" max="100000" defaultValue="1" required disabled={!!busy} />
       <Input title="Как к вам обращаться" name="name" required maxLength={160} autoComplete="name" disabled={!!busy} />
       <Input title="Телефон или почта" name="contact" required maxLength={254} disabled={!!busy} />
-      <p>{reference || product ? 'Студия уточнит цену и срок по заявке.' : 'После отправки расчёт появится в заявке. Если модели нужна проверка специалистом, студия подготовит предложение вручную.'}</p>
-      <Submit busy={!!busy}>Оформить заявку</Submit>
+      <p>{reference || product ? 'Студия уточнит цену и срок по заявке.' : 'Сначала покажем предварительный расчёт. Затем вы сможете отправить заявку в студию.'}</p>
+      <Submit busy={!!busy}>Продолжить к оформлению</Submit>
       {busy && <Loading>{busy}</Loading>}
       <ErrorNotice error={error} />
     </section></div>
@@ -294,7 +299,7 @@ function CustomerRequest({ slug, user, id }: { slug: string; user: User; id: str
   }
 
   useEffect(() => {
-    if (query.get('estimate') !== '1' || started.current || !eligibleAsset || !data || data.jobs.length || !data.row.auto_slicing_allowed || data.row.status !== 'received') return;
+    if ((query.get('estimate') !== '1' && data?.row.status !== 'draft') || started.current || !eligibleAsset || !data || data.jobs.length || !data.row.auto_slicing_allowed || !['draft', 'received'].includes(data.row.status)) return;
     started.current = true;
     start(unit);
     // The estimate is requested once after the validated asset becomes available.
@@ -322,7 +327,7 @@ function CustomerRequest({ slug, user, id }: { slug: string; user: User; id: str
   }
 
   return <>
-    <Heading title={`Заявка № ${short(id)}`} />
+    <Heading title={`${data?.row.status === 'draft' ? 'Черновик' : 'Заявка'} № ${short(id)}`} />
     <ErrorNotice error={error} /><ErrorNotice error={actionError} />
     {!data && !error && <Loading />}
     {data && <>
@@ -345,9 +350,9 @@ function CustomerRequest({ slug, user, id }: { slug: string; user: User; id: str
       </section>
       {data.row.kind === 'model' && <section className="card">
         <h2>Предварительная цена</h2>
-        {pending ? <Loading>Проверяем файл…</Loading> : active ? <><Loading>Анализируем модель и рассчитываем изготовление…</Loading><p>Заявка сохранена. Пока идёт расчёт, вы можете закрыть страницу. Если понадобится ручная оценка, предложение появится здесь.</p></> : estimate ?
+        {pending ? <Loading>Проверяем файл…</Loading> : active ? <><Loading>Анализируем модель и рассчитываем изготовление…</Loading><p>Сведения сохранены. Вы можете вернуться к расчёту из списка «Мои заявки».</p></> : estimate ?
           <><strong className="number">{rub(estimate.total_cents)}</strong><p>Ориентировочный срок изготовления {hours(estimate.lead_seconds)}. Итоговые условия подтвердит студия.</p></> :
-          <p>{geometry?.unit_confirmation_required ? 'Укажите единицы измерения, в которых создана модель.' : 'Заявка уже в студии. Если автоматический расчёт недоступен, стоимость сообщит специалист.'}</p>}
+          <p>{geometry?.unit_confirmation_required ? 'Укажите единицы измерения, в которых создана модель.' : 'При необходимости студия рассчитает стоимость вручную после отправки заявки.'}</p>}
         {geometry?.size_mm && <p>Размеры {geometry.size_mm.map(value => value.toLocaleString('ru-RU', { maximumFractionDigits: 2 })).join(' × ')} мм</p>}
         {canCalculate && !active && !estimate && <div className="fields platform-form">
           <Select title="Единицы модели" options={units} value={unit} onChange={event => setUnit(event.target.value as Unit)} />
@@ -356,7 +361,15 @@ function CustomerRequest({ slug, user, id }: { slug: string; user: User; id: str
           </button>
         </div>}
       </section>}
-      <section className="card">
+      {data.row.status === 'draft' ? <section className="card">
+        <h2>Отправка заявки</h2>
+        {data.row.kind === 'catalog' && data.row.estimate_cents != null && <p>Ориентировочная цена {rub(data.row.estimate_cents)}</p>}
+        <p>Студия получит заявку после подтверждения.</p>
+        <button type="button" className="button primary" disabled={busy} onClick={() => void act(async () => {
+          const row = await write<Contract['RequestView']>(path + '/submit', user, { revision: data.row.revision, defer_estimate: data.row.kind === 'model' && !estimate } satisfies Contract['DraftSubmit']);
+          setData(previous => previous ? { ...previous, row } : previous);
+        })}>{(pending || active) && !estimate ? 'Отправить без ожидания расчёта' : 'Отправить заявку в студию'}</button>
+      </section> : <section className="card">
         <h2>Коммерческие предложения</h2>
         {!data.quotes.length && <p>Предложение появится после проверки заявки студией.</p>}
         {data.quotes.map(quote => <article className="platform-form" key={quote.id}>
@@ -369,7 +382,7 @@ function CustomerRequest({ slug, user, id }: { slug: string; user: User; id: str
               router.push(`/order/${slug}/status/${order.id}`);
             })}>Согласовать предложение</button>}
         </article>)}
-      </section>
+      </section>}
     </>}
     <div className="actions"><ActionLink href={`/order/${slug}/track`}>Все заявки</ActionLink><button className="button" type="button" onClick={() => setRefresh(value => value + 1)}>Обновить</button></div>
   </>;

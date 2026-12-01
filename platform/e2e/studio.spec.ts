@@ -84,7 +84,7 @@ async function submitModel(page: Page, slug: string, index: number) {
   await page.getByLabel('Как к вам обращаться').fill('Тестовый клиент');
   await page.getByLabel('Телефон или почта').fill('buyer@example.test');
   await page.getByLabel('Комментарии и требования').fill(`Синтетическая деталь ${index}`);
-  await page.getByRole('button', { name: 'Оформить заявку', exact: true }).click();
+  await page.getByRole('button', { name: 'Продолжить к оформлению', exact: true }).click();
   await expect(page).toHaveURL(/\/track\/[0-9a-f-]{36}/);
   await expect(page.getByText(`деталь-${index}.obj`)).toBeVisible();
   return new URL(page.url()).pathname.split('/').at(-1)!;
@@ -171,6 +171,9 @@ test('две студии, модель, предложение, размеще�
     const path = new URL(guest.url()).pathname;
     await expect(guest.getByText(/Готово/, { exact: true }).first()).toBeVisible({ timeout: 30_000 });
     if (fdm) await expect(guest.getByText(/Ориентировочный срок изготовления/)).toBeVisible({ timeout: 120_000 });
+    await api(request, base + `/requests/${id}`, ownerToken, undefined, 404);
+    await guest.getByRole('button', { name: /Отправить заявку в студию|Отправить без ожидания расчёта/ }).click();
+    await expect(guest.getByRole('heading', { name: /^Заявка №/ })).toBeVisible();
 
     await owner.goto(`/space/${slug}/inbox`);
     await owner.locator('article.card').filter({ hasText: `Синтетическая деталь ${index}` }).getByRole('link', { name: 'Открыть заявку' }).click();
@@ -292,7 +295,31 @@ test('две студии, модель, предложение, размеще�
   await guest.getByLabel('Опишите изделие и его размеры').fill('Эскиз детали 20 × 20 мм');
   await guest.getByLabel('Как к вам обращаться').fill('Тестовый клиент');
   await guest.getByLabel('Телефон или почта').fill('buyer@example.test');
-  await guest.getByRole('button', { name: 'Оформить заявку', exact: true }).click();
+  await guest.getByRole('button', { name: 'Продолжить к оформлению', exact: true }).click();
   await expect(guest).toHaveURL(/\/track\/[0-9a-f-]{36}/);
   await expect(guest.getByText('Эскиз детали 20 × 20 мм')).toBeVisible();
+  const draftPath = new URL(guest.url()).pathname;
+  const draftId = draftPath.split('/').at(-1)!;
+  await guest.getByRole('button', { name: 'Отправить заявку в студию', exact: true }).click();
+  await expect(guest.getByRole('heading', { name: /^Заявка №/ })).toBeVisible();
+  await owner.goto(`/space/${slug}/inbox`);
+  await owner.getByLabel('Поиск по номеру и описанию').fill(draftId.slice(0, 8));
+  await owner.getByRole('link', { name: 'Открыть заявку', exact: true }).click();
+  await expect(owner).toHaveURL(new RegExp(draftId + '$'));
+  await owner.getByLabel('Название позиции', { exact: true }).fill('Основная часть');
+  await owner.getByLabel('Цена за изделие, ₽', { exact: true }).fill('350');
+  await owner.getByLabel('Себестоимость всей заявки, ₽').fill('100');
+  await owner.getByLabel('Проверены файлы, требования и возможность изготовления').check();
+  await owner.getByRole('button', { name: 'Добавить позицию', exact: true }).click();
+  await owner.getByLabel('Название позиции 2', { exact: true }).fill('Дополнительная часть');
+  await owner.getByLabel('Количество по позиции 2').fill('2');
+  await owner.getByLabel('Цена за изделие по позиции 2, ₽').fill('150');
+  await owner.getByRole('button', { name: 'Отправить предложение', exact: true }).click();
+  await expect(owner.getByText(/Версия 1/)).toBeVisible();
+  await guest.goto(draftPath);
+  await expect(guest.getByText(/Основная часть · 1 шт./)).toBeVisible();
+  await expect(guest.getByText(/Дополнительная часть · 2 шт./)).toBeVisible();
+  await guest.getByRole('button', { name: 'Согласовать предложение' }).click();
+  await expect(guest.getByText(/Дополнительная часть · 2 шт./)).toBeVisible();
+
 });

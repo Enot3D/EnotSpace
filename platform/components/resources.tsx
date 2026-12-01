@@ -37,14 +37,14 @@ export function Records<T extends RecordRow>({ scope, config }: { scope: Workspa
   const [query, setQuery] = useState('');
   const [page, setPage] = useState(0);
   const [creating, setCreating] = useState(false);
-  const result = useLoad(signal => read<T[]>(scope.base + config.path + `?limit=${pageSize}&offset=${page * pageSize}`, scope.user, signal),
-    [scope.base, scope.user.uid, config.path, page]);
-  const matching = result.data?.filter(row => (config.name(row) + ' ' + (config.searchable?.(row) ?? '')).toLocaleLowerCase('ru').includes(query.toLocaleLowerCase('ru')));
+  const result = useLoad(signal => read<T[]>(scope.base + config.path + `?limit=${pageSize}&offset=${page * pageSize}&q=${encodeURIComponent(query)}`, scope.user, signal),
+    [scope.base, scope.user.uid, config.path, page, query]);
+  const matching = result.data;
 
   return <>
     <Heading title={config.title} />
     <div className="platform-toolbar">
-      <Input title="Поиск по странице" type="search" value={query} onChange={event => setQuery(event.target.value)} />
+      <Input title="Поиск" type="search" value={query} maxLength={160} onChange={event => { setQuery(event.target.value); setPage(0); }} />
       {config.canCreate && <button type="button" className="button primary" aria-expanded={creating} onClick={() => setCreating(value => !value)}>{creating ? 'Закрыть форму' : config.newLabel}</button>}
     </div>
     {creating && <section className="card"><h2>{config.newLabel}</h2>

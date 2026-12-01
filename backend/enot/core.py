@@ -183,12 +183,36 @@ def check_db_role(conn):
         raise RuntimeError("Runtime database credentials must not own application tables or bypass RLS")
 
 
+SEARCH_COLUMNS = {
+    t.requests: ("id", "comment"),
+    t.orders: ("id", "title"),
+    t.clients: ("name", "contact"),
+    t.catalog: ("name", "description"),
+    t.printers: ("name", "technology"),
+    t.materials: ("name", "unit"),
+    t.members: ("uid", "role"),
+    t.jobs: ("id", "order_id", "printer_id"),
+    t.expenses: ("description", "kind", "order_id"),
+}
+
+
 class Scope:
     def __init__(self, conn, studio_id, uid="", role=""):
         self.conn, self.studio_id, self.uid, self.role = conn, studio_id, uid, role
 
     def filter(self, table):
-        return table.c.studio_id == self.studio_id
+        tenant = table.c.studio_id == self.studio_id
+        if table is t.requests and self.role in PRODUCTION:
+            return tenant & (table.c.status != "draft")
+        if table is t.clients and self.role in PRODUCTION:
+            related = sa.select(t.requests.c.id).where(
+                t.requests.c.studio_id == self.studio_id,
+                t.requests.c.client_id == t.clients.c.id,
+            )
+            drafts = sa.exists(related.where(t.requests.c.status == "draft"))
+            submitted = sa.exists(related.where(t.requests.c.status != "draft"))
+            return tenant & (~drafts | submitted)
+        return tenant
 
     def rows(self, table, *filters):
         return sa.select(table).where(self.filter(table), *filters)
@@ -206,7 +230,28 @@ class Scope:
     def select(self, query):
         return [dict(row) for row in self.conn.execute(query).mappings()]
 
-    def list(self, table, *filters, limit=50, offset=0):
+    def list(self, table, *filters, limit=50, offset=0, q=""):
+        term = q.strip()
+        if term and table in SEARCH_COLUMNS:
+            matches = [
+                sa.cast(table.c[key], sa.String()).icontains(term, autoescape=True)
+                for key in SEARCH_COLUMNS[table]
+            ]
+            if table is t.jobs:
+                for related, foreign_key, field in (
+                    (t.printers, table.c.printer_id, t.printers.c.name),
+                    (t.orders, table.c.order_id, t.orders.c.title),
+                ):
+                    matches.append(
+                        sa.exists(
+                            sa.select(related.c.id).where(
+                                related.c.id == foreign_key,
+                                self.filter(related),
+                                field.icontains(term, autoescape=True),
+                            )
+                        )
+                    )
+            filters = (*filters, sa.or_(*matches))
         return self.select(
             self.rows(table, *filters)
             .order_by(

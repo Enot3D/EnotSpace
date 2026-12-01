@@ -1,5 +1,6 @@
 'use client';
 
+import { Pager, pageSize } from './resources';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { cents, dateTime, hours, read, rub, short, write, type Contract } from '../lib/api';
@@ -67,22 +68,26 @@ function BatchList({ scope }: { scope: Workspace }) {
   const router = useRouter();
   const [filtered, setFiltered] = useState('');
   const [lines, setLines] = useState<Line[]>([]);
-  const state = ['confirmed', 'planned', 'production', 'quality'];
-  const orders = useLoad(signal => Promise.all(state.map(status => read<Contract['OrderView'][]>(
-    scope.base + '/orders?' + new URLSearchParams({ limit: '25', status }), scope.user, signal))).then(rows => rows.flat().filter(row => row.request_id)), [scope.base, scope.user.uid]);
-  const history = useLoad(signal => read<Batch[]>(apiPath(scope) + '?limit=50', scope.user, signal), [scope.base, scope.user.uid]);
+  const [page, setPage] = useState(0);
+  const [historyPage, setHistoryPage] = useState(0);
+  const orders = useLoad(signal => read<Contract['OrderView'][]>(
+    scope.base + '/orders?' + new URLSearchParams({ limit: String(pageSize), offset: String(page * pageSize), nesting: 'true', q: filtered }),
+    scope.user, signal), [scope.base, scope.user.uid, page, filtered]);
+  const history = useLoad(signal => read<Batch[]>(apiPath(scope) + `?limit=${pageSize}&offset=${historyPage * pageSize}`,
+    scope.user, signal), [scope.base, scope.user.uid, historyPage]);
 
   function updateLine(line: Line) {
     setLines(items => [...items.filter(item => item.item_id !== line.item_id), ...(line.quantity ? [line] : [])]);
   }
 
-  const show = orders.data?.filter(order => (order.title + ' ' + order.id).toLocaleLowerCase('ru').includes(filtered.toLocaleLowerCase('ru')));
+  const show = orders.data;
   return <>
     <section className="card"><h2>Заказы для размещения</h2>
-      <div className="platform-form"><Input title="Поиск заказов" type="search" value={filtered} onChange={event => setFiltered(event.target.value)} /></div>
+      <div className="platform-form"><Input title="Поиск заказов" type="search" value={filtered} maxLength={160} onChange={event => { setFiltered(event.target.value); setPage(0); }} /></div>
       <ErrorNotice error={orders.error} />
       {orders.loading ? <Loading /> : show?.length ? show.map(row => <OrderLines key={row.id} scope={scope} row={row} lines={lines} change={updateLine} />) :
         <Empty>Подходящих заказов с моделью пока нет.</Empty>}
+      {show && <Pager page={page} count={show.length} change={setPage} />}
       <p aria-live="polite">Выбрано позиций {lines.length} · Изделий {lines.reduce((sum, line) => sum + line.quantity, 0)}</p>
       {!!lines.length && <ul className="platform-list">{lines.map(line => <li key={line.item_id}>
         № {short(line.order_id)} · {line.quantity} шт. <button className="button text-button" type="button" onClick={() => updateLine({ ...line, quantity: 0 })}>Убрать позицию</button>
@@ -100,6 +105,7 @@ function BatchList({ scope }: { scope: Workspace }) {
         <span>№ {short(batch.id)} · {dateTime(batch.created_at)} · <State value={batch.state} /></span>
         <ActionLink href={batchRoute(scope, batch.id)}>Открыть размещение</ActionLink>
       </div>) : <Empty>Расчётов пока нет.</Empty>}
+      {history.data && <Pager page={historyPage} count={history.data.length} change={setHistoryPage} />}
     </section>
   </>;
 }

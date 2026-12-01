@@ -29,6 +29,8 @@ class Page(Input):
     limit: int = Field(default=50, ge=1, le=100)
     offset: int = Field(default=0, ge=0, le=100000)
 
+    q: str = Field("", max_length=160)
+
 
 class Revision(Input):
     revision: int = Field(ge=0)
@@ -91,6 +93,10 @@ class RequestInput(Input):
     asset_ids: list[UUID] = Field(default_factory=list, max_length=10)
     customer: ClientInput | None = None
     client_id: UUID | None = None
+
+
+class DraftSubmit(Revision):
+    defer_estimate: bool = False
 
 
 class RequestEdit(Revision):

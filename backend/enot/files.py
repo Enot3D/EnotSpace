@@ -102,12 +102,12 @@ def asset_access(scope, asset_id):
     if row["request_id"] is None:
         if row["uploaded_by"] != scope.uid:
             fail(404, "resource_not_found")
-    elif scope.role == "customer":
+    else:
         customer_resource(scope, t.requests, row["request_id"])
-    elif scope.role == "operator" and not scope.one(
-        t.orders, t.orders.c.request_id == row["request_id"]
-    ):
-        fail(404, "resource_not_found")
+        if scope.role == "operator" and not scope.one(
+            t.orders, t.orders.c.request_id == row["request_id"]
+        ):
+            fail(404, "resource_not_found")
     return row
 
 

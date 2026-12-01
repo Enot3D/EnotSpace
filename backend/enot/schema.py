@@ -139,7 +139,7 @@ requests = scoped(
     C("due_at", TS),
     revision(),
     check("kind IN ('model','reference','catalog','brief')", "kind"),
-    check("status IN ('received','review','offered','accepted','rejected')", "status"),
+    check("status IN ('draft','received','review','offered','accepted','rejected')", "status"),
     check("priority IN ('strength','appearance')", "priority"),
     check("quantity BETWEEN 1 AND 100000", "quantity"),
     check("load IS NULL OR load BETWEEN 0 AND 5", "load"),

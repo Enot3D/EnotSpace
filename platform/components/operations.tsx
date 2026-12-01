@@ -46,12 +46,12 @@ export function Orders({ scope }: { scope: Workspace }) {
   const [filter, setFilter] = useState('');
   const [query, setQuery] = useState('');
   const result = useLoad(signal => read<Contract['OrderView'][]>(
-    scope.base + '/orders?' + new URLSearchParams({ limit: String(pageSize), offset: String(page * pageSize), ...(filter && { status: filter }) }), scope.user, signal),
-    [scope.base, scope.user.uid, filter, page]);
-  const orders = result.data?.filter(row => (row.title + ' ' + row.id).toLocaleLowerCase('ru').includes(query.toLocaleLowerCase('ru')));
+    scope.base + '/orders?' + new URLSearchParams({ limit: String(pageSize), offset: String(page * pageSize), q: query, ...(filter && { status: filter }) }), scope.user, signal),
+    [scope.base, scope.user.uid, filter, page, query]);
+  const orders = result.data;
   return <>
     <Heading title="Заказы" />
-    <div className="platform-toolbar"><Input title="Поиск по названию или номеру" type="search" value={query} onChange={event => setQuery(event.target.value)} />
+    <div className="platform-toolbar"><Input title="Поиск по названию или номеру" type="search" value={query} maxLength={160} onChange={event => { setQuery(event.target.value); setPage(0); }} />
       <Select title="Статус заказа" options={[[ '', 'Все статусы' ], ...orderStatuses.map((status): [string, string] => [status, label(status)])]} value={filter}
         onChange={event => { setFilter(event.target.value); setPage(0); }} /></div>
     <ErrorNotice error={result.error} />
@@ -146,14 +146,14 @@ export function Production({ scope, view = 'production', order, onChange }: { sc
   const calendar = view === 'calendar';
   const result = useLoad(signal => {
     const params = new URLSearchParams({ limit: String(pageSize), offset: String(page * pageSize),
-      ...(order && { order_id: order.id }), ...(calendar && dateRange(day, 14)) });
+      q: query, ...(filter && { status: filter }), ...(order && { order_id: order.id }), ...(calendar && dateRange(day, 14)) });
     return Promise.all([
       read<Contract['JobView'][]>(scope.base + '/jobs?' + params, scope.user, signal),
       read<Contract['PrinterView'][]>(scope.base + '/printers?limit=100', scope.user, signal),
       order ? Promise.resolve([order]) : read<Contract['OrderView'][]>(scope.base + '/orders?limit=100', scope.user, signal),
       read<Contract['MaterialView'][]>(scope.base + '/materials?limit=100', scope.user, signal),
     ]);
-  }, [scope.base, scope.user.uid, order?.id, page, day, calendar]);
+  }, [scope.base, scope.user.uid, order?.id, page, day, calendar, query, filter]);
 
   const fetchAgain = () => { result.reload(); onChange?.(); };
   const title = calendar ? 'Календарь' : view === 'queue' ? 'Очередь печати' : order ? 'Задания заказа' : 'Производство';
@@ -161,8 +161,8 @@ export function Production({ scope, view = 'production', order, onChange }: { sc
     {order ? <h2>{title}</h2> : <Heading title={title} />}
     <div className="platform-toolbar">
       {calendar ? <Input title="Начало двухнедельного периода" type="date" value={day} onChange={event => { if (event.target.value) { setDay(event.target.value); setPage(0); } }} /> :
-        <Input title="Поиск по заказу или принтеру" type="search" value={query} onChange={event => setQuery(event.target.value)} />}
-      <Select title="Статус задания" value={filter} onChange={event => setFilter(event.target.value)}
+        <Input title="Поиск по заказу или принтеру" type="search" value={query} maxLength={160} onChange={event => { setQuery(event.target.value); setPage(0); }} />}
+      <Select title="Статус задания" value={filter} onChange={event => { setFilter(event.target.value); setPage(0); }}
         options={[[ '', 'Все статусы' ], ...jobsStatuses.map((value): [string, string] => [value, label(value)])]} />
     </div>
     {view === 'production' && !order && scope.finance && <div><ActionLink href={`/space/${scope.slug}/nesting`} icon="layers">Совместная печать</ActionLink></div>}
@@ -173,8 +173,7 @@ export function Production({ scope, view = 'production', order, onChange }: { sc
       const availablePrinters = printers.filter(item => item.state === 'available');
       const findPrinter = (job: Contract['JobView']) => printers.find(printer => printer.id === job.printer_id);
       const findOrder = (job: Contract['JobView']) => orders.find(item => item.id === job.order_id);
-      const visible = jobs.filter(job => (!filter || filter === job.status) &&
-        ((findOrder(job)?.title ?? job.order_id) + ' ' + (findPrinter(job)?.name ?? job.printer_id)).toLocaleLowerCase('ru').includes(query.toLocaleLowerCase('ru')));
+      const visible = [...jobs];
       if (calendar) visible.sort((left, right) => (left.scheduled_at ?? '').localeCompare(right.scheduled_at ?? ''));
       return <>
         {scope.manage && !calendar && !!availableOrders.length && !!availablePrinters.length && <details className="card platform-details"><summary>Добавить задание</summary>
@@ -234,15 +233,17 @@ function Reservations({ scope, path, materials }: { scope: Workspace; path: stri
 
 export function Finance({ scope, analytics }: { scope: Workspace; analytics: boolean }) {
   const [period, setPeriod] = useState('30');
+  const [page, setPage] = useState(0);
+  const [query, setQuery] = useState('');
   const day = new Date().toISOString().slice(0, 10);
   const start = new Date(Date.now() - (Number(period) - 1) * 86400_000).toISOString().slice(0, 10);
   const date = new URLSearchParams({ start: start + 'T00:00:00Z', end: dateRange(day, 1).end });
   const result = useLoad(signal => Promise.all([
     read<Contract['DashboardView']>(scope.base + '/dashboard?' + date, scope.user, signal),
     read<Contract['DailyFinance'][]>(scope.base + '/finance/timeline?' + date, scope.user, signal),
-    analytics ? Promise.resolve([]) : read<Contract['ExpenseView'][]>(scope.base + '/expenses?limit=100', scope.user, signal),
+    analytics ? Promise.resolve([]) : read<Contract['ExpenseView'][]>(scope.base + '/expenses?' + new URLSearchParams({ limit: String(pageSize), offset: String(page * pageSize), q: query }), scope.user, signal),
     analytics ? Promise.resolve([]) : read<Contract['OrderView'][]>(scope.base + '/orders?limit=100', scope.user, signal),
-  ]), [scope.base, scope.user.uid, period, analytics]);
+  ]), [scope.base, scope.user.uid, period, analytics, page, query]);
   return <>
     <Heading title={analytics ? 'Аналитика' : 'Финансы'} />
     <Select title="Период" value={period} onChange={event => setPeriod(event.target.value)} options={[[ '7', 'Последние 7 дней' ], [ '30', 'Последние 30 дней' ], [ '90', 'Последние 90 дней' ]]} />
@@ -262,6 +263,7 @@ export function Finance({ scope, analytics }: { scope: Workspace; analytics: boo
           )}</div>}
         </section>
         {!analytics && <section className="card"><h2>Расходы</h2>
+          <Input title="Поиск расходов" type="search" maxLength={160} value={query} onChange={event => { setQuery(event.target.value); setPage(0); }} />
           <CommandForm label="Добавить расход" onSuccess={result.reload} execute={data =>
             write(scope.base + '/expenses', scope.user, {
               order_id: optional(data, 'order'), amount_cents: cents(data.get('amount')), kind: text(data, 'kind') as Contract['ExpenseInput']['kind'], description: text(data, 'description'),
@@ -272,6 +274,7 @@ export function Finance({ scope, analytics }: { scope: Workspace; analytics: boo
             <Input title="Описание расхода" name="description" maxLength={250} required />
           </CommandForm>
           {expenses.map(row => <div className="platform-row" key={row.id}><strong>{row.description}</strong><span>{dateTime(row.created_at)} · {rub(row.amount_cents)}</span></div>)}
+          <Pager page={page} count={expenses.length} change={setPage} />
         </section>}
       </>;
     })()}

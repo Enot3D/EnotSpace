@@ -38,6 +38,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/public/{slug}/catalog/{product_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Public Product */
+        get: operations["public_product_v1_public__slug__catalog__product_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/public/{slug}/requests": {
         parameters: {
             query?: never;
@@ -50,6 +67,23 @@ export interface paths {
         put?: never;
         /** Submit Request */
         post: operations["submit_request_v1_public__slug__requests_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/public/{slug}/requests/{request_id}/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Confirm Draft */
+        post: operations["confirm_draft_v1_public__slug__requests__request_id__submit_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1589,6 +1623,16 @@ export interface components {
             /** Expires In */
             expires_in: number;
         };
+        /** DraftSubmit */
+        DraftSubmit: {
+            /** Revision */
+            revision: number;
+            /**
+             * Defer Estimate
+             * @default false
+             */
+            defer_estimate?: boolean;
+        };
         /** ExpenseInput */
         ExpenseInput: {
             /** Order Id */
@@ -3015,6 +3059,7 @@ export interface operations {
             query?: {
                 limit?: number;
                 offset?: number;
+                q?: string;
             };
             header?: never;
             path: {
@@ -3044,11 +3089,44 @@ export interface operations {
             };
         };
     };
+    public_product_v1_public__slug__catalog__product_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+                product_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CatalogView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_customer_requests_v1_public__slug__requests_get: {
         parameters: {
             query?: {
                 limit?: number;
                 offset?: number;
+                q?: string;
             };
             header?: never;
             path: {
@@ -3080,7 +3158,9 @@ export interface operations {
     };
     submit_request_v1_public__slug__requests_post: {
         parameters: {
-            query?: never;
+            query?: {
+                draft?: boolean;
+            };
             header: {
                 "Idempotency-Key": string;
             };
@@ -3097,6 +3177,44 @@ export interface operations {
         responses: {
             /** @description Successful Response */
             201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RequestView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    confirm_draft_v1_public__slug__requests__request_id__submit_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                slug: string;
+                request_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DraftSubmit"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3152,6 +3270,7 @@ export interface operations {
             query?: {
                 limit?: number;
                 offset?: number;
+                q?: string;
             };
             header?: never;
             path: {
@@ -3225,6 +3344,7 @@ export interface operations {
             query?: {
                 limit?: number;
                 offset?: number;
+                q?: string;
             };
             header?: never;
             path: {
@@ -3291,6 +3411,7 @@ export interface operations {
             query?: {
                 limit?: number;
                 offset?: number;
+                q?: string;
             };
             header?: never;
             path: {
@@ -3564,6 +3685,7 @@ export interface operations {
             query?: {
                 limit?: number;
                 offset?: number;
+                q?: string;
             };
             header?: never;
             path: {
@@ -3673,6 +3795,7 @@ export interface operations {
             query?: {
                 limit?: number;
                 offset?: number;
+                q?: string;
             };
             header?: never;
             path: {
@@ -3814,6 +3937,7 @@ export interface operations {
             query?: {
                 limit?: number;
                 offset?: number;
+                q?: string;
             };
             header?: never;
             path: {
@@ -3923,6 +4047,7 @@ export interface operations {
             query?: {
                 limit?: number;
                 offset?: number;
+                q?: string;
                 status?: string | null;
             };
             header?: never;
@@ -4065,6 +4190,7 @@ export interface operations {
             query?: {
                 limit?: number;
                 offset?: number;
+                q?: string;
             };
             header?: never;
             path: {
@@ -4176,7 +4302,9 @@ export interface operations {
             query?: {
                 limit?: number;
                 offset?: number;
+                q?: string;
                 status?: string | null;
+                nesting?: boolean;
             };
             header?: never;
             path: {
@@ -4319,6 +4447,7 @@ export interface operations {
             query?: {
                 limit?: number;
                 offset?: number;
+                q?: string;
             };
             header?: never;
             path: {
@@ -4428,9 +4557,11 @@ export interface operations {
             query?: {
                 limit?: number;
                 offset?: number;
+                q?: string;
                 order_id?: string | null;
                 start?: string | null;
                 end?: string | null;
+                status?: string | null;
             };
             header?: never;
             path: {
@@ -4540,6 +4671,7 @@ export interface operations {
             query?: {
                 limit?: number;
                 offset?: number;
+                q?: string;
             };
             header?: never;
             path: {
@@ -4649,6 +4781,7 @@ export interface operations {
             query?: {
                 limit?: number;
                 offset?: number;
+                q?: string;
             };
             header?: never;
             path: {
@@ -4722,6 +4855,7 @@ export interface operations {
             query?: {
                 limit?: number;
                 offset?: number;
+                q?: string;
             };
             header?: never;
             path: {
@@ -4795,6 +4929,7 @@ export interface operations {
             query?: {
                 limit?: number;
                 offset?: number;
+                q?: string;
             };
             header?: never;
             path: {
@@ -4868,6 +5003,7 @@ export interface operations {
             query?: {
                 limit?: number;
                 offset?: number;
+                q?: string;
                 order_id?: string | null;
             };
             header?: never;
@@ -4974,6 +5110,7 @@ export interface operations {
             query?: {
                 limit?: number;
                 offset?: number;
+                q?: string;
             };
             header?: never;
             path: {
@@ -5042,6 +5179,7 @@ export interface operations {
             query?: {
                 limit?: number;
                 offset?: number;
+                q?: string;
             };
             header?: never;
             path: {
@@ -5778,6 +5916,7 @@ export interface operations {
             query?: {
                 limit?: number;
                 offset?: number;
+                q?: string;
             };
             header?: never;
             path: {
@@ -5958,6 +6097,7 @@ export interface operations {
             query?: {
                 limit?: number;
                 offset?: number;
+                q?: string;
             };
             header?: never;
             path: {
@@ -6278,6 +6418,7 @@ export interface operations {
             query?: {
                 limit?: number;
                 offset?: number;
+                q?: string;
             };
             header?: never;
             path: {

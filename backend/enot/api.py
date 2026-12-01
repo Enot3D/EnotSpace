@@ -177,6 +177,13 @@ def public_catalog(request: Request, slug: c.Slug, page: Page):
         return scope.list(t.catalog, t.catalog.c.published.is_(True), **page.model_dump())
 
 
+@public.get("/{slug}/catalog/{product_id}", response_model=c.CatalogView)
+def public_product(request: Request, slug: c.Slug, product_id: UUID):
+    request.app.state.limit("public_ip", peer(request), 120)
+    with workspace(request, slug, None, ()) as scope:
+        return scope.get(t.catalog, product_id, t.catalog.c.published.is_(True))
+
+
 @space.get("/storefront", response_model=c.StorefrontView)
 def get_storefront(request: Request, slug: c.Slug, actor: Actor):
     with workspace(request, slug, actor, MANAGEMENT) as scope:
@@ -320,7 +327,9 @@ def edit_product(
 @public.post(
     "/{slug}/requests", response_model=c.RequestView, response_model_exclude_unset=True, status_code=201
 )
-def submit_request(request: Request, slug: c.Slug, actor: Actor, key: Key, body: c.RequestInput):
+def submit_request(
+    request: Request, slug: c.Slug, actor: Actor, key: Key, body: c.RequestInput, draft: bool = False
+):
     request.app.state.limit("customer_submission", actor.uid, 12)
 
     def apply(scope):
@@ -328,10 +337,40 @@ def submit_request(request: Request, slug: c.Slug, actor: Actor, key: Key, body:
             fail(404, "storefront_closed")
         if not scope.one(t.members, t.members.c.uid == actor.uid):
             scope.add(t.members, uid=actor.uid, role="customer")
-        return flow.create_request(scope, body)
+        return flow.create_request(scope, body, draft=draft)
 
     return command(
-        request, slug, actor, PUBLIC_CUSTOMER, key, "request.create", body, apply, public_customer=True
+        request,
+        slug,
+        actor,
+        PUBLIC_CUSTOMER,
+        key,
+        "request.draft" if draft else "request.create",
+        body,
+        apply,
+        public_customer=True,
+    )
+
+
+@public.post("/{slug}/requests/{request_id}/submit", response_model=c.RequestView)
+def confirm_draft(
+    request: Request, slug: c.Slug, request_id: UUID, actor: Actor, key: Key, body: c.DraftSubmit
+):
+    def apply(scope):
+        if not one_settings(scope)["public"]:
+            fail(404, "storefront_closed")
+        return flow.submit_draft(scope, request_id, body)
+
+    return command(
+        request,
+        slug,
+        actor,
+        PUBLIC_CUSTOMER,
+        key,
+        f"request.submit:{request_id}",
+        body,
+        apply,
+        public_customer=True,
     )
 
 
@@ -455,9 +494,23 @@ def approve_quote(
 
 
 @space.get("/orders", response_model=list[c.OrderView], response_model_exclude_unset=True)
-def list_orders(request: Request, slug: c.Slug, actor: Actor, page: Page, status: str | None = None):
+def list_orders(
+    request: Request,
+    slug: c.Slug,
+    actor: Actor,
+    page: Page,
+    status: str | None = None,
+    nesting: bool = False,
+):
     with workspace(request, slug, actor, PRODUCTION) as scope:
         filters = [t.orders.c.archived.is_(False)]
+        if nesting:
+            filters.extend(
+                (
+                    t.orders.c.request_id.is_not(None),
+                    t.orders.c.status.in_(("confirmed", "planned", "production", "quality")),
+                )
+            )
         if status:
             filters.append(t.orders.c.status == status)
         return [
@@ -559,10 +612,11 @@ def list_jobs(
     order_id: UUID | None = None,
     start: c.AwareDatetime | None = None,
     end: c.AwareDatetime | None = None,
+    status: str | None = None,
 ):
     if start and end and start >= end:
         fail(422, "invalid_calendar_range")
-    filters = []
+    filters = [t.jobs.c.status == status] if status else []
     if order_id:
         filters.append(t.jobs.c.order_id == order_id)
     if start:

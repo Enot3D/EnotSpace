@@ -10,7 +10,7 @@ REFERENCE_FORMATS = {"png", "jpg", "pdf"}
 MAX_TOTAL_CENTS = 10**12
 
 
-def create_request(scope, data):
+def create_request(scope, data, *, draft=False):
     if scope.role == "customer":
         if data.client_id is not None:
             fail(403, "client_selection_forbidden")
@@ -59,6 +59,7 @@ def create_request(scope, data):
         t.requests,
         **values,
         client_id=client["id"],
+        status="draft" if draft else "received",
         manual_review=review,
         estimate_cents=estimate,
         auto_slicing_allowed=data.kind == "model" and not data.responsible_part and (data.load or 0) < 4,
@@ -66,6 +67,12 @@ def create_request(scope, data):
     for asset in attachments:
         scope.change(t.assets, asset["id"], request_id=row["id"])
     scope.event("request.create", row["id"], kind=row["kind"])
+    if not draft:
+        notify_request_received(scope, row["id"])
+    return row
+
+
+def notify_request_received(scope, request_id):
     recipients = scope.conn.scalars(
         sa.select(t.members.c.uid).where(
             scope.filter(t.members),
@@ -74,8 +81,23 @@ def create_request(scope, data):
         )
     ).all()
     for recipient in recipients:
-        scope.notify(recipient, "request.received", row["id"])
-    return row
+        scope.notify(recipient, "request.received", request_id)
+
+
+def submit_draft(scope, request_id, data):
+    row = customer_resource(scope, t.requests, request_id)
+    require_revision(row, data.revision)
+    if row["status"] != "draft":
+        fail(409, "request_already_submitted")
+    if row["catalog_id"] and not scope.one(
+        t.catalog, t.catalog.c.id == row["catalog_id"], t.catalog.c.published.is_(True)
+    ):
+        fail(409, "catalog_item_unavailable")
+    status = "review" if row["kind"] == "model" and data.defer_estimate else "received"
+    result = scope.change(t.requests, request_id, status=status)
+    scope.event("request.submitted", request_id)
+    notify_request_received(scope, request_id)
+    return result
 
 
 def review_request(scope, request_id, data):
