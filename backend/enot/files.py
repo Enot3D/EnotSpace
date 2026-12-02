@@ -114,9 +114,6 @@ def asset_access(scope, asset_id):
 def upload(request, slug, actor, key, filename, format_name, contents):
     digest = hashlib.sha256(contents).hexdigest()
     with workspace(request, slug, actor, PUBLIC_AND_STAFF, write=True, public_customer=True) as scope:
-        is_replay = (
-            scope.one(t.receipts, t.receipts.c.actor == scope.uid, t.receipts.c.key == key) is not None
-        )
 
         def allocate():
             if scope.role == "customer" and not scope.one(t.settings, t.settings.c.public.is_(True)):
@@ -147,20 +144,15 @@ def upload(request, slug, actor, key, filename, format_name, contents):
 
         recorded = scope.command(key, "asset.upload", [filename, len(contents), digest], allocate)
         asset = scope.get(t.assets, UUID(recorded["id"]))
-        if is_replay:
-            if asset["state"] == "uploading":
-                fail(409, "upload_pending")
-            return asset
-
-    try:
-        request.app.state.storage.put(file_key(asset, quarantine=True), contents)
-    except (BotoCoreError, ClientError):
-        fail(503, "storage_unavailable")
 
     with workspace(request, slug, actor, PUBLIC_AND_STAFF, write=True, public_customer=True) as scope:
         current = scope.get(t.assets, asset["id"])
         if current["state"] != "uploading":
-            fail(409, "upload_expired")
+            return current
+        try:
+            request.app.state.storage.put(file_key(current, quarantine=True), contents)
+        except (BotoCoreError, ClientError):
+            fail(503, "storage_unavailable")
         result = scope.change(t.assets, asset["id"], state="pending")
         scope.add(t.queue, asset_id=asset["id"], kind="validate")
         expiry = scope.one(t.queue, t.queue.c.asset_id == asset["id"], t.queue.c.kind == "expire_upload")
@@ -253,7 +245,7 @@ def list_files(request: Request, slug: c.Slug, request_id: UUID, actor: Actor):
         customer_resource(scope, t.requests, request_id)
         if scope.role == "operator" and not scope.one(t.orders, t.orders.c.request_id == request_id):
             fail(404, "resource_not_found")
-        return scope.list(t.assets, t.assets.c.request_id == request_id, limit=10)
+        return scope.list(t.assets, t.assets.c.request_id == request_id, limit=30)
 
 
 @router.get("/v1/studios/{slug}/files/{asset_id}", response_model=c.FileInfo)
@@ -354,13 +346,15 @@ def attach_files(
         def apply():
             current = customer_resource(scope, t.requests, request_id)
             require_revision(current, body.revision)
-            if current["status"] not in {"received", "review"}:
+            if current["status"] not in {"draft", "received", "review"}:
                 fail(409, "request_closed")
-            existing = scope.list(t.assets, t.assets.c.request_id == request_id, limit=10)
-            if (
-                len(set(body.asset_ids)) != len(body.asset_ids)
-                or len(existing) + len(body.asset_ids) > 10
-            ):
+            existing = scope.list(t.assets, t.assets.c.request_id == request_id, limit=30)
+            old = next((row for row in existing if row["id"] == body.replace_id), None)
+            if body.replace_id and (not old or old["state"] != "rejected" or len(body.asset_ids) != 1):
+                fail(422, "invalid_attachment_replacement")
+            if len(set(body.asset_ids)) != len(body.asset_ids) or len(existing) + len(
+                body.asset_ids
+            ) - bool(old) > (30 if current["positions"] else 10):
                 fail(422, "attachment_limit")
             rows = [
                 scope.get(
@@ -373,7 +367,27 @@ def attach_files(
             ]
             if any(row["state"] not in {"pending", "ready"} for row in rows):
                 fail(409, "attachment_unavailable")
-            scope.change(t.requests, request_id)
+            positions = current["positions"]
+            if old:
+                if old["format"] in {"stl", "obj", "3mf"} and rows[0]["format"] not in {
+                    "stl",
+                    "obj",
+                    "3mf",
+                }:
+                    fail(422, "invalid_attachment_replacement")
+                if old["format"] not in {"stl", "obj", "3mf"} and rows[0]["format"] in {
+                    "stl",
+                    "obj",
+                    "3mf",
+                }:
+                    fail(422, "invalid_attachment_replacement")
+                for position in positions:
+                    position["asset_ids"] = [
+                        str(rows[0]["id"]) if asset_id == str(old["id"]) else asset_id
+                        for asset_id in position["asset_ids"]
+                    ]
+                scope.change(t.assets, old["id"], request_id=None)
+            scope.change(t.requests, request_id, positions=positions)
             result = [scope.change(t.assets, row["id"], request_id=request_id) for row in rows]
             scope.event("asset.attach", request_id, asset_ids=body.asset_ids)
             return result

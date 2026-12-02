@@ -84,6 +84,16 @@ sa.Index(
     members.c.uid,
     postgresql_where=sa.and_(members.c.active, members.c.role != "customer"),
 )
+staff_invites = scoped(
+    "staff_invites",
+    C("created_by", sa.String(128), nullable=False),
+    C("email", sa.String(254)),
+    C("role", sa.String(16), nullable=False),
+    C("expires_at", TS, nullable=False),
+    C("used_at", TS),
+    C("revoked_at", TS),
+    check("role IN ('admin','manager','operator')", "role"),
+)
 clients = scoped(
     "clients",
     C("uid", sa.String(128)),
@@ -104,6 +114,12 @@ settings = scoped(
     revision(),
     sa.UniqueConstraint("studio_id"),
     check("currency = 'RUB'", "currency"),
+)
+sa.Index(
+    "ix_settings_public_name_studio",
+    settings.c.name,
+    settings.c.studio_id,
+    postgresql_where=settings.c.public,
 )
 subscriptions = scoped(
     "subscriptions",
@@ -136,6 +152,7 @@ requests = scoped(
     C("detail", sa.SmallInteger),
     C("color", sa.String(48)),
     C("quantity", sa.Integer, nullable=False),
+    C("positions", JSONB, nullable=False, server_default="[]"),
     C("comment", sa.String(4000), nullable=False),
     C("manual_review", sa.Boolean, nullable=False),
     C("auto_slicing_allowed", sa.Boolean),
@@ -239,6 +256,12 @@ jobs = scoped(
     C("started_at", TS),
     C("finished_at", TS),
     C("profile", JSONB, nullable=False),
+    C("retry_of", U),
+    ref("retry_of", "production_jobs"),
+    C("actual_seconds", sa.Integer),
+    C("actual_labor_minutes", sa.Integer),
+    C("cost_rates", JSONB, nullable=False, server_default="{}"),
+    sa.UniqueConstraint("studio_id", "retry_of"),
     revision(),
     check("status IN ('queued','running','quality','done','failed','cancelled')", "status"),
 )

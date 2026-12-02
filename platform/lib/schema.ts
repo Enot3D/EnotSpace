@@ -261,6 +261,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/staff-invites/{slug}/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Accept Staff Invite */
+        post: operations["accept_staff_invite_v1_staff_invites__slug__accept_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/studios/{slug}/me": {
         parameters: {
             query?: never;
@@ -342,6 +359,41 @@ export interface paths {
         /** Edit Member */
         put: operations["edit_member_v1_studios__slug__members__member_id__put"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/studios/{slug}/invitations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Staff Invites */
+        get: operations["list_staff_invites_v1_studios__slug__invitations_get"];
+        put?: never;
+        /** Create Staff Invite */
+        post: operations["create_staff_invite_v1_studios__slug__invitations_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/studios/{slug}/invitations/{invite_id}/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Revoke Staff Invite */
+        post: operations["revoke_staff_invite_v1_studios__slug__invitations__invite_id__revoke_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -629,6 +681,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/studios/{slug}/jobs/{job_id}/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Retry Job */
+        post: operations["retry_job_v1_studios__slug__jobs__job_id__retry_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/studios/{slug}/materials": {
         parameters: {
             query?: never;
@@ -676,6 +745,23 @@ export interface paths {
         put?: never;
         /** Add Movement */
         post: operations["add_movement_v1_studios__slug__materials__material_id__movements_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/studios/{slug}/materials/with-stock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add Material With Stock */
+        post: operations["add_material_with_stock_v1_studios__slug__materials_with_stock_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1008,6 +1094,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/studios/{slug}/engineering/readiness": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Engineering Readiness */
+        get: operations["engineering_readiness_v1_studios__slug__engineering_readiness_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/studios/{slug}/engineering/templates": {
         parameters: {
             query?: never;
@@ -1332,6 +1435,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/public/{slug}/request-options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Request Options */
+        get: operations["request_options_v1_public__slug__request_options_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/public/{slug}/requests/{request_id}/engineering/analyze": {
         parameters: {
             query?: never;
@@ -1430,6 +1550,8 @@ export interface components {
         AttachFiles: {
             /** Revision */
             revision: number;
+            /** Replace Id */
+            replace_id?: string | null;
             /** Asset Ids */
             asset_ids: string[];
         };
@@ -1751,6 +1873,16 @@ export interface components {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
         };
+        /** JobConsumption */
+        JobConsumption: {
+            /**
+             * Material Id
+             * Format: uuid
+             */
+            material_id: string;
+            /** Quantity */
+            quantity: number | string;
+        };
         /** JobCreate */
         JobCreate: {
             /**
@@ -1780,6 +1912,12 @@ export interface components {
              * @default
              */
             reason?: string;
+            /** Actual Seconds */
+            actual_seconds?: number | null;
+            /** Actual Labor Minutes */
+            actual_labor_minutes?: number | null;
+            /** Consumption */
+            consumption?: components["schemas"]["JobConsumption"][];
         };
         /** JobView */
         JobView: {
@@ -1793,6 +1931,17 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            /** Retry Of */
+            retry_of?: string | null;
+            /**
+             * Retried
+             * @default false
+             */
+            retried?: boolean;
+            /** Actual Seconds */
+            actual_seconds?: number | null;
+            /** Actual Labor Minutes */
+            actual_labor_minutes?: number | null;
             /**
              * Order Id
              * Format: uuid
@@ -1960,6 +2109,23 @@ export interface components {
             unit_cost_cents?: number | null;
             /** Revision */
             revision: number;
+        };
+        /** MaterialWithStock */
+        MaterialWithStock: {
+            /** Name */
+            name: string;
+            /**
+             * Unit
+             * @enum {string}
+             */
+            unit: "g" | "ml" | "pcs";
+            /**
+             * Unit Cost Cents
+             * @default 0
+             */
+            unit_cost_cents?: number;
+            /** Initial Stock */
+            initial_stock?: number | string | null;
         };
         /** MaterialWrite */
         MaterialWrite: {
@@ -2222,6 +2388,7 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            preview?: components["schemas"]["FileInfo"] | null;
             /** Request Id */
             request_id: string | null;
             /** Title */
@@ -2606,6 +2773,12 @@ export interface components {
         /** RequestInput */
         RequestInput: {
             /**
+             * Unit
+             * @default auto
+             * @enum {string}
+             */
+            unit?: "auto" | "micron" | "millimeter" | "centimeter" | "inch" | "foot" | "meter";
+            /**
              * Kind
              * @enum {string}
              */
@@ -2640,6 +2813,94 @@ export interface components {
             customer?: components["schemas"]["ClientInput"] | null;
             /** Client Id */
             client_id?: string | null;
+            /** Positions */
+            positions?: components["schemas"]["RequestPosition"][];
+        };
+        /** RequestPosition */
+        RequestPosition: {
+            /**
+             * Unit
+             * @default auto
+             * @enum {string}
+             */
+            unit?: "auto" | "micron" | "millimeter" | "centimeter" | "inch" | "foot" | "meter";
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "model" | "reference" | "catalog" | "brief";
+            /**
+             * Priority
+             * @enum {string}
+             */
+            priority: "strength" | "appearance";
+            /** Load */
+            load?: number | null;
+            /** Detail */
+            detail?: number | null;
+            /** Color */
+            color?: string | null;
+            /** Quantity */
+            quantity: number;
+            /**
+             * Comment
+             * @default
+             */
+            comment?: string;
+            /**
+             * Responsible Part
+             * @default false
+             */
+            responsible_part?: boolean;
+            /** Catalog Id */
+            catalog_id?: string | null;
+            /** Asset Ids */
+            asset_ids?: string[];
+        };
+        /** RequestPositionView */
+        RequestPositionView: {
+            /**
+             * Unit
+             * @default auto
+             * @enum {string}
+             */
+            unit?: "auto" | "micron" | "millimeter" | "centimeter" | "inch" | "foot" | "meter";
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "model" | "reference" | "catalog" | "brief";
+            /**
+             * Priority
+             * @enum {string}
+             */
+            priority: "strength" | "appearance";
+            /** Load */
+            load?: number | null;
+            /** Detail */
+            detail?: number | null;
+            /** Color */
+            color?: string | null;
+            /** Quantity */
+            quantity: number;
+            /**
+             * Comment
+             * @default
+             */
+            comment?: string;
+            /**
+             * Responsible Part
+             * @default false
+             */
+            responsible_part?: boolean;
+            /** Catalog Id */
+            catalog_id?: string | null;
+            /** Asset Ids */
+            asset_ids?: string[];
+            /** Name */
+            name: string;
+            /** Estimate Cents */
+            estimate_cents?: number | null;
         };
         /** RequestView */
         RequestView: {
@@ -2653,6 +2914,11 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            preview?: components["schemas"]["FileInfo"] | null;
+            /** Name */
+            name?: string | null;
+            /** Positions */
+            positions?: components["schemas"]["RequestPositionView"][];
             /**
              * Client Id
              * Format: uuid
@@ -2718,6 +2984,11 @@ export interface components {
             remaining: string;
             /** Consumed */
             consumed: string;
+        };
+        /** Revision */
+        Revision: {
+            /** Revision */
+            revision: number;
         };
         /** SaveQuote */
         SaveQuote: {
@@ -2786,6 +3057,80 @@ export interface components {
              * @default 3
              */
             base_margin_mm?: number;
+        };
+        /** StaffInviteAccept */
+        StaffInviteAccept: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Proof */
+            proof: string;
+        };
+        /** StaffInviteCreated */
+        StaffInviteCreated: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Role */
+            role: string;
+            /** Email */
+            email: string | null;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /** Used At */
+            used_at: string | null;
+            /** Revoked At */
+            revoked_at: string | null;
+            /** Proof */
+            proof: string;
+        };
+        /** StaffInviteInput */
+        StaffInviteInput: {
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "admin" | "manager" | "operator";
+            /** Email */
+            email?: string | null;
+        };
+        /** StaffInviteView */
+        StaffInviteView: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Role */
+            role: string;
+            /** Email */
+            email: string | null;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /** Used At */
+            used_at: string | null;
+            /** Revoked At */
+            revoked_at: string | null;
         };
         /** StaffOrderInput */
         StaffOrderInput: {
@@ -3069,6 +3414,8 @@ export interface components {
         };
         /** Technical */
         Technical: {
+            /** Model Asset Id */
+            model_asset_id?: string | null;
             /**
              * Technology
              * @enum {string}
@@ -3670,6 +4017,43 @@ export interface operations {
             };
         };
     };
+    accept_staff_invite_v1_staff_invites__slug__accept_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StaffInviteAccept"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudioView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_membership_v1_studios__slug__me_get: {
         parameters: {
             query?: never;
@@ -3897,6 +4281,112 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MemberView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_staff_invites_v1_studios__slug__invitations_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                offset?: number;
+                q?: string;
+            };
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffInviteView"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_staff_invite_v1_studios__slug__invitations_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StaffInviteInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffInviteCreated"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    revoke_staff_invite_v1_studios__slug__invitations__invite_id__revoke_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                slug: string;
+                invite_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffInviteView"];
                 };
             };
             /** @description Validation Error */
@@ -4823,6 +5313,44 @@ export interface operations {
             };
         };
     };
+    retry_job_v1_studios__slug__jobs__job_id__retry_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                slug: string;
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Revision"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_materials_v1_studios__slug__materials_get: {
         parameters: {
             query?: {
@@ -4994,6 +5522,43 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MovementView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_material_with_stock_v1_studios__slug__materials_with_stock_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MaterialWithStock"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MaterialView"];
                 };
             };
             /** @description Validation Error */
@@ -5783,6 +6348,37 @@ export interface operations {
             };
         };
     };
+    engineering_readiness_v1_studios__slug__engineering_readiness_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     templates_v1_studios__slug__engineering_templates_get: {
         parameters: {
             query?: never;
@@ -6481,6 +7077,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": string[];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    request_options_v1_public__slug__request_options_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
                 };
             };
             /** @description Validation Error */

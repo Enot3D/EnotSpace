@@ -1,9 +1,11 @@
+import hmac
 from datetime import timedelta
+from time import perf_counter
 from typing import Annotated
 from uuid import UUID
 
 import sqlalchemy as sa
-from fastapi import APIRouter, Query, Request
+from fastapi import APIRouter, Query, Request, Response
 from sqlalchemy.dialects.postgresql import insert
 
 from . import contracts as c
@@ -131,34 +133,25 @@ def list_member_studios(request: Request, actor: Actor):
         return []
     with request.app.state.db.begin() as conn:
         conn.execute(sa.select(sa.func.set_config("enot.discovery_uid", actor.uid, True)))
-        studios = conn.execute(
-            sa.select(t.studios.c.id, t.studios.c.slug, t.members.c.role)
+        query = (
+            sa.select(t.studios.c.id, t.studios.c.slug, t.settings.c.name, t.members.c.role)
             .join(t.members, t.members.c.studio_id == t.studios.c.id)
+            .join(t.settings, t.settings.c.studio_id == t.studios.c.id)
             .where(
                 t.members.c.uid == actor.uid,
                 t.members.c.active.is_(True),
-                t.members.c.role.in_(PRODUCTION),
+                t.members.c.role != "customer",
             )
             .order_by(t.studios.c.created_at, t.studios.c.slug)
-        ).all()
-        conn.execute(sa.select(sa.func.set_config("enot.discovery_uid", "", True)))
-        result = []
-        for studio_id, slug, role in studios:
-            set_tenant(conn, studio_id)
-            result.append(
-                {
-                    "id": studio_id,
-                    "slug": slug,
-                    "name": one_settings(Scope(conn, studio_id))["name"],
-                    "role": role,
-                }
-            )
-        return result
+        )
+        return conn.execute(query).mappings().all()
 
 
 @public.get("/storefronts", response_model=list[c.StorefrontListing])
-def list_public_storefronts(request: Request, page: Page):
+def list_public_storefronts(request: Request, page: Page, response: Response):
+    response.headers["Cache-Control"] = "public, max-age=15, s-maxage=30"
     request.app.state.limit("public_ip", peer(request), 120)
+    started = perf_counter()
     with request.app.state.db.begin() as conn:
         conn.execute(sa.select(sa.func.set_config("enot.discover_storefronts", "on", True)))
         query = (
@@ -169,7 +162,9 @@ def list_public_storefronts(request: Request, page: Page):
             .offset(page.offset)
             .limit(page.limit)
         )
-        return conn.execute(query).mappings().all()
+        rows = conn.execute(query).mappings().all()
+    response.headers["Server-Timing"] = f"db;dur={(perf_counter() - started) * 1000:.2f}"
+    return rows
 
 
 @space.get("/me", response_model=c.StudioView)
@@ -264,6 +259,109 @@ def edit_member(
         return result
 
     return command(request, slug, actor, FINANCE, key, f"member.update:{member_id}", body, apply)
+
+
+def invitation_proof(request, row):
+    secret = request.app.state.config.file_link_secret.get_secret_value().encode()
+    if len(secret) < 32:
+        fail(503, "invitation_unavailable")
+    message = f"enot:invite:v1:{row['studio_id']}:{row['id']}".encode()
+    return hmac.digest(secret, message, "sha256").hex()
+
+
+@space.post("/invitations", response_model=c.StaffInviteCreated, status_code=201)
+def create_staff_invite(
+    request: Request, slug: c.Slug, actor: Actor, key: Key, body: c.StaffInviteInput
+):
+    def apply(scope):
+        member_permissions(scope, body.role)
+        row = scope.add(
+            t.staff_invites,
+            email=body.email.casefold() if body.email else None,
+            role=body.role,
+            created_by=actor.uid,
+            expires_at=now() + timedelta(days=7),
+        )
+        scope.event("member.invitation", row["id"], role=row["role"])
+        return row
+
+    row = command(request, slug, actor, FINANCE, key, "member.invitation", body, apply)
+    return row | {"proof": invitation_proof(request, row)}
+
+
+@space.get("/invitations", response_model=list[c.StaffInviteView])
+def list_staff_invites(request: Request, slug: c.Slug, actor: Actor, page: Page):
+    with workspace(request, slug, actor, FINANCE) as scope:
+        filters = [t.staff_invites.c.role != "admin"] if scope.role != "owner" else []
+        return scope.list(t.staff_invites, *filters, limit=page.limit, offset=page.offset)
+
+
+@space.post("/invitations/{invite_id}/revoke", response_model=c.StaffInviteView)
+def revoke_staff_invite(request: Request, slug: c.Slug, actor: Actor, key: Key, invite_id: UUID):
+    def apply(scope):
+        row = scope.get(t.staff_invites, invite_id)
+        member_permissions(scope, row["role"])
+        if row["used_at"]:
+            fail(409, "invitation_used")
+        scope.event("member.invitation_revoked", invite_id)
+        return scope.change(t.staff_invites, invite_id, revoked_at=row["revoked_at"] or now())
+
+    return command(
+        request, slug, actor, FINANCE, key, f"member.invitation_revoke:{invite_id}", {}, apply
+    )
+
+
+@cloud.post("/staff-invites/{slug}/accept", response_model=c.StudioView)
+def accept_staff_invite(
+    request: Request, slug: c.Slug, actor: Actor, key: Key, body: c.StaffInviteAccept
+):
+    if not actor.verified_email or actor.anonymous:
+        fail(403, "verified_account_required")
+    request.app.state.limit("invitation_accept", actor.uid, 15)
+    with request.app.state.db.begin() as conn:
+        studio_id = conn.scalar(sa.select(t.studios.c.id).where(t.studios.c.slug == slug))
+        if not studio_id:
+            fail(404, "invitation_unavailable")
+        lock_studio_key(conn, studio_id)
+        set_tenant(conn, studio_id)
+        scope = Scope(conn, studio_id, actor.uid)
+
+        def apply():
+            invite = scope.one(t.staff_invites, t.staff_invites.c.id == body.id)
+            if not invite or not hmac.compare_digest(invitation_proof(request, invite), body.proof):
+                fail(404, "invitation_unavailable")
+            if invite["used_at"] or invite["revoked_at"] or invite["expires_at"] <= now():
+                fail(409, "invitation_unavailable")
+            if invite["email"] and invite["email"] != (actor.email or "").casefold():
+                fail(403, "invitation_email_mismatch")
+            creator = scope.one(
+                t.members, t.members.c.uid == invite["created_by"], t.members.c.active.is_(True)
+            )
+            if (
+                not creator
+                or creator["role"] not in FINANCE
+                or (invite["role"] == "admin" and creator["role"] != "owner")
+            ):
+                fail(409, "invitation_unavailable")
+            member = scope.one(t.members, t.members.c.uid == actor.uid)
+            if member and (
+                member["role"] in MANAGEMENT or member["active"] and member["role"] == "operator"
+            ):
+                fail(409, "membership_exists")
+            if member:
+                scope.change(t.members, member["id"], role=invite["role"], active=True)
+            else:
+                scope.add(t.members, uid=actor.uid, role=invite["role"])
+            scope.change(t.staff_invites, invite["id"], used_at=now())
+            scope.event("member.invitation_accepted", invite["id"], role=invite["role"])
+            return {
+                "id": studio_id,
+                "slug": slug,
+                "name": one_settings(scope)["name"],
+                "role": invite["role"],
+            }
+
+        return scope.command(key, f"member.invitation_accept:{body.id}", body, apply)
 
 
 @space.get("/clients", response_model=list[c.ClientView], response_model_exclude_unset=True)
@@ -426,7 +524,9 @@ def list_customer_requests(request: Request, slug: c.Slug, actor: Actor, page: P
         client = own_client(scope)
         if not client:
             return []
-        return scope.list(t.requests, t.requests.c.client_id == client["id"], **page.model_dump())
+        rows = scope.list(t.requests, t.requests.c.client_id == client["id"], **page.model_dump())
+        previews = flow.request_previews(scope, [row["id"] for row in rows])
+        return [flow.request_view(scope, row) | {"preview": previews.get(row["id"])} for row in rows]
 
 
 @space.get("/requests/{request_id}", response_model=c.RequestView, response_model_exclude_unset=True)
@@ -558,9 +658,10 @@ def list_own_orders(request: Request, slug: c.Slug, actor: Actor, page: Page):
         client = own_client(scope)
         if not client:
             return []
+        rows = scope.list(t.orders, t.orders.c.client_id == client["id"], **page.model_dump())
+        previews = flow.request_previews(scope, [row["request_id"] for row in rows if row["request_id"]])
         return [
-            flow.order_view(scope, row)
-            for row in scope.list(t.orders, t.orders.c.client_id == client["id"], **page.model_dump())
+            flow.order_view(scope, row) | {"preview": previews.get(row["request_id"])} for row in rows
         ]
 
 
@@ -573,7 +674,9 @@ def get_order(request: Request, slug: c.Slug, order_id: UUID, actor: Actor):
 @public.get("/{slug}/orders/{order_id}", response_model=c.OrderView, response_model_exclude_unset=True)
 def get_customer_order(request: Request, slug: c.Slug, order_id: UUID, actor: Actor):
     with workspace(request, slug, actor, ALL_ROLES, public_customer=True) as scope:
-        return flow.order_view(scope, customer_resource(scope, t.orders, order_id), detailed=True)
+        order = customer_resource(scope, t.orders, order_id)
+        preview = flow.request_previews(scope, [order["request_id"]]).get(order["request_id"])
+        return flow.order_view(scope, order, detailed=True) | {"preview": preview}
 
 
 @space.put("/orders/{order_id}", response_model=c.OrderView, response_model_exclude_unset=True)
@@ -595,7 +698,11 @@ def edit_order(
 def change_order_status(
     request: Request, slug: c.Slug, order_id: UUID, actor: Actor, key: Key, body: c.OrderTransition
 ):
-    roles = FINANCE if body.status == "cancelled" else MANAGEMENT
+    roles = (
+        FINANCE
+        if body.status == "cancelled"
+        else (PRODUCTION if body.status in {"quality", "ready", "completed"} else MANAGEMENT)
+    )
     return command(
         request,
         slug,
@@ -663,7 +770,21 @@ def list_jobs(
     if end:
         filters.append(t.jobs.c.scheduled_at < end)
     with workspace(request, slug, actor, PRODUCTION) as scope:
-        return scope.list(t.jobs, *filters, **page.model_dump())
+        rows = scope.list(t.jobs, *filters, **page.model_dump())
+        failed = [row["id"] for row in rows if row["status"] == "failed"]
+        retried = (
+            set(
+                scope.conn.scalars(
+                    sa.select(t.jobs.c.retry_of).where(
+                        scope.filter(t.jobs),
+                        t.jobs.c.retry_of.in_(failed),
+                    )
+                )
+            )
+            if failed
+            else set()
+        )
+        return [row | {"retried": row["id"] in retried} for row in rows]
 
 
 @space.post("/jobs", response_model=c.JobView, status_code=201)
@@ -693,6 +814,20 @@ def change_job_status(
         f"job.transition:{job_id}",
         body,
         lambda scope: flow.transition_job(scope, job_id, body),
+    )
+
+
+@space.post("/jobs/{job_id}/retry", response_model=c.JobView, status_code=201)
+def retry_job(request: Request, slug: c.Slug, job_id: UUID, actor: Actor, key: Key, body: c.Revision):
+    return command(
+        request,
+        slug,
+        actor,
+        PRODUCTION,
+        key,
+        f"job.retry:{job_id}",
+        body,
+        lambda scope: flow.retry_job(scope, job_id, body.revision),
     )
 
 
@@ -741,6 +876,30 @@ def list_movements(request: Request, slug: c.Slug, material_id: UUID, actor: Act
     with workspace(request, slug, actor, MANAGEMENT) as scope:
         scope.get(t.materials, material_id)
         return scope.list(t.movements, t.movements.c.material_id == material_id, **page.model_dump())
+
+
+@space.post("/materials/with-stock", response_model=c.MaterialView, status_code=201)
+def add_material_with_stock(
+    request: Request, slug: c.Slug, actor: Actor, key: Key, body: c.MaterialWithStock
+):
+    def apply(scope):
+        row = create_record(
+            scope, t.materials, c.MaterialInput(**body.model_dump(exclude={"initial_stock"}))
+        )
+        if body.initial_stock:
+            flow.receive_stock(
+                scope,
+                row["id"],
+                c.StockMovement(
+                    quantity=body.initial_stock,
+                    kind="receipt",
+                    reason="Начальный остаток",
+                ),
+            )
+            row = scope.get(t.materials, row["id"])
+        return row
+
+    return command(request, slug, actor, FINANCE, key, "material.create_with_stock", body, apply)
 
 
 @space.post("/materials/{material_id}/movements", response_model=c.MovementView, status_code=201)

@@ -19,10 +19,19 @@ const errors: Record<string, string> = {
   file_too_large: 'Файл превышает допустимый размер.',
   unsupported_format: 'Формат файла не поддерживается.',
   invalid_filename: 'Имя файла не поддерживается. Переименуйте файл и повторите загрузку.',
+  attachment_unavailable: 'Один из файлов не прошёл проверку или стал недоступен. Замените файл и повторите.',
+  catalog_item_unavailable: 'Изделие сняли с витрины. Выберите другое.',
+  production_incomplete: 'Завершите все задания и обработайте брак перед передачей заказа.',
+  production_unavailable: 'Проверьте, что заказ переведён в производство и принтер доступен.',
+  printer_busy: 'На этом принтере уже выполняется задание.',
+  insufficient_stock: 'Материала на свободном остатке недостаточно.',
   model_not_ready: 'Модель ещё проверяется.',
   quote_expired: 'Срок предложения истёк. Запросите новую смету.',
   slug_taken: 'Этот адрес студии уже занят.',
   engineering_queue_full: 'Очередь расчёта заполнена. Повторите чуть позже.',
+  invitation_unavailable: 'Приглашение недоступно. Запросите новую ссылку у владельца.',
+  invitation_email_mismatch: 'Войдите с почтой, на которую выписано приглашение.',
+  membership_exists: 'У этого аккаунта уже есть доступ к студии.',
   request_closed: 'Заявка уже закрыта.',
 };
 
@@ -78,7 +87,7 @@ async function request(path: string, options: Options) {
       signal: options.signal ? AbortSignal.any([options.signal, timeout]) : timeout,
       credentials: 'omit',
       redirect: 'error',
-      cache: 'no-store',
+      cache: path.startsWith('/v1/public/storefronts?') && !options.user ? 'default' : 'no-store',
     });
   };
   let response: Response;
@@ -87,6 +96,7 @@ async function request(path: string, options: Options) {
     if (response.status === 401 && options.user) response = await send(true);
   } catch (error) {
     if (options.signal?.aborted) throw error;
+    if (typeof navigator !== 'undefined' && !navigator.onLine) throw new Error('Нет интернета. Проверьте подключение и повторите действие.');
     if (error instanceof Error && error.name === 'FirebaseError') throw new ApiError(401, 'invalid_token');
     throw new Error('Не удалось связаться с сервисом. Повторите действие.');
   }
@@ -103,13 +113,50 @@ export async function read<T>(path: string, user?: User | null, signal?: AbortSi
   return (await request(path, { user, signal })).json();
 }
 
+const studioRequests = new Map<string, { expires: number; result: Promise<Contract['StudioView'][]> }>();
+const createdStudios = new Map<string, Contract['StudioView']>();
+
+export function rememberStudio(user: User, studio: Contract['StudioView']) {
+  createdStudios.set(user.uid + ':' + studio.slug, studio);
+  studioRequests.delete(user.uid);
+}
+
+export function recentStudio(user: User, slug: string) {
+  return createdStudios.get(user.uid + ':' + slug);
+}
+
+export function memberStudios(user: User) {
+  const cached = studioRequests.get(user.uid);
+  if (cached && cached.expires > Date.now()) return cached.result;
+  const entry = {
+    expires: Number.POSITIVE_INFINITY,
+    result: read<Contract['StudioView'][]>('/v1/studios', user),
+  };
+  studioRequests.set(user.uid, entry);
+  void entry.result.then(() => { entry.expires = Date.now() + 10_000; }, () => {
+    if (studioRequests.get(user.uid) === entry) studioRequests.delete(user.uid);
+  });
+  return entry.result;
+}
+
+export async function readMembership(slug: string, user: User, signal: AbortSignal) {
+  const path = route('studios', slug, '/me');
+  try {
+    return await read<Contract['StudioView']>(path, user, signal);
+  } catch (error) {
+    if (signal.aborted || error instanceof ApiError && error.status < 500) throw error;
+    return read<Contract['StudioView']>(path, user, signal);
+  }
+}
+
 async function digest(value: BufferSource) {
   const hash = await crypto.subtle.digest('SHA-256', value);
   return [...new Uint8Array(hash)].map(byte => byte.toString(16).padStart(2, '0')).join('');
 }
 
-export async function write<T>(path: string, user: User, body: object | File, method: 'POST' | 'PUT' = 'POST'): Promise<T> {
+export async function write<T>(path: string, user: User, body: object | File, method: 'POST' | 'PUT' = 'POST', stableKey?: string): Promise<T> {
   if (body instanceof File && body.size > 50 * 1024 * 1024) throw new ApiError(413, 'file_too_large');
+  if (stableKey) return (await request(path, { user, method, body, key: stableKey })).json();
   const input = body instanceof File ? await digest(await body.arrayBuffer()) : JSON.stringify(body);
   const slot = 'enot-action-' + await digest(new TextEncoder().encode(JSON.stringify([user.uid, method, path, input])));
   const key = sessionStorage.getItem(slot) ?? crypto.randomUUID();
@@ -127,14 +174,19 @@ export async function write<T>(path: string, user: User, body: object | File, me
   }
 }
 
-export async function upload(scope: Scope, slug: string, user: User, file: File) {
-  return write<Contract['FileInfo']>(route(scope, slug, '/files?' + new URLSearchParams({ filename: file.name })), user, file);
+export async function upload(scope: Scope, slug: string, user: User, file: File, key?: string) {
+  return write<Contract['FileInfo']>(route(scope, slug, '/files?' + new URLSearchParams({ filename: file.name })), user, file, 'POST', key);
+}
+
+export async function downloadFile(scope: Scope, slug: string, user: User, file: Contract['FileInfo'], signal?: AbortSignal) {
+  const path = route(scope, slug, `/files/${file.id}/download-link`);
+  const link: Contract['DownloadLink'] = await (await request(path, { user, method: 'POST', signal })).json();
+  const response = await request(link.url, { user, signal });
+  return new File([await response.blob()], file.filename);
 }
 
 export async function download(scope: Scope, slug: string, user: User, file: Contract['FileInfo']) {
-  const link = await write<Contract['DownloadLink']>(route(scope, slug, `/files/${file.id}/download-link`), user, {});
-  const response = await request(link.url, { user });
-  const blob = URL.createObjectURL(await response.blob());
+  const blob = URL.createObjectURL(await downloadFile(scope, slug, user, file));
   const anchor = document.createElement('a');
   anchor.href = blob;
   anchor.download = file.filename;

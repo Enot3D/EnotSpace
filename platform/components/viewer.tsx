@@ -41,7 +41,9 @@ function disposeObject(object: THREE.Object3D) {
   });
 }
 
-export default function Viewer({ file, unit = 'auto', sizeMm }: { file: File; unit?: Unit; sizeMm?: number[] | null }) {
+export default function Viewer({ file, unit = 'auto', sizeMm, onInvalid }: { file: File; unit?: Unit; sizeMm?: number[] | null; onInvalid?: () => void }) {
+  const reportInvalid = useRef(onInvalid);
+  reportInvalid.current = onInvalid;
   const host = useRef<HTMLDivElement>(null);
   const controls = useRef<{ reset: () => void; turn: (radians: number) => void; zoom: (factor: number) => void } | null>(null);
   const [size, setSize] = useState<number[]>();
@@ -60,13 +62,18 @@ export default function Viewer({ file, unit = 'auto', sizeMm }: { file: File; un
       let object: THREE.Object3D | undefined;
       let renderer: THREE.WebGLRenderer | undefined;
       let scene: THREE.Scene | undefined;
+      let parsed = false;
       try {
-        if (file.size > 12 * 1024 * 1024) throw new Error('Файл слишком большой для просмотра на этом устройстве. Загрузку можно продолжить.');
+        if (file.size > 12 * 1024 * 1024) {
+          setError('Файл слишком большой для предпросмотра. Студия сможет проверить его после загрузки.');
+          return;
+        }
         object = await parse(file);
         if (stopped) { disposeObject(object); return; }
         const box = new THREE.Box3().setFromObject(object);
         const dimensions = box.getSize(new THREE.Vector3());
         if (box.isEmpty() || !dimensions.toArray().every(Number.isFinite)) throw new Error('В модели нет геометрии для отображения.');
+        parsed = true;
         setSize(dimensions.toArray());
         object.position.sub(box.getCenter(new THREE.Vector3()));
         const group = new THREE.Group();
@@ -129,6 +136,7 @@ export default function Viewer({ file, unit = 'auto', sizeMm }: { file: File; un
         if (object) disposeObject(object);
         renderer?.dispose();
         renderer?.domElement.remove();
+        if (!stopped && !parsed) reportInvalid.current?.();
         if (!stopped) setError(failure instanceof Error && !failure.message.includes('WebGL') ?
           'Предпросмотр не открылся. Можно отправить файл на проверку.' : '3D-просмотр недоступен в этом браузере.');
       } finally {

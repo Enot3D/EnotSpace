@@ -8,7 +8,7 @@ from enot import contracts as c
 
 Technology = Literal["fdm", "sla"]
 Family = Literal["PLA", "PETG", "ABS", "ASA", "TPU", "resin"]
-ModelUnit = Literal["auto", "micron", "millimeter", "centimeter", "inch", "foot", "meter"]
+ModelUnit = c.ModelUnit
 Mode = Literal["cost", "time", "quality", "balanced"]
 Condition = Literal["outdoors", "heat", "impact", "flexible", "chemical", "food_contact"]
 Code = Annotated[str, StringConstraints(pattern=r"^[a-z0-9][a-z0-9_-]{0,47}$")]

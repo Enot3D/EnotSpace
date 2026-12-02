@@ -103,12 +103,17 @@ def create_app(config=None, *, db=None, verifier=None, limiter=None, storage=Non
     async def response_policy(request, call_next):
         is_upload = request.method == "POST" and request.url.path.endswith("/files")
         if not is_upload and request.method in {"POST", "PUT", "PATCH"}:
+            limit = (
+                512
+                if request.url.path.startswith("/v1/public/") and request.url.path.endswith("/requests")
+                else 256
+            ) * 1024
             declared = request.headers.get("content-length")
             if declared is not None and (
                 not declared.isascii() or not declared.isdigit() or len(declared) > 12
             ):
                 return JSONResponse({"detail": {"code": "invalid_content_length"}}, 400)
-            if declared is not None and int(declared) > 256 * 1024:
+            if declared is not None and int(declared) > limit:
                 return JSONResponse({"detail": {"code": "request_too_large"}}, 413)
             total = 0
             chunks = []
@@ -116,16 +121,20 @@ def create_app(config=None, *, db=None, verifier=None, limiter=None, storage=Non
                 async with asyncio.timeout(15):
                     async for chunk in request.stream():
                         total += len(chunk)
-                        if total > 256 * 1024:
+                        if total > limit:
                             return JSONResponse({"detail": {"code": "request_too_large"}}, 413)
                         chunks.append(chunk)
             except TimeoutError:
                 return JSONResponse({"detail": {"code": "request_timeout"}}, 408)
             # Starlette's cached Request body is passed to the downstream application.
             request._body = b"".join(chunks)
-        response = await call_next(request)
+        try:
+            response = await call_next(request)
+        except Exception as error:  # noqa: BLE001
+            LOGGER.error("Unhandled API request failure: %s", type(error).__name__)
+            response = JSONResponse({"detail": {"code": "internal_error"}}, 500)
         if request.url.path.startswith("/v1/") or request.headers.get("authorization"):
-            response.headers["Cache-Control"] = "private, no-store"
+            response.headers.setdefault("Cache-Control", "private, no-store")
             response.headers["X-Content-Type-Options"] = "nosniff"
         return response
 

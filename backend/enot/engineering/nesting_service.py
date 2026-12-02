@@ -20,6 +20,8 @@ SAFE_AXES = {(1, 2, 3), (1, -2, -3), (1, -3, 2), (1, 3, -2), (-3, 2, 1), (3, 2, 
 
 def approved_process(scope, order, item, asset, line):
     technical = item["technical"]
+    if technical.get("model_asset_id") and technical["model_asset_id"] != str(asset["id"]):
+        fail(409, "nesting_model_differs_from_approved_quote")
     technology = technical.get("technology")
     if technology not in {"fdm", "sla"}:
         fail(409, "nesting_approved_technology_required")
@@ -30,6 +32,9 @@ def approved_process(scope, order, item, asset, line):
         fail(409, "nesting_approved_process_required")
     order_request = scope.get(t.requests, order["request_id"])
 
+    position = next(
+        (item for item in order_request["positions"] if str(asset["id"]) in item["asset_ids"]), None
+    )
     process = technical.get("nesting")
     source = (
         scope.get(t.quotes, order["quote_id"])["technical"].get("engineering")
@@ -90,7 +95,7 @@ def approved_process(scope, order, item, asset, line):
             "asset_sha256": asset["sha256"],
             "format": asset["format"],
             "asset_size_bytes": asset["size_bytes"],
-            "color": order_request["color"],
+            "color": position["color"] if position else order_request["color"],
             "conditions": Calculation.model_validate(settings).model_dump(mode="json"),
         },
         approved_process_data,

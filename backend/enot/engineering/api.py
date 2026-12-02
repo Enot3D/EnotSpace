@@ -18,23 +18,54 @@ ROLES = FINANCE | {"customer"}
 Prefix = "/requests/{request_id}/engineering"
 
 
+def material_colors(scope):
+    available = {
+        str(row["id"])
+        for row in scope.select(scope.rows(t.materials, t.materials.c.on_hand > t.materials.c.reserved))
+    }
+    return sorted(
+        {
+            row["data"]["color"]
+            for row in service.latest(scope, "material")
+            if row["active"] and row["data"]["material_id"] in available
+        }
+    )
+
+
 @public.get("/engineering/colors", response_model=list[str])
 def colors(request: Request, slug: c.Slug):
     request.app.state.limit("public_ip", peer(request), 120)
     with workspace(request, slug, None, ()) as scope:
-        available = {
-            str(row["id"])
-            for row in scope.select(
-                scope.rows(t.materials, t.materials.c.on_hand > t.materials.c.reserved)
-            )
+        return material_colors(scope)
+
+
+@public.get("/request-options")
+def request_options(request: Request, slug: c.Slug):
+    request.app.state.limit("public_ip", peer(request), 120)
+    with workspace(request, slug, None, ()) as scope:
+        return {
+            "colors": material_colors(scope),
+            "max_upload_bytes": request.app.state.config.max_upload_bytes,
         }
-        return sorted(
-            {
-                row["data"]["color"]
-                for row in service.latest(scope, "material")
-                if row["active"] and row["data"]["material_id"] in available
-            }
-        )
+
+
+@space.get("/engineering/readiness")
+def engineering_readiness(request: Request, slug: c.Slug, actor: Actor):
+    with workspace(request, slug, actor, FINANCE) as scope:
+        tariffs = service.latest(scope, "tariff", "default")
+        specs = service.snapshot_candidates(scope, {"color": None}, ec.Calculation(asset_id=UUID(int=0)))
+        ready = [
+            spec["printer"]["code"]
+            for spec in specs
+            if spec["printer"]["data"]["technology"] == "fdm"
+            and spec["printer"]["data"]["calibrated"]
+            and spec["printer"]["data"].get("bed_shape", "rectangle") == "rectangle"
+            and not spec["printer"]["data"].get("excluded_zones_mm")
+        ]
+        return {
+            "tariff": bool(tariffs and tariffs[0]["active"]),
+            "eligible_printers": sorted(set(ready)),
+        }
 
 
 @space.get("/engineering/templates")

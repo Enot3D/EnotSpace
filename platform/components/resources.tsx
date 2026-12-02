@@ -48,7 +48,7 @@ export function Records<T extends RecordRow>({ scope, config, initiallyCreating 
       {config.canCreate && <button type="button" className="button primary" aria-expanded={creating} onClick={() => setCreating(value => !value)}>{creating ? 'Закрыть форму' : config.newLabel}</button>}
     </div>
     {creating && <section className="card"><h2>{config.newLabel}</h2>
-      <CommandForm label="Создать" execute={data => write(scope.base + config.path, scope.user, config.values(data))}
+      <CommandForm label="Создать" draftKey={scope.base + ":" + scope.user.uid + config.path + ":new"} execute={data => write(scope.base + config.path, scope.user, config.values(data))}
         onSuccess={() => { setCreating(false); setPage(0); result.reload(); }}>
         {config.fields()}
       </CommandForm>
@@ -60,7 +60,7 @@ export function Records<T extends RecordRow>({ scope, config, initiallyCreating 
         <h2>{config.name(row)}</h2>{config.summary(row)}
         {config.describe?.(row)}
         {config.canEdit?.(row) && <details className="platform-details"><summary>Редактировать</summary>
-          <CommandForm key={row.revision} label="Сохранить" execute={data =>
+          <CommandForm key={row.revision} label="Сохранить" draftKey={scope.base + ":" + scope.user.uid + config.path + ":" + row.id + ":" + row.revision} execute={data =>
             write(scope.base + config.path + '/' + row.id, scope.user, { ...config.values(data, row), revision: row.revision }, 'PUT')} onSuccess={result.reload}>
             {config.fields(row)}
           </CommandForm>
@@ -173,27 +173,62 @@ export function Clients({ scope }: { scope: Workspace }) {
 }
 
 export function Employees({ scope }: { scope: Workspace }) {
-  const allRoles: [string, string][] = [['admin', 'Администратор'], ['manager', 'Менеджер'], ['operator', 'Оператор'], ['customer', 'Заказчик']];
-  const roles = scope.role === 'owner' ? allRoles : allRoles.filter(([value]) => value !== 'admin');
+  const roles: [string, string][] = [['operator', 'Оператор'], ['manager', 'Менеджер']];
+  if (scope.role === 'owner') roles.push(['admin', 'Администратор']);
+  const list = useLoad(signal => read<Contract['StaffInviteView'][]>(scope.base + '/invitations?limit=50', scope.user, signal), [scope.base, scope.user.uid]);
+  const [invite, setInvite] = useState<{ link: string; email: string }>();
+  const [copied, setCopied] = useState(false);
   return <>
-    <article className="card"><h2>Приглашение сотрудника</h2>
-      <p>Попросите сотрудника войти в ENOT Cloud и передать UID. После назначения роли отправьте ему адрес кабинета студии.</p>
-      <p className="platform-long">Ваш UID {scope.user.uid}</p>
+    <article className="card fields"><h2>Приглашение сотрудника</h2>
+      <p>Оператор работает с заказами, заданиями и расходом материалов. Менеджер также ведёт клиентов и заявки. Администратор управляет расчётами, финансами и доступом.</p>
+      <CommandForm label="Создать ссылку" onSuccess={list.reload} execute={async data => {
+        const email = text(data, 'email');
+        const result = await write<Contract['StaffInviteCreated']>(scope.base + '/invitations', scope.user, {
+          role: text(data, 'role'), email: email || null,
+        });
+        const link = new URL(`/space/${scope.slug}/invite#${result.id}.${result.proof}`, window.location.origin).href;
+        setCopied(false);
+        setInvite({ link, email });
+      }}>
+        <Select title="Роль" name="role" options={roles} />
+        <Input title="Почта сотрудника (необязательно)" name="email" type="email" maxLength={254} />
+        <small>Ссылка действует 7 дней и используется один раз. Если указать почту, принять приглашение сможет владелец этого адреса.</small>
+      </CommandForm>
+      {invite && <div className="fields">
+        <Input title="Ссылка на приглашение" value={invite.link} readOnly onFocus={event => event.currentTarget.select()} />
+        <div className="actions">
+          <button className="button" type="button" onClick={async () => {
+            try { await navigator.clipboard.writeText(invite.link); setCopied(true); } catch { setCopied(false); }
+          }}>Скопировать ссылку</button>
+          {invite.email && <a className="button" href={`mailto:${encodeURIComponent(invite.email)}?subject=${encodeURIComponent('Приглашение в ENOT Space')}&body=${encodeURIComponent(invite.link)}`}>Открыть письмо</a>}
+        </div>
+        {copied && <p role="status">Ссылка скопирована.</p>}
+      </div>}
     </article>
+    <section className="card fields">
+      <h2>История приглашений</h2>
+      <ErrorNotice error={list.error} />
+      {list.loading ? <Loading /> : list.data?.length ? list.data.map(row => {
+        const active = !row.used_at && !row.revoked_at && Date.parse(row.expires_at) > Date.now();
+        return <article className="platform-row" key={row.id}><div>
+          <strong>{row.email || 'Приглашение по ссылке'}</strong>
+          <p>{label(row.role)} · {row.used_at ? 'Принято' : row.revoked_at ? 'Отозвано' : active ? 'Ожидает принятия' : 'Срок истёк'} · {dateTime(row.expires_at)}</p>
+        </div>
+          {active && <CommandForm label="Отозвать приглашение" onSuccess={() => { setInvite(undefined); list.reload(); }}
+            execute={() => write(scope.base + '/invitations/' + row.id + '/revoke', scope.user, {})}>{null}</CommandForm>}
+        </article>;
+      }) : <Empty>Приглашений пока нет.</Empty>}
+    </section>
     <Records<Contract['MemberView']> scope={scope} config={{
       title: 'Сотрудники и доступ', path: '/members', newLabel: 'Предоставить доступ',
-      name: row => short(row.uid), summary: row => <p>{label(row.role)} · <State value={row.active ? 'active' : 'paused'} /></p>,
-      searchable: row => row.uid + ' ' + label(row.role),
-      canCreate: scope.finance, canEdit: row => row.role !== 'owner' && (scope.role === 'owner' || row.role !== 'admin'),
+      name: row => row.uid === scope.user.uid ? 'Вы' : `Аккаунт ${short(row.uid)}`,
+      summary: row => <p>{label(row.role)} · <State value={row.active ? 'active' : 'paused'} /></p>,
+      canEdit: row => !['owner', 'customer'].includes(row.role) && (scope.role === 'owner' || row.role !== 'admin'),
       fields: row => <>
-        {!row && <Input title="Firebase UID" name="uid" maxLength={128} required />}
         <Select title="Роль" name="role" options={roles} defaultValue={row?.role ?? 'operator'} />
-        {row && <label className="check"><input type="checkbox" name="active" defaultChecked={row.active} />Доступ активен</label>}
+        <label className="check"><input type="checkbox" name="active" defaultChecked={row?.active} />Доступ активен</label>
       </>,
-      values: (data, row) => ({
-        role: text(data, 'role'),
-        ...(row ? { active: checked(data, 'active') } : { uid: text(data, 'uid') }),
-      }),
+      values: data => ({ role: text(data, 'role'), active: checked(data, 'active') }),
     }} />
   </>;
 }

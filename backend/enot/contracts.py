@@ -60,6 +60,16 @@ class MemberEdit(Revision):
     active: bool
 
 
+class StaffInviteInput(Input):
+    role: Literal["admin", "manager", "operator"]
+    email: str | None = Field(default=None, max_length=254, pattern=r"^[^\s@]+@[^\s@]+\.[^\s@]+$")
+
+
+class StaffInviteAccept(Input):
+    id: UUID
+    proof: str = Field(pattern=r"^[a-f0-9]{64}$")
+
+
 class ClientInput(Input):
     name: Name
     contact: str | None = Field(default=None, max_length=254)
@@ -80,7 +90,11 @@ class CatalogEdit(CatalogInput, Revision):
     pass
 
 
-class RequestInput(Input):
+ModelUnit = Literal["auto", "micron", "millimeter", "centimeter", "inch", "foot", "meter"]
+
+
+class RequestPosition(Input):
+    unit: ModelUnit = "auto"
     kind: Literal["model", "reference", "catalog", "brief"]
     priority: Literal["strength", "appearance"]
     load: int | None = Field(default=None, ge=0, le=5, strict=True)
@@ -91,8 +105,17 @@ class RequestInput(Input):
     responsible_part: bool = False
     catalog_id: UUID | None = None
     asset_ids: list[UUID] = Field(default_factory=list, max_length=10)
+
+
+class RequestInput(RequestPosition):
     customer: ClientInput | None = None
     client_id: UUID | None = None
+    positions: list[RequestPosition] = Field(default_factory=list, max_length=30)
+
+
+class RequestPositionView(RequestPosition):
+    name: Name
+    estimate_cents: int | None = None
 
 
 class DraftSubmit(Revision):
@@ -122,6 +145,7 @@ class SlaNestingProcess(Input):
 
 
 class Technical(Input):
+    model_asset_id: UUID | None = None
     technology: Literal["fdm", "sla", "other"]
     material_id: UUID | None = None
     layer_height_mm: Decimal | None = Field(default=None, gt=0, le=10, decimal_places=3)
@@ -184,15 +208,27 @@ class JobCreate(Input):
     scheduled_at: AwareDatetime | None = None
 
 
+class JobConsumption(Input):
+    material_id: UUID
+    quantity: Amount
+
+
 class JobTransition(Revision):
     status: Literal["running", "quality", "done", "failed", "cancelled"]
     reason: str = Field(default="", max_length=250)
+    actual_seconds: int | None = Field(default=None, ge=0, le=31_536_000)
+    actual_labor_minutes: int | None = Field(default=None, ge=0, le=525_600)
+    consumption: list[JobConsumption] = Field(default_factory=list, max_length=20)
 
 
 class MaterialInput(Input):
     name: Name
     unit: Literal["g", "ml", "pcs"]
     unit_cost_cents: Cents = 0
+
+
+class MaterialWithStock(MaterialInput):
+    initial_stock: Amount | None = None
 
 
 class MaterialEdit(Revision):
@@ -285,6 +321,18 @@ class MemberView(Row):
     revision: int
 
 
+class StaffInviteView(Row):
+    role: str
+    email: str | None
+    expires_at: datetime
+    used_at: datetime | None
+    revoked_at: datetime | None
+
+
+class StaffInviteCreated(StaffInviteView):
+    proof: str
+
+
 class ClientView(Row):
     name: str
     contact: str | None
@@ -300,6 +348,9 @@ class CatalogView(Row):
 
 
 class RequestView(Row):
+    preview: FileInfo | None = None
+    name: str | None = None
+    positions: list[RequestPositionView] = Field(default_factory=list)
     client_id: UUID
     catalog_id: UUID | None
     kind: str
@@ -347,6 +398,7 @@ class OrderItemView(BaseModel):
 
 
 class OrderView(Row):
+    preview: FileInfo | None = None
     request_id: UUID | None
     title: str
     status: str
@@ -374,6 +426,10 @@ class PrinterView(Row):
 
 
 class JobView(Row):
+    retry_of: UUID | None = None
+    retried: bool = False
+    actual_seconds: int | None = None
+    actual_labor_minutes: int | None = None
     order_id: UUID
     printer_id: UUID
     status: str
@@ -474,6 +530,7 @@ class SubscriptionView(Row):
 
 
 class AttachFiles(Revision):
+    replace_id: UUID | None = None
     asset_ids: list[UUID] = Field(min_length=1, max_length=10)
 
 

@@ -1,4 +1,4 @@
-from decimal import ROUND_HALF_UP
+from decimal import ROUND_HALF_UP, Decimal
 
 import sqlalchemy as sa
 
@@ -24,52 +24,98 @@ def create_request(scope, data, *, draft=False):
             fail(422, "client_selection_required")
         client = scope.get(t.clients, data.client_id)
 
-    if len(set(data.asset_ids)) != len(data.asset_ids):
-        fail(422, "duplicate_attachments")
-    attachments = [
-        scope.get(
+    if data.positions and (scope.role != "customer" or data.asset_ids or data.catalog_id):
+        fail(422, "invalid_cart")
+    positions = data.positions or [data]
+    asset_ids = [asset_id for position in positions for asset_id in position.asset_ids]
+    if len(asset_ids) > 30 or len(set(asset_ids)) != len(asset_ids):
+        fail(422, "invalid_cart_attachments")
+    assets = {
+        asset_id: scope.get(
             t.assets, asset_id, t.assets.c.uploaded_by == scope.uid, t.assets.c.request_id.is_(None)
         )
-        for asset_id in data.asset_ids
-    ]
-    if any(asset["state"] not in {"pending", "ready"} for asset in attachments):
+        for asset_id in asset_ids
+    }
+    if any(asset["state"] not in {"pending", "ready"} for asset in assets.values()):
         fail(409, "attachment_unavailable")
-    formats = {asset["format"] for asset in attachments}
-    if (
-        (data.kind == "model" and not formats & MODEL_FORMATS)
-        or (data.kind == "reference" and not formats & REFERENCE_FORMATS)
-        or (data.kind == "brief" and not data.comment.strip())
-    ):
-        fail(422, "request_source_required")
-    if (data.kind == "catalog") != (data.catalog_id is not None):
-        fail(422, "catalog_selection_required")
-    estimate = None
-    if data.catalog_id:
-        product = scope.get(t.catalog, data.catalog_id, t.catalog.c.published.is_(True))
-        if product["price_cents"] is not None:
-            estimate = product["price_cents"] * data.quantity
-            if estimate > MAX_TOTAL_CENTS:
-                fail(422, "quote_limit_exceeded")
+    snapshots = []
+    for position in positions:
+        attachments = [assets[asset_id] for asset_id in position.asset_ids]
+        formats = {asset["format"] for asset in attachments}
+        if (
+            (position.kind == "model" and not formats & MODEL_FORMATS)
+            or (position.kind == "reference" and not formats & REFERENCE_FORMATS)
+            or (position.kind == "brief" and not position.comment.strip())
+        ):
+            fail(422, "request_source_required")
+        if data.positions and (
+            (position.kind == "model" and (len(attachments) != 1 or not formats <= MODEL_FORMATS))
+            or (position.kind == "reference" and not formats <= REFERENCE_FORMATS)
+            or (position.kind in {"brief", "catalog"} and attachments)
+        ):
+            fail(422, "invalid_cart_attachments")
+        if (position.kind == "catalog") != (position.catalog_id is not None):
+            fail(422, "catalog_selection_required")
+        name = (
+            attachments[0]["filename"][:160]
+            if attachments
+            else (
+                position.comment.strip().splitlines()[0][:160] if position.comment.strip() else "Изделие"
+            )
+        )
+        estimate = None
+        if position.catalog_id:
+            product = scope.get(t.catalog, position.catalog_id, t.catalog.c.published.is_(True))
+            name = product["name"]
+            if product["price_cents"] is not None:
+                estimate = product["price_cents"] * position.quantity
+        snapshots.append(
+            {
+                **position.model_dump(mode="json", exclude={"customer", "client_id", "positions"}),
+                "name": name,
+                "estimate_cents": estimate,
+            }
+        )
 
-    values = data.model_dump(exclude={"asset_ids", "customer", "client_id", "responsible_part"})
-    review = (
-        data.responsible_part or data.kind != "catalog" or (data.load or 0) >= 4 or bool(attachments)
+    known = sum(position["estimate_cents"] or 0 for position in snapshots)
+    if known > MAX_TOTAL_CENTS:
+        fail(422, "quote_limit_exceeded")
+    estimate = known if all(position["estimate_cents"] is not None for position in snapshots) else None
+    primary = positions[0]
+    single = len(positions) == 1
+    values = primary.model_dump(
+        exclude={
+            "asset_ids",
+            "customer",
+            "client_id",
+            "responsible_part",
+            "positions",
+            "unit",
+        }
     )
+    if not single:
+        values.update(kind="brief", catalog_id=None, quantity=1, comment="")
+    review = not single or primary.responsible_part or primary.kind != "catalog" or estimate is None
+    review = review or (primary.load or 0) >= 4 or bool(assets)
     row = scope.add(
         t.requests,
         **values,
+        positions=snapshots,
         client_id=client["id"],
         status="draft" if draft else "received",
         manual_review=review,
         estimate_cents=estimate,
-        auto_slicing_allowed=data.kind == "model" and not data.responsible_part and (data.load or 0) < 4,
+        auto_slicing_allowed=single
+        and primary.kind == "model"
+        and not primary.responsible_part
+        and (primary.load or 0) < 4,
     )
-    for asset in attachments:
-        scope.change(t.assets, asset["id"], request_id=row["id"])
+    for asset_id in assets:
+        scope.change(t.assets, asset_id, request_id=row["id"])
     scope.event("request.create", row["id"], kind=row["kind"])
     if not draft:
         notify_request_received(scope, row["id"])
-    return row
+    return request_view(scope, row)
 
 
 def notify_request_received(scope, request_id):
@@ -89,15 +135,17 @@ def submit_draft(scope, request_id, data):
     require_revision(row, data.revision)
     if row["status"] != "draft":
         fail(409, "request_already_submitted")
-    if row["catalog_id"] and not scope.one(
-        t.catalog, t.catalog.c.id == row["catalog_id"], t.catalog.c.published.is_(True)
-    ):
-        fail(409, "catalog_item_unavailable")
+    catalog_ids = {position["catalog_id"] for position in row["positions"] if position["catalog_id"]}
+    if row["catalog_id"]:
+        catalog_ids.add(row["catalog_id"])
+    for catalog_id in catalog_ids:
+        if not scope.one(t.catalog, t.catalog.c.id == catalog_id, t.catalog.c.published.is_(True)):
+            fail(409, "catalog_item_unavailable")
     status = "review" if row["kind"] == "model" and data.defer_estimate else "received"
     result = scope.change(t.requests, request_id, status=status)
     scope.event("request.submitted", request_id)
     notify_request_received(scope, request_id)
-    return result
+    return request_view(scope, result)
 
 
 def review_request(scope, request_id, data):
@@ -157,7 +205,7 @@ def create_quote(scope, request_id, data, *, engineering=None):
         fail(409, "manual_review_required")
     if data.expires_at <= now() or data.due_at < data.expires_at:
         fail(422, "invalid_quote_dates")
-    attachments = scope.list(t.assets, t.assets.c.request_id == request_id, limit=11)
+    attachments = scope.list(t.assets, t.assets.c.request_id == request_id, limit=31)
     ready = {asset["format"] for asset in attachments if asset["state"] == "ready"}
     if (
         any(asset["state"] == "pending" for asset in attachments)
@@ -165,12 +213,28 @@ def create_quote(scope, request_id, data, *, engineering=None):
         or (row["kind"] == "reference" and not ready & REFERENCE_FORMATS)
     ):
         fail(409, "attachments_not_ready")
+    if len(row["positions"]) > 1:
+        ready_ids = {str(asset["id"]) for asset in attachments if asset["state"] == "ready"}
+        for position in row["positions"]:
+            if position["kind"] in {"model", "reference"} and not ready_ids.intersection(
+                position["asset_ids"]
+            ):
+                fail(409, "attachments_not_ready")
     total = sum(line.quantity * line.unit_price_cents for line in data.lines)
     if total > MAX_TOTAL_CENTS:
         fail(422, "quote_limit_exceeded")
     for line in data.lines:
-        if line.technical and line.technical.material_id:
+        if not line.technical:
+            continue
+        if line.technical.material_id:
             scope.get(t.materials, line.technical.material_id)
+        if line.technical.model_asset_id and not any(
+            asset["id"] == line.technical.model_asset_id
+            and asset["format"] in MODEL_FORMATS
+            and asset["state"] == "ready"
+            for asset in attachments
+        ):
+            fail(422, "invalid_quote_model")
     supersede(scope, request_id)
     version = (
         scope.conn.scalar(
@@ -354,19 +418,17 @@ def transition_order(scope, order_id, data):
     require_revision(order, data.revision)
     if data.status not in ORDER_TRANSITIONS.get(order["status"], ()):
         fail(409, "invalid_order_transition")
-    states = set(
-        scope.conn.scalars(
-            sa.select(t.jobs.c.status).where(
-                scope.filter(t.jobs),
-                t.jobs.c.order_id == order_id,
-            )
-        )
-    )
+    jobs = scope.select(scope.rows(t.jobs, t.jobs.c.order_id == order_id))
+    states = {job["status"] for job in jobs}
+    attempted = {job["retry_of"] for job in jobs if job["status"] != "cancelled"}
+    unresolved = any(job["status"] == "failed" and job["id"] not in attempted for job in jobs)
     nested, nesting_complete = nesting_progress(scope, order_id)
     if data.status == "production" and "queued" not in states and not nested:
         fail(409, "production_job_required")
     if data.status in {"quality", "ready"} and (
-        states & {"queued", "running", "quality"} or ("done" not in states and not nesting_complete)
+        unresolved
+        or states & {"queued", "running", "quality"}
+        or ("done" not in states and not nesting_complete)
     ):
         fail(409, "production_incomplete")
     if data.status == "cancelled":
@@ -389,7 +451,9 @@ def transition_order(scope, order_id, data):
     return order_view(scope, change)
 
 
-def create_job(scope, data):
+def create_job(scope, data, *, retry_of=None):
+    from .engineering.service import latest
+
     order = scope.get(t.orders, data.order_id)
     if nesting_progress(scope, order["id"])[0]:
         fail(409, "nesting_order_already_recorded")
@@ -399,11 +463,99 @@ def create_job(scope, data):
         or printer["state"] != "available"
     ):
         fail(409, "job_unavailable")
+    profiles = [
+        row["data"]
+        for row in latest(scope, "printer")
+        if row["active"] and row["data"]["printer_id"] == str(printer["id"])
+    ]
+    calibrated = [profile for profile in profiles if profile["calibrated"]]
+    profile = (calibrated or profiles or [{}])[0]
+    tariffs = latest(scope, "tariff", "default")
+    tariff = tariffs[0]["data"] if tariffs and tariffs[0]["active"] else {}
+    machine = (
+        Decimal(profile.get("depreciation_hour_cents", "0"))
+        + Decimal(profile.get("maintenance_hour_cents", "0"))
+        + Decimal(profile.get("average_power_kw", "0"))
+        * Decimal(tariff.get("electricity_kwh_cents", "0"))
+    )
     row = scope.add(
-        t.jobs, **data.model_dump(), profile=printer["profile"] | {"technology": printer["technology"]}
+        t.jobs,
+        **data.model_dump(),
+        profile=printer["profile"] | {"technology": printer["technology"]},
+        retry_of=retry_of,
+        cost_rates={"machine": str(machine), "labor": tariff.get("labor_hour_cents", "0")},
     )
     scope.event("job.queue", row["id"], order_id=order["id"], printer_id=printer["id"])
     return row
+
+
+def retry_job(scope, job_id, revision):
+    from .contracts import JobCreate
+
+    job = scope.get(t.jobs, job_id)
+    require_revision(job, revision)
+    if job["status"] != "failed":
+        fail(409, "job_retry_unavailable")
+    existing = scope.one(t.jobs, t.jobs.c.retry_of == job_id)
+    if existing:
+        return existing
+    order = scope.get(t.orders, job["order_id"])
+    if order["status"] not in {"production", "quality"}:
+        fail(409, "job_retry_unavailable")
+    if order["status"] == "quality":
+        scope.change(t.orders, order["id"], status="production")
+        scope.event("order.transition", order["id"], previous="quality", status="production")
+    return create_job(
+        scope,
+        JobCreate(order_id=job["order_id"], printer_id=job["printer_id"]),
+        retry_of=job_id,
+    )
+
+
+def record_job_usage(scope, job, data, changes):
+    material_ids = {item.material_id for item in data.consumption}
+    if len(material_ids) != len(data.consumption):
+        fail(422, "duplicate_job_material")
+    for item in data.consumption:
+        reservation = scope.one(
+            t.reservations,
+            t.reservations.c.job_id == job["id"],
+            t.reservations.c.material_id == item.material_id,
+        )
+        reserved = reservation["remaining"] if reservation else Decimal(0)
+        if reserved < item.quantity:
+            stock_usage(
+                scope, job | {"status": "running"}, item.material_id, item.quantity - reserved, "reserve"
+            )
+        stock_usage(scope, job, item.material_id, item.quantity, "consume")
+    if data.actual_seconds is not None:
+        changes["actual_seconds"] = data.actual_seconds
+    elif job["actual_seconds"] is None and job["started_at"]:
+        changes["actual_seconds"] = max(0, round((now() - job["started_at"]).total_seconds()))
+    if data.actual_labor_minutes is not None:
+        changes["actual_labor_minutes"] = data.actual_labor_minutes
+
+
+def record_job_costs(scope, job, changes):
+    rates = job["cost_rates"]
+    if not rates:
+        return
+    for kind, dimension, divisor in (
+        ("machine", "actual_seconds", 3600),
+        ("labor", "actual_labor_minutes", 60),
+    ):
+        amount = Decimal(rates.get(kind, "0")) * (changes.get(dimension, job[dimension]) or 0) / divisor
+        cents = int(amount.quantize(1, rounding=ROUND_HALF_UP))
+        if cents > MAX_TOTAL_CENTS:
+            fail(422, "stock_cost_limit_exceeded")
+        if cents:
+            scope.add(
+                t.expenses,
+                order_id=job["order_id"],
+                amount_cents=cents,
+                kind=kind,
+                description=f"Job {job['id']}: recorded {kind} time",
+            )
 
 
 def transition_job(scope, job_id, data):
@@ -421,10 +573,15 @@ def transition_job(scope, job_id, data):
         if running:
             fail(409, "printer_busy")
         changes["started_at"] = now()
+    if job["status"] in {"running", "quality"}:
+        record_job_usage(scope, job, data, changes)
+    elif data.consumption or data.actual_seconds is not None or data.actual_labor_minutes is not None:
+        fail(409, "job_not_running")
     if data.status in {"done", "failed", "cancelled"}:
         if data.status != "done" and not data.reason.strip():
             fail(422, "job_reason_required")
         release_all(scope, job)
+        record_job_costs(scope, job, changes)
         changes["finished_at"] = now()
     result = scope.change(t.jobs, job_id, **changes)
     scope.event("job.transition", job_id, previous=job["status"], status=data.status, reason=data.reason)
@@ -575,9 +732,45 @@ def record_expense(scope, data):
     return expense
 
 
+def request_previews(scope, request_ids):
+    if not request_ids:
+        return {}
+    files = t.assets
+    query = (
+        scope.rows(
+            files,
+            files.c.request_id.in_(request_ids),
+            files.c.state == "ready",
+            files.c.format.in_(("png", "jpg")),
+            files.c.size_bytes <= 2 * 1024 * 1024,
+        )
+        .distinct(files.c.request_id)
+        .order_by(files.c.request_id, files.c.created_at, files.c.id)
+    )
+    return {
+        row["request_id"]: public_fields(
+            row, "id request_id filename format size_bytes state created_at"
+        )
+        for row in scope.select(query)
+    }
+
+
 def request_view(scope, row):
+    positions = row["positions"]
     if scope.role == "manager":
-        return {
+        row = {
             key: value for key, value in row.items() if key not in {"estimate_cents", "confirmed_cents"}
         }
-    return row
+        positions = [position | {"estimate_cents": None} for position in positions]
+    title = positions[0]["name"] if positions else None
+    if not title and row["kind"] in {"model", "reference"}:
+        attachments = scope.list(t.assets, t.assets.c.request_id == row["id"], limit=1)
+        title = attachments[0]["filename"] if attachments else None
+    if len(positions) > 1:
+        title = f"{title} и ещё {len(positions) - 1}"
+    if not title and row["catalog_id"]:
+        product = scope.one(t.catalog, t.catalog.c.id == row["catalog_id"])
+        title = product["name"] if product else None
+    if not title and row["comment"].strip():
+        title = row["comment"].strip().splitlines()[0][:160]
+    return row | {"name": title, "positions": positions}

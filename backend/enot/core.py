@@ -84,6 +84,7 @@ class Identity:
     uid: str
     verified_email: bool = False
     anonymous: bool = False
+    email: str | None = None
 
 
 class FirebaseVerifier:
@@ -135,6 +136,7 @@ class FirebaseVerifier:
             claims["uid"],
             claims.get("email_verified") is True,
             claims.get("firebase", {}).get("sign_in_provider") == "anonymous",
+            claims.get("email"),
         )
 
 
@@ -194,6 +196,7 @@ class FirebaseAccountLookupVerifier:
             claims["sub"],
             claims.get("email_verified") is True and user.get("emailVerified") is True,
             claims.get("firebase", {}).get("sign_in_provider") == "anonymous",
+            user.get("email"),
         )
 
 

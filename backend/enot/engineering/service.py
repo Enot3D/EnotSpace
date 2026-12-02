@@ -129,7 +129,10 @@ def job_view(row, staff=False):
                 "message": "Уточните единицы измерения модели.",
                 "model": {"size_mm": None, "unit_confirmation_required": True},
             }
-        return value | {"message": "Для этой модели нужен расчёт специалиста."}
+        message = "Для этой модели нужен расчёт специалиста."
+        if "no_compatible_printer_material_and_stock" in issues:
+            message = "Нет подходящего принтера или материала для этих размеров и требований. Студия проверит варианты вручную."
+        return value | {"message": message}
     if result and result.get("options"):
         estimate = result["options"][0]["price"]
         priority = row["input"]["request"]["priority"]
@@ -150,6 +153,11 @@ def job_view(row, staff=False):
             "size_mm": geometry.get("size_mm"),
             "unit_confirmation_required": ("confirm_model_units" in geometry.get("issues", [])),
         }
+    fit = (result or {}).get("printer_fit")
+    if fit and all(printer["fits"] is False for printer in fit):
+        value["message"] = (
+            "Модель не помещается на доступные платформы с указанными единицами. Проверьте размер или согласуйте изготовление со студией."
+        )
     return value
 
 
@@ -173,14 +181,26 @@ def start(scope, request_id, body, kind):
     snapshot = public_fields(
         request, "priority load detail color quantity manual_review auto_slicing_allowed revision"
     )
-    model_count = scope.conn.scalar(
-        sa.select(sa.func.count())
-        .select_from(t.assets)
-        .where(
-            scope.filter(t.assets),
-            t.assets.c.request_id == request_id,
-            t.assets.c.format.in_(MODEL_FORMATS),
-            t.assets.c.state != "rejected",
+    position = next(
+        (item for item in request["positions"] if str(asset["id"]) in item["asset_ids"]), None
+    )
+    if position and position["kind"] == "model":
+        snapshot.update(public_fields(position, "priority load detail color quantity"))
+        snapshot["auto_slicing_allowed"] = (
+            not position["responsible_part"] and (position["load"] or 0) < 4
+        )
+    model_count = (
+        1
+        if position
+        else scope.conn.scalar(
+            sa.select(sa.func.count())
+            .select_from(t.assets)
+            .where(
+                scope.filter(t.assets),
+                t.assets.c.request_id == request_id,
+                t.assets.c.format.in_(MODEL_FORMATS),
+                t.assets.c.state != "rejected",
+            )
         )
     )
     criteria = {
@@ -199,7 +219,7 @@ def start(scope, request_id, body, kind):
             if row["active"] and row["data"]["printer_id"] in available
         ]
     else:
-        criteria["candidates"] = snapshot_candidates(scope, request, body)
+        criteria["candidates"] = snapshot_candidates(scope, snapshot, body)
     row = scope.add(
         JOBS,
         request_id=request_id,
@@ -268,6 +288,8 @@ def save_quote(scope, request_id, job_id, body):
     ):
         fail(409, "engineering_option_unavailable")
     request = scope.get(t.requests, request_id)
+    if len(request["positions"]) > 1:
+        fail(409, "multi_position_quote_required")
     if job["input"]["request"]["revision"] != request["revision"]:
         # An earlier offer increments revision without changing requirements.
         keys = (

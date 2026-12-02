@@ -120,3 +120,26 @@
   .request-source .model-stage {min-height:155px}
   .request-form .primary {min-height:48px}
 }
+
+.cart-fields {padding:0;border:0;margin:0;min-inline-size:0}
+.cart-position,.position-detail {min-width:0}
+.cart-position h2 {overflow-wrap:anywhere}
+.cart-position .dropzone input {max-width:100%}
+.position-list li {overflow-wrap:anywhere;margin-block:.6rem}
+.position-list p {margin-block:.3rem}
+.setup-steps {grid-template-columns:repeat(6,minmax(0,1fr))}
+.setup-steps .button {justify-content:flex-start;min-height:44px;padding:.3rem .15rem;white-space:normal;text-align:start}
+.order-steps[aria-label="Готовность заказа"] {grid-template-columns:repeat(4,minmax(0,1fr));margin-block:1rem}
+.skeleton-line {height:13px;border-radius:8px;background:var(--line);width:75%}
+.skeleton-line.short {width:45%}
+@media (max-width:680px) {
+  .setup-steps {grid-template-columns:repeat(3,minmax(0,1fr))}
+  .cart-position .details,.cart-position textarea {min-width:0}
+  .cart-position .actions {align-items:stretch}
+  .cart-position .source-choice {flex:1 1 8rem}
+  .order-steps[aria-label="Готовность заказа"] {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+.history-copy {min-width:0;flex:1 1 11rem;overflow-wrap:anywhere}
+.history-preview {width:52px;height:52px;display:grid;place-items:center;overflow:hidden;border-radius:10px}
+.history-preview .reference-preview {width:100%;height:100%;border:0}
+.history-preview img {width:100%;height:100%;object-fit:cover}

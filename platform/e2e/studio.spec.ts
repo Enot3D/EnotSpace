@@ -53,10 +53,10 @@ async function signUp(page: Page, request: APIRequestContext, slug: string, name
   await page.getByLabel('Пароль', { exact: true }).fill(credentials.password);
   await page.getByRole('button', { name: 'Создать аккаунт' }).click();
   await verifyEmail(request, credentials.email);
-  await page.getByRole('button', { name: 'Я подтвердил почту' }).click();
+  await page.getByRole('button', { name: 'Проверить подтверждение' }).click();
   await page.getByLabel('Название студии').fill(name);
   await page.getByRole('button', { name: 'Создать студию' }).click();
-  await expect(page).toHaveURL(/\/space\/studio-[0-9a-f]{8}-[0-9a-f]{3}\/settings$/);
+  await expect(page).toHaveURL(/\/space\/studio-[0-9a-f]{8}-[0-9a-f]{3}\/setup$/);
   const createdSlug = new URL(page.url()).pathname.split('/')[2];
   const found = await request.post(authUrl + '/identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=local-emulator', { data: { ...credentials, returnSecureToken: true } });
   expect(found.ok()).toBeTruthy();
@@ -64,8 +64,9 @@ async function signUp(page: Page, request: APIRequestContext, slug: string, name
 }
 
 async function publish(page: Page) {
+  await page.getByRole('button', { name: 'Витрина', exact: true }).click();
   await page.getByLabel('Описание студии').fill('Испытательная студия ENOT');
-  await page.getByLabel('Открыть приём заявок').check();
+  await page.getByLabel('Опубликовать витрину').check();
   await page.getByRole('button', { name: 'Сохранить витрину' }).click();
   await expect(page.getByRole('button', { name: 'Сохранить витрину' })).toBeEnabled();
 }
@@ -78,17 +79,15 @@ async function measure(page: Page) {
 async function submitModel(page: Page, slug: string, index: number) {
   await page.goto(`/order/${slug}/new`);
   await page.getByLabel('3D-модель', { exact: true }).setInputFiles({ name: `деталь-${index}.obj`, mimeType: 'application/octet-stream', buffer: box(10 + index * 2, 9, 5) });
-  await page.getByText('Уточнить размер модели', { exact: true }).click();
   await page.getByLabel('Единицы модели').selectOption('millimeter');
   await expect(page.getByRole('region', { name: '3D-просмотр' }).locator('canvas')).toBeVisible();
   await page.getByRole('button', { name: 'Повернуть модель' }).click();
-  await page.getByRole('button', { name: 'Продолжить', exact: true }).click();
   await page.getByLabel('Как к вам обращаться').fill('Тестовый клиент');
   await page.getByLabel('Телефон или почта').fill('buyer@example.test');
   await page.getByLabel('Комментарии и требования').fill(`Синтетическая деталь ${index}`);
   await page.getByRole('button', { name: 'Продолжить к оформлению', exact: true }).click();
   await expect(page).toHaveURL(/\/track\/[0-9a-f-]{36}/);
-  await expect(page.getByText(`деталь-${index}.obj`)).toBeVisible();
+  await expect(page.getByText(`деталь-${index}.obj`, { exact: true }).first()).toBeVisible();
   return new URL(page.url()).pathname.split('/').at(-1)!;
 }
 
@@ -373,9 +372,8 @@ test('заявка без модели, предложение с несколь
 
   await guest.goto(`/order/${slug}/new`);
   await guest.getByRole('button', { name: 'Только идея' }).click();
-  await guest.getByRole('button', { name: 'Продолжить', exact: true }).click();
-  await guest.getByLabel('Опишите изделие и его размеры').fill('Эскиз детали 20 × 20 мм');
-  await guest.getByLabel('Цвет изделия').fill('Белый');
+  await guest.getByLabel('Опишите изделие и укажите размеры').fill('Эскиз детали 20 × 20 мм');
+  await guest.getByLabel('Пожелание по цвету').fill('Белый');
   await guest.getByLabel('Как к вам обращаться').fill('Тестовый клиент');
   await guest.getByLabel('Телефон или почта').fill('buyer@example.test');
   await guest.getByRole('button', { name: 'Продолжить к оформлению', exact: true }).click();
@@ -408,4 +406,93 @@ test('заявка без модели, предложение с несколь
   await expect(guest.getByText(/Дополнительная часть · 2 шт./)).toBeVisible();
   await context.close();
   await guestContext.close();
+});
+
+test('корзина сохраняет разные модели, оператор проходит брак и повтор', async ({ browser, request }, info) => {
+  const owner = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  const guest = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  const operator = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  const suffix = randomUUID().slice(0, 8);
+  const { slug, token } = await signUp(owner, request, 'cart-' + suffix, 'QA корзина');
+  await owner.screenshot({ path: info.outputPath('setup-1440.png') });
+  await publish(owner);
+
+  await guest.goto(`/order/${slug}/new`);
+  await guest.getByLabel('3D-модель', { exact: true }).setInputFiles({ name: 'first.obj', mimeType: 'application/octet-stream', buffer: box(12, 14, 8) });
+  await guest.getByLabel('Количество', { exact: true }).fill('3');
+  await guest.getByRole('button', { name: 'Добавить изделие' }).click();
+  await guest.getByLabel('3D-модель', { exact: true }).setInputFiles({ name: 'second.obj', mimeType: 'application/octet-stream', buffer: box(22, 16, 5) });
+  await guest.getByLabel('Пожелание по цвету').fill('Синий');
+  await guest.getByLabel('Как к вам обращаться').fill('QA клиент');
+  await guest.getByLabel('Телефон или почта').fill('qa@example.test');
+  await guest.reload();
+  await expect(guest.getByRole('heading', { name: 'first.obj' })).toBeVisible();
+  await expect(guest.getByRole('heading', { name: 'second.obj' })).toBeVisible();
+  await expect(guest.getByLabel('Как к вам обращаться')).toHaveValue('QA клиент');
+  await guest.context().setOffline(true);
+  await expect(guest.getByText('Нет интернета. Корзина доступна на этом устройстве.')).toBeVisible();
+  await expect(guest.getByRole('button', { name: 'Продолжить к оформлению' })).toBeDisabled();
+  await guest.context().setOffline(false);
+  await guest.screenshot({ path: info.outputPath('cart-restored-390.png'), fullPage: true });
+  await guest.getByRole('button', { name: 'Продолжить к оформлению' }).click();
+  await expect(guest).toHaveURL(/\/track\/[0-9a-f-]{36}/);
+  const id = new URL(guest.url()).pathname.split('/').at(-1)!;
+  await guest.getByRole('button', { name: 'Отправить заявку в студию', exact: true }).click();
+  await expect(guest.getByRole('heading', { name: /^Заявка №/ })).toBeVisible();
+  const base = `/v1/studios/${slug}`;
+  const created = await api<Contract['RequestView']>(request, base + '/requests/' + id, token);
+  expect(created.positions?.map(item => [item.name, item.quantity, item.color])).toEqual([['first.obj', 3, null], ['second.obj', 1, 'Синий']]);
+
+  const email = `operator-${suffix}@example.test`;
+  await owner.goto(`/space/${slug}/employees`);
+  await owner.getByLabel('Почта сотрудника (необязательно)').fill(email);
+  await owner.getByRole('button', { name: 'Создать ссылку' }).click();
+  const invite = await owner.getByLabel('Ссылка на приглашение').inputValue();
+  await operator.goto(invite);
+  await operator.getByRole('button', { name: 'Регистрация', exact: true }).click();
+  await operator.getByLabel('Почта', { exact: true }).fill(email);
+  await operator.getByLabel('Пароль', { exact: true }).fill(randomUUID());
+  await operator.getByRole('button', { name: 'Создать аккаунт' }).click();
+  await verifyEmail(request, email);
+  await operator.getByRole('button', { name: 'Проверить подтверждение' }).click();
+  await operator.getByRole('button', { name: 'Принять приглашение' }).click();
+  await expect(operator).toHaveURL(/\/production$/);
+
+  const printer = await api<Contract['PrinterView']>(request, base + '/printers', token, { method: 'POST', data: { name: 'QA принтер', technology: 'fdm' } }, 201);
+  const material = await api<Contract['MaterialView']>(request, base + '/materials/with-stock', token, {
+    method: 'POST', data: { name: 'QA PLA', unit: 'g', unit_cost_cents: 500, initial_stock: '100' },
+  }, 201);
+  const order = await api<Contract['OrderView']>(request, base + '/orders', token, {
+    method: 'POST', data: { title: 'QA изготовление', quantity: 1, unit_price_cents: 50000 },
+  }, 201);
+  await api(request, base + '/jobs', token, { method: 'POST', data: { order_id: order.id, printer_id: printer.id } }, 201);
+  const transition = base + '/orders/' + order.id + '/transitions';
+  const planned = await api<Contract['OrderView']>(request, transition, token, { method: 'POST', data: { status: 'planned', revision: order.revision } });
+  await api(request, transition, token, { method: 'POST', data: { status: 'production', revision: planned.revision } });
+  await operator.reload();
+  await operator.getByRole('button', { name: 'Начать выполнение', exact: true }).click();
+  await operator.getByRole('button', { name: 'Зафиксировать брак', exact: true }).click();
+  await operator.getByLabel('Время печати, мин').fill('7');
+  await operator.getByLabel('Причина', { exact: true }).fill('Тестовый брак');
+  await operator.getByLabel('Израсходованный материал').selectOption(material.id);
+  await operator.getByLabel('Дополнительный расход').fill('2');
+  await operator.locator('form').getByRole('button', { name: 'Зафиксировать брак', exact: true }).click();
+  await operator.getByRole('button', { name: 'Повторить печать', exact: true }).click();
+  await operator.getByRole('button', { name: 'Начать выполнение', exact: true }).click();
+  await operator.getByRole('button', { name: 'Передать на контроль', exact: true }).click();
+  await operator.locator('form').getByRole('button', { name: 'Передать на контроль', exact: true }).click();
+  await operator.getByRole('button', { name: 'Завершить задание', exact: true }).click();
+  await operator.locator('form').getByRole('button', { name: 'Завершить задание', exact: true }).click();
+  await operator.goto(`/space/${slug}/orders/${order.id}`);
+  await operator.getByRole('button', { name: 'Передать на контроль', exact: true }).click();
+  await operator.getByRole('button', { name: 'Готов к выдаче', exact: true }).click();
+  await operator.getByRole('button', { name: 'Подтвердить выдачу', exact: true }).click();
+  await expect(operator.getByText('Выдан', { exact: true })).toBeVisible();
+  await operator.reload();
+  await expect(operator.getByText('Выдан', { exact: true })).toBeVisible();
+  await measure(operator);
+  await operator.screenshot({ path: info.outputPath('production-390.png'), fullPage: true });
+  const saved = await api<Contract['OrderView']>(request, base + '/orders/' + order.id, token);
+  expect(saved.actual_cost_cents).toBe(1000);
+  await Promise.all([owner.close(), guest.close(), operator.close()]);
 });

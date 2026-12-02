@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { cents, dateTime, label, read, rub, short, write, type Contract } from '../lib/api';
+import { download, cents, dateTime, label, read, rub, short, write, type Contract } from '../lib/api';
 import { orderSteps, jobSteps, type Workspace } from '../lib/workspace';
 import { CommandForm, iso, localDateTime, optional, text } from './forms';
 import { Pager, pageSize } from './resources';
@@ -137,7 +137,7 @@ export function OrderDetail({ scope, id }: { scope: Workspace; id: string }) {
     <ErrorNotice error={result.error} />
     {result.loading ? <Loading /> : result.data && (() => {
       const [row, payments] = result.data;
-      const steps: [string, string][] = [...(orderSteps[row.status] ?? []), ...(orderSteps[row.status] && scope.finance ? [['cancelled', 'Отменить'] as [string, string]] : [])];
+      const steps: [string, string][] = [...(orderSteps[row.status] ?? []).filter(([status]) => scope.manage || ['quality', 'ready', 'completed'].includes(status)), ...(orderSteps[row.status] && scope.finance ? [['cancelled', 'Отменить'] as [string, string]] : [])];
       return <>
         <div className="cards two">
           <article className="card">
@@ -153,6 +153,8 @@ export function OrderDetail({ scope, id }: { scope: Workspace; id: string }) {
               <Select title="Следующее действие" name="status" options={steps} />
               <Input title="Причина отмены или комментарий" name="reason" maxLength={250} />
             </CommandForm>}
+            {!scope.manage && steps.map(([status, title]) => <CommandForm key={status} label={title} onSuccess={result.reload}
+              execute={() => write(path + '/transitions', scope.user, { status, revision: row.revision })}>{null}</CommandForm>)}
             {scope.manage && !['completed', 'cancelled'].includes(row.status) && <details className="platform-details"><summary>Редактировать заказ</summary>
               <CommandForm label="Сохранить заказ" onSuccess={result.reload} execute={data => write(path, scope.user, {
                 title: text(data, 'title'), notes: text(data, 'notes'), due_at: iso(data, 'due'), revision: row.revision,
@@ -181,10 +183,23 @@ export function OrderDetail({ scope, id }: { scope: Workspace; id: string }) {
             </CommandForm>
           </article>}
         </div>
+        {!scope.manage && row.request_id && <OrderFiles scope={scope} requestId={row.request_id} />}
         <Production scope={scope} order={row} onChange={result.reload} />
       </>;
     })()}
   </>;
+}
+
+function OrderFiles({ scope, requestId }: { scope: Workspace; requestId: string }) {
+  const files = useLoad(signal => read<Contract['FileInfo'][]>(scope.base + '/requests/' + requestId + '/files', scope.user, signal),
+    [scope.base, scope.user.uid, requestId]);
+  return <section className="card fields"><h2>Файлы для изготовления</h2>
+    <ErrorNotice error={files.error} />
+    {files.loading ? <Loading /> : !files.data?.length ? <Empty>Файлов нет.</Empty> : files.data.map(file => <div key={file.id} className="platform-row">
+      <span className="platform-long">{file.filename}</span>
+      {file.state === 'ready' ? <CommandForm label="Скачать" execute={() => download('studios', scope.slug, scope.user, file)}>{null}</CommandForm> : <State value={file.state} />}
+    </div>)}
+  </section>;
 }
 
 function dateRange(day: string, length: number) {
@@ -247,7 +262,9 @@ export function Production({ scope, view = 'production', order, onChange }: { sc
             <p>{findOrder(job)?.title ?? `Заказ № ${short(job.order_id)}`}</p>
             <p>Запланировано {dateTime(job.scheduled_at)}</p>
             {!order && <ActionLink href={`/space/${scope.slug}/orders/${job.order_id}`}>Открыть заказ</ActionLink>}
-            {!calendar && jobSteps[job.status] && <JobActions key={job.revision} scope={scope} job={job} materials={inventory} reload={fetchAgain} />}
+            {job.actual_seconds != null && <p>Печать: {Math.floor(job.actual_seconds / 60)} мин {job.actual_seconds % 60} сек</p>}
+            {job.actual_labor_minutes != null && <p>Работа оператора: {job.actual_labor_minutes} мин</p>}
+            {!calendar && (jobSteps[job.status] || job.status === 'failed' && !job.retried) && <JobActions key={job.revision} scope={scope} job={job} materials={inventory} reload={fetchAgain} />}
           </article>)}
         </div>
         <Pager page={page} count={jobs.length} change={setPage} />
@@ -259,15 +276,48 @@ export function Production({ scope, view = 'production', order, onChange }: { sc
 function JobActions({ scope, job, materials, reload }: { scope: Workspace; job: Contract['JobView']; materials: Contract['MaterialView'][]; reload: () => void }) {
   const path = scope.base + `/jobs/${job.id}`;
   const [open, setOpen] = useState(false);
+  const [outcome, setOutcome] = useState<'quality' | 'done' | 'failed' | 'cancelled'>();
+  const duration = job.actual_seconds == null ? undefined : Math.round(job.actual_seconds / 60);
+  const outcomeLabels = { quality: 'Передать на контроль', done: 'Завершить задание', failed: 'Зафиксировать брак', cancelled: 'Отменить задание' };
+  const draftKey = `${scope.user.uid}:${path}:${job.revision}:${outcome}`;
+
   return <>
-    <details className="platform-details"><summary>Действия с заданием</summary>
-      <CommandForm label="Изменить статус задания" onSuccess={reload} execute={data =>
-        write(path + '/transitions', scope.user, { status: text(data, 'status'), reason: text(data, 'reason'), revision: job.revision })}>
-        <Select title="Действие с заданием" name="status" options={jobSteps[job.status]} />
-        <Input title="Причина для сбоя или отмены" name="reason" maxLength={250} />
-      </CommandForm>
-    </details>
-    {!!materials.length && <details className="platform-details" onToggle={event => setOpen(event.currentTarget.open)}><summary>Расход и резерв материала</summary>
+    <div className="actions">
+      {job.status === 'queued' && <CommandForm label="Начать выполнение" onSuccess={reload}
+        execute={() => write(path + '/transitions', scope.user, { status: 'running', revision: job.revision })}>{null}</CommandForm>}
+      {job.status === 'failed' && <CommandForm label="Повторить печать" onSuccess={reload}
+        execute={() => write(path + '/retry', scope.user, { revision: job.revision })}>{null}</CommandForm>}
+      {jobSteps[job.status]?.filter(([status]) => status !== 'running').map(([status]) => {
+        const action = status as keyof typeof outcomeLabels;
+        return <button className="button" type="button" key={status} aria-expanded={outcome === action}
+          onClick={() => setOutcome(outcome === action ? undefined : action)}>{outcomeLabels[action]}</button>;
+      })}
+    </div>
+    {outcome && <CommandForm key={outcome} label={outcomeLabels[outcome]} draftKey={draftKey} onSuccess={reload} execute={data => {
+      const minutes = optional(data, 'minutes');
+      const labor = optional(data, 'labor');
+      const amount = optional(data, 'quantity');
+      const material = optional(data, 'material');
+      if (amount && !material) throw new Error('Выберите материал, который израсходовали.');
+      return write(path + '/transitions', scope.user, {
+        revision: job.revision, status: outcome, reason: text(data, 'reason'),
+        actual_seconds: minutes == null ? undefined : Math.round(Number(minutes) * 60),
+        actual_labor_minutes: labor == null ? undefined : Number(labor),
+        consumption: amount && material ? [{ material_id: material, quantity: amount }] : [],
+      });
+    }}>
+      {job.status !== 'queued' && <>
+        <Input title="Время печати, мин" name="minutes" type="number" min="0" max="525600" step=".1" defaultValue={duration} />
+        <Input title="Работа оператора, мин" name="labor" type="number" min="0" max="525600" defaultValue={job.actual_labor_minutes ?? undefined} />
+        {!!materials.length && <>
+          <Select title="Израсходованный материал" name="material" options={[[ '', 'Без дополнительного расхода' ],
+            ...materials.map((material): [string, string] => [material.id, `${material.name} (${material.unit})`])]} />
+          <Input title="Дополнительный расход" name="quantity" type="number" min=".001" step=".001" />
+        </>}
+      </>}
+      {(outcome === 'failed' || outcome === 'cancelled') && <Input title="Причина" name="reason" maxLength={250} required />}
+    </CommandForm>}
+    {!!materials.length && job.status !== 'failed' && <details className="platform-details" onToggle={event => setOpen(event.currentTarget.open)}><summary>Расход и резерв материала</summary>
       {open && <Reservations scope={scope} path={path} materials={materials} />}
       <CommandForm label="Учесть материал" onSuccess={reload} execute={data =>
         write(path + '/materials', scope.user, { material_id: text(data, 'material'), quantity: text(data, 'quantity'), kind: text(data, 'kind') })}>

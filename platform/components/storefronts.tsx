@@ -15,7 +15,10 @@ export function Storefronts() {
   return <Shell product="order">
     <Heading title="Заказать 3D-печать">Выберите студию для вашего заказа.</Heading>
     <ErrorNotice error={stores.error} />
-    {stores.loading ? <Loading /> : stores.data && <>
+    {stores.error != null && <button className="button" type="button" onClick={stores.reload}>Повторить загрузку</button>}
+    {stores.loading ? <div className="platform-card-list" aria-busy="true">
+      <article className="card fields"><Loading>Загружаем витрины…</Loading><div className="skeleton-line" /><div className="skeleton-line short" /></article>
+    </div> : stores.data && <>
       {!stores.data.length && <Empty>Сейчас нет открытых витрин.</Empty>}
       <div className="platform-card-list">
         {stores.data.slice(0, pageSize).map(store => <article className="card" key={store.slug}>

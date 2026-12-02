@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { cents, dateTime, download, hours, label, read, rub, short, write, type Contract, type Unit } from '../lib/api';
 import { modelFile, units, working, type EngineeringJob, type Profile } from '../lib/engineering';
 import type { Workspace } from '../lib/workspace';
+import { RequestPositions } from './request-summary';
 import { CommandForm, checked, iso, localDateTime, number, optional, text } from './forms';
 import { Pager, pageSize } from './resources';
 import { ActionLink, Empty, ErrorNotice, Facts, Field, Heading, Input, Loading, Select, State, useLoad } from './ui';
@@ -31,7 +32,7 @@ export function Inbox({ scope, calculator = false }: { scope: Workspace; calcula
     {rows.loading ? <Loading /> : requests && <>
       {!requests.length && <Empty>Заявок по выбранным условиям пока нет.</Empty>}
       <div className="platform-card-list">{requests.map(row => <article className="card" key={row.id}>
-        <div className="section-head"><h2>№ {short(row.id)}</h2><State value={row.status} /></div>
+        <div className="section-head"><h2>{row.name ?? `№ ${short(row.id)}`}</h2><State value={row.status} /></div>
         <p>{dateTime(row.created_at)} · {row.quantity} шт.</p>
         {row.comment && <p>{row.comment.slice(0, 130)}</p>}
         <ActionLink href={`/space/${scope.slug}/inbox/${row.id}${calculator ? '#calculation' : ''}`}>{calculator ? 'Открыть расчёт' : 'Открыть заявку'}</ActionLink>
@@ -83,7 +84,7 @@ export function RequestDetail({ scope, id }: { scope: Workspace; id: string }) {
               ['Цвет', row.color ?? 'Подбор студией'], ['Поступила', dateTime(row.created_at)],
             ]} />
             <RequestClient scope={scope} id={row.client_id} />
-            {row.comment && <p className="platform-long">{row.comment}</p>}
+            <RequestPositions row={row} estimates={scope.finance} />
             {scope.finance && active && row.status !== 'offered' && <CommandForm label="Изменить состояние" onSuccess={result.reload} execute={data =>
               write(path + '/review', scope.user, { status: text(data, 'status'), revision: row.revision, manual_review: checked(data, 'manual') }, 'PUT')}>
               <Select title="Новое состояние заявки" name="status" options={[[ 'review', 'Взять на проверку' ], [ 'rejected', 'Отклонить' ]]} />
@@ -122,7 +123,7 @@ function QuoteFields({ row }: { row: Contract['RequestView'] }) {
   const tomorrow = new Date(Date.now() + 24 * 3600_000);
   const due = new Date(Date.now() + 7 * 24 * 3600_000);
   return <>
-    <Input title="Название позиции" name="name" defaultValue={row.kind === 'model' ? 'Изготовление по 3D-модели' : 'Изготовление изделия'} maxLength={160} required />
+    <Input title="Название позиции" name="name" defaultValue={row.positions?.[0]?.name ?? (row.kind === 'model' ? 'Изготовление по 3D-модели' : 'Изготовление изделия')} maxLength={160} required />
     <Input title="Предложение действует до" name="expires" type="datetime-local" defaultValue={localDateTime(tomorrow)} required />
     <Input title="Готовность заказа до" name="due" type="datetime-local" defaultValue={localDateTime(row.due_at ?? due)} required />
     <label className="check"><input name="inspected" type="checkbox" />Проверены файлы, требования и возможность изготовления</label>
@@ -160,7 +161,7 @@ function Engineering({ scope, row, files, reload }: { scope: Workspace; row: Con
         </details>
       </article>
       <article className="card"><h2>Ручное коммерческое предложение</h2>
-        <ManualQuote scope={scope} row={row} reload={reload} />
+        <ManualQuote key={row.revision} scope={scope} row={row} reload={reload} />
       </article>
     </div>
     <section className="card"><h2>Результаты расчёта</h2><ErrorNotice error={jobs.error} />
@@ -215,31 +216,33 @@ function ManualEstimate({ scope, path, reload }: { scope: Workspace; path: strin
 }
 
 function ManualQuote({ scope, row, reload }: { scope: Workspace; row: Contract['RequestView']; reload: () => void }) {
-  const [extraLines, setExtraLines] = useState<number[]>([]);
-  const nextLine = useRef(1);
+  const positions = row.positions ?? [];
+  const [extraLines, setExtraLines] = useState<number[]>(() => positions.slice(1).map((_, index) => index + 1));
+  const nextLine = useRef(Math.max(positions.length, 1));
+  const first = positions[0];
   const materials = useLoad(signal => read<Contract['MaterialView'][]>(scope.base + '/materials?limit=100', scope.user, signal), [scope.base, scope.user.uid]);
   return <CommandForm label="Отправить предложение" onSuccess={reload} execute={data => {
     const body: Contract['QuoteInput'] = {
       revision: row.revision, ...quoteDates(data), planned_cost_cents: cents(data.get('cost')),
       lines: [
-        { name: text(data, 'name'), quantity: number(data, 'quantity'), unit_price_cents: cents(data.get('price')), technical: technicalLine(data, '') },
+        { name: text(data, 'name'), quantity: number(data, 'quantity'), unit_price_cents: cents(data.get('price')), technical: technicalLine(data, '', first?.kind === 'model' ? first.asset_ids?.[0] : undefined) },
         ...extraLines.map(id => ({
           name: text(data, `line-${id}-name`), quantity: number(data, `line-${id}-quantity`),
-          unit_price_cents: cents(data.get(`line-${id}-price`)), technical: technicalLine(data, `line-${id}-`),
+          unit_price_cents: cents(data.get(`line-${id}-price`)), technical: technicalLine(data, `line-${id}-`, positions[id]?.kind === 'model' ? positions[id].asset_ids?.[0] : undefined),
         })),
       ],
     };
     return write(scope.base + `/requests/${row.id}/quotes`, scope.user, body);
   }}>
     <QuoteFields row={row} />
-    <Input title="Цена за изделие, ₽" name="price" type="number" min="0" step=".01" defaultValue={row.estimate_cents == null ? undefined : row.estimate_cents / row.quantity / 100} required />
+    <Input title="Цена за изделие, ₽" name="price" type="number" min="0" step=".01" defaultValue={first ? first.estimate_cents == null ? undefined : first.estimate_cents / first.quantity / 100 : row.estimate_cents == null ? undefined : row.estimate_cents / row.quantity / 100} required />
     <Input title="Себестоимость всей заявки, ₽" name="cost" type="number" min="0" step=".01" required />
-    <Input title="Количество по позиции" name="quantity" type="number" min="1" max="100000" defaultValue={row.quantity} required />
+    <Input title="Количество по позиции" name="quantity" type="number" min="1" max="100000" defaultValue={first?.quantity ?? row.quantity} required />
     <TechnicalFields prefix="" materials={materials.data ?? []} />
     {extraLines.map((id, index) => <fieldset className="fields" key={id}>
       <legend>Позиция {index + 2}</legend>
-      <Input title={`Название позиции ${index + 2}`} name={`line-${id}-name`} maxLength={160} required />
-      <Input title={`Количество по позиции ${index + 2}`} name={`line-${id}-quantity`} type="number" min="1" max="100000" defaultValue={1} required />
+      <Input title={`Название позиции ${index + 2}`} name={`line-${id}-name`} maxLength={160} defaultValue={positions[id]?.name} required />
+      <Input title={`Количество по позиции ${index + 2}`} name={`line-${id}-quantity`} type="number" min="1" max="100000" defaultValue={positions[id]?.quantity ?? 1} required />
       <Input title={`Цена за изделие по позиции ${index + 2}, ₽`} name={`line-${id}-price`} type="number" min="0" step=".01" required />
       <TechnicalFields prefix={`line-${id}-`} materials={materials.data ?? []} />
       <button className="button" type="button" onClick={() => setExtraLines(lines => lines.filter(line => line !== id))}>Убрать позицию {index + 2}</button>
@@ -251,13 +254,13 @@ function ManualQuote({ scope, row, reload }: { scope: Workspace; row: Contract['
   </CommandForm>;
 }
 
-function technicalLine(data: FormData, prefix: string): Contract['Technical'] | null {
+function technicalLine(data: FormData, prefix: string, modelAssetId?: string): Contract['Technical'] | null {
     const technology = text(data, prefix + 'technology');
     const family = technology as Contract['Technical']['technology'];
     const mat = optional(data, prefix + 'material');
     const nested = mat && checked(data, prefix + 'allowNesting');
     return technology ? {
-      technology: family, material_id: mat,
+      technology: family, material_id: mat, model_asset_id: modelAssetId,
       ...(family === 'fdm' && {
         layer_height_mm: optional(data, prefix + 'layer'), infill_percent: optional(data, prefix + 'infill') ? number(data, prefix + 'infill') : null,
         ...(nested && { nesting: { walls: number(data, prefix + 'walls'), supports: checked(data, prefix + 'supports'), nozzle_mm: number(data, prefix + 'nozzle'), brim_mm: number(data, prefix + 'brim'), raft_layers: number(data, prefix + 'raft') } }),

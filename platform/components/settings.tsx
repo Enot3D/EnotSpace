@@ -16,6 +16,7 @@ export function Settings({ scope }: { scope: Workspace }) {
   const [copyState, setCopyState] = useState('');
   return <>
     <Heading title="Настройки" />
+    {scope.finance && <div><ActionLink href={`/space/${scope.slug}/setup`} icon="settings">Мастер настройки студии</ActionLink></div>}
     <div className="cards two">
       <section className="card">
         <h2>Клиентская витрина</h2>
@@ -42,19 +43,23 @@ export function Settings({ scope }: { scope: Workspace }) {
   </>;
 }
 
-function StorefrontForm({ scope, row, reload }: { scope: Workspace; row: Contract['StorefrontView']; reload: () => void }) {
-  return <CommandForm label="Сохранить витрину" onSuccess={reload} execute={data =>
+export function StorefrontForm({ scope, row, reload, identityOnly = false }: { scope: Workspace; row: Contract['StorefrontView']; reload: () => void; identityOnly?: boolean }) {
+  return <CommandForm label={identityOnly ? "Сохранить студию" : "Сохранить витрину"} draftKey={scope.base + ":" + scope.user.uid + ":" + row.revision + (identityOnly ? ":identity" : ":storefront")} onSuccess={reload} execute={data =>
     write(scope.base + '/storefront', scope.user, {
-      revision: row.revision, name: text(data, 'name'), description: text(data, 'description'),
-      contact: optional(data, 'contact'), accent: optional(data, 'accent'), logo_url: optional(data, 'logo'),
-      public: checked(data, 'published'),
+      revision: row.revision, name: text(data, 'name'), logo_url: optional(data, 'logo'),
+      description: identityOnly ? row.description : text(data, 'description'),
+      contact: identityOnly ? row.contact : optional(data, 'contact'),
+      accent: identityOnly ? row.accent : optional(data, 'accent'),
+      public: identityOnly ? row.public : checked(data, 'published'),
     } satisfies Contract['StorefrontEdit'], 'PUT')}>
-    <Input title="Название витрины" name="name" defaultValue={row.name} maxLength={100} required />
-    <Field title="Описание студии"><textarea name="description" defaultValue={row.description} maxLength={2000} /></Field>
-    <Input title="Контакты на витрине" name="contact" defaultValue={row.contact ?? ''} maxLength={254} />
+    <Input title={identityOnly ? 'Название студии' : 'Название витрины'} name="name" defaultValue={row.name} maxLength={100} required />
     <Input title="HTTPS-ссылка на логотип" name="logo" type="url" defaultValue={row.logo_url ?? ''} maxLength={500} />
-    <Input title="Цвет витрины" name="accent" placeholder="#164ff4" pattern="#[0-9a-fA-F]{6}" defaultValue={row.accent ?? ''} />
-    <label className="check"><input type="checkbox" name="published" defaultChecked={row.public} />Открыть приём заявок</label>
+    {!identityOnly && <>
+      <Field title="Описание студии"><textarea name="description" defaultValue={row.description} maxLength={2000} /></Field>
+      <Input title="Контакты на витрине" name="contact" defaultValue={row.contact ?? ''} maxLength={254} />
+      <Input title="Цвет акцента" name="accent" defaultValue={row.accent ?? ''} pattern="#[0-9a-fA-F]{6}" placeholder="#3657db" />
+      <label className="check"><input type="checkbox" name="published" defaultChecked={row.public} />Опубликовать витрину</label>
+    </>}
   </CommandForm>;
 }
 
@@ -72,7 +77,7 @@ function Subscription({ scope }: { scope: Workspace }) {
 type Printer = Contract['PrinterProfile'];
 type Material = Contract['MaterialProfile'];
 type Tariff = Contract['Tariff'];
-type Template = Partial<Printer>;
+export type Template = Partial<Printer>;
 
 function Profiles({ scope }: { scope: Workspace }) {
   const result = useLoad(signal => Promise.all([
@@ -125,7 +130,7 @@ function geometryInput(data: FormData, name: string) {
   catch { throw new Error('Введите координаты платформы в виде массива пар [X, Y].'); }
 }
 
-function PrinterForm({ scope, printers, templates, row, reload }: { scope: Workspace; printers: Contract['PrinterView'][]; templates: Record<string, Template>; row?: Profile<Printer>; reload: () => void }) {
+export function PrinterForm({ scope, printers, templates, row, reload }: { scope: Workspace; printers: Contract['PrinterView'][]; templates: Record<string, Template>; row?: Profile<Printer>; reload: () => void }) {
   const [template, setTemplate] = useState('');
   const [printerId, setPrinterId] = useState(row?.data.printer_id ?? '');
   const selected = printers.find(printer => printer.id === printerId);
@@ -174,7 +179,8 @@ function PrinterForm({ scope, printers, templates, row, reload }: { scope: Works
       <Input title="Отступ от края, мм" name="edge" type="number" min="1" max="50" step=".1" defaultValue={profile.edge_mm ?? 5} required />
       <Input title="Отступ между изделиями, мм" name="spacing" type="number" min="4" max="100" step=".1" defaultValue={profile.spacing_mm ?? 8} required />
       <Input title="Запас для поддержек, мм" name="support" type="number" min="1" max="30" step=".1" defaultValue={profile.support_clearance_mm ?? 8} required />
-      <Input title="Мощность, кВт" name="power" type="number" min="0" max="10" step=".0001" defaultValue={profile.average_power_kw} required />
+      <Input title="Мощность, кВт" name="power" type="number" min="0" max="10" step=".0001" defaultValue={profile.average_power_kw ?? ''} required />
+      {template && <p>Шаблон заполняет характеристики оборудования. Для автоматического расчёта проверьте параметры и подтвердите калибровку.</p>}
       {rateInput('Амортизация, ₽/ч', 'wear', profile.depreciation_hour_cents)}
       {rateInput('Обслуживание, ₽/ч', 'maintenance', profile.maintenance_hour_cents)}
       <details className="platform-details"><summary>Параметры печати</summary>
@@ -205,8 +211,8 @@ function PrinterForm({ scope, printers, templates, row, reload }: { scope: Works
   </CommandForm>;
 }
 
-function MaterialForm({ scope, inventory, row, reload }: { scope: Workspace; inventory: Contract['MaterialView'][]; row?: Profile<Material>; reload: () => void }) {
-  const [materialId, setMaterialId] = useState(row?.data.material_id ?? '');
+export function MaterialForm({ scope, inventory, row, reload, initialMaterial }: { scope: Workspace; inventory: Contract['MaterialView'][]; initialMaterial?: string; row?: Profile<Material>; reload: () => void }) {
+  const [materialId, setMaterialId] = useState(row?.data.material_id ?? initialMaterial ?? '');
   const selected = inventory.find(material => material.id === materialId);
   const resin = selected?.unit === 'ml';
   const profile = row?.data;
@@ -261,7 +267,7 @@ const numberInputs = [
   ['lead_hours', 'Базовый срок, ч', 8760],
 ] as const;
 
-function TariffForm({ scope, row, reload }: { scope: Workspace; row?: Profile<Tariff>; reload: () => void }) {
+export function TariffForm({ scope, row, reload }: { scope: Workspace; row?: Profile<Tariff>; reload: () => void }) {
   const profile = row?.data;
   const [discountRows, setDiscountRows] = useState(() => profile?.discount_tiers?.map((discount, id) => ({ discount, id })) ?? []);
   const [serviceRows, setServiceRows] = useState(() => Object.entries(profile?.services ?? {}).map(([code, service], id) => ({ code, service, id })));
