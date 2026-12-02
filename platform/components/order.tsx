@@ -121,7 +121,7 @@ function NewRequest({ slug }: { slug: string }) {
       }
       const body: Contract['RequestInput'] = {
         kind, priority, load: 2, detail: 2, quantity: Number(values.get('quantity')),
-        color: String(values.get('color') ?? '') || null, comment,
+        color: String(values.get('color') ?? '').trim() || null, comment,
         responsible_part: responsible, catalog_id: product?.id, asset_ids: assetIds,
         customer: { name: String(values.get('name')).trim(), contact: String(values.get('contact')).trim() },
       };
@@ -205,7 +205,8 @@ function NewRequest({ slug }: { slug: string }) {
       </section>
       <section className="card fields">
         <h2>Параметры заказа</h2>
-        <Select title="Цвет изделия" name="color" options={[[ '', 'Подберёт студия' ], ...(colors.data ?? []).map((color): [string, string] => [color, color])]} />
+        <Input title="Цвет изделия" name="color" maxLength={48} list="studio-colors" placeholder="Например, белый" />
+        <datalist id="studio-colors">{colors.data?.map(color => <option key={color} value={color} />)}</datalist>
         <Input title="Количество" name="quantity" type="number" min="1" max="100000" defaultValue="1" required />
         <Input title="Как к вам обращаться" name="name" required maxLength={160} autoComplete="name" />
         <Input title="Телефон или почта" name="contact" required maxLength={254} />

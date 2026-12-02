@@ -368,13 +368,14 @@ test('заявка без модели, предложение с несколь
   const guestContext = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   const owner = await context.newPage();
   const guest = await guestContext.newPage();
-  const { slug } = await signUp(owner, request, 'enot-brief-' + randomUUID().slice(0, 8), 'ENOT QA Brief');
+  const { slug, token } = await signUp(owner, request, 'enot-brief-' + randomUUID().slice(0, 8), 'ENOT QA Brief');
   await publish(owner);
 
   await guest.goto(`/order/${slug}/new`);
   await guest.getByRole('button', { name: 'Только идея' }).click();
   await guest.getByRole('button', { name: 'Продолжить', exact: true }).click();
   await guest.getByLabel('Опишите изделие и его размеры').fill('Эскиз детали 20 × 20 мм');
+  await guest.getByLabel('Цвет изделия').fill('Белый');
   await guest.getByLabel('Как к вам обращаться').fill('Тестовый клиент');
   await guest.getByLabel('Телефон или почта').fill('buyer@example.test');
   await guest.getByRole('button', { name: 'Продолжить к оформлению', exact: true }).click();
@@ -384,6 +385,8 @@ test('заявка без модели, предложение с несколь
   const draftId = draftPath.split('/').at(-1)!;
   await guest.getByRole('button', { name: 'Отправить заявку в студию', exact: true }).click();
   await expect(guest.getByRole('heading', { name: /^Заявка №/ })).toBeVisible();
+  const saved = await api<Contract['RequestView']>(request, `/v1/studios/${slug}/requests/${draftId}`, token);
+  expect(saved.color).toBe('Белый');
   await owner.goto(`/space/${slug}/inbox`);
   await owner.getByLabel('Поиск по номеру и описанию').fill(draftId.slice(0, 8));
   await owner.getByRole('link', { name: 'Открыть заявку', exact: true }).click();
