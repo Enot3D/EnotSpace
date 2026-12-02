@@ -147,7 +147,12 @@ export function OrderDetail({ scope, id }: { scope: Workspace; id: string }) {
               ...(row.total_cents != null ? [['Цена', rub(row.total_cents)] as [string, string]] : []),
             ]} />
             {row.notes && <p>{row.notes}</p>}
-            {row.items?.map(item => <div className="platform-row" key={item.id}><span>{item.name}</span><strong>{item.quantity} шт.</strong></div>)}
+            {row.items?.map(item => <div className="platform-row" key={item.id}>
+              <div><span>{item.name}</span>
+                {typeof item.technical?.notes === 'string' && item.technical.notes.trim() && <p className="platform-long">{item.technical.notes}</p>}
+              </div>
+              <strong>{item.quantity} шт.</strong>
+            </div>)}
             {scope.manage && steps.length > 0 && <CommandForm label="Изменить статус заказа" onSuccess={result.reload} execute={data =>
               write(path + '/transitions', scope.user, { status: text(data, 'status'), reason: text(data, 'reason'), revision: row.revision })}>
               <Select title="Следующее действие" name="status" options={steps} />

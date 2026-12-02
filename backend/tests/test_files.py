@@ -197,3 +197,25 @@ def test_isolated_validator_accepts_bounded_3mf(storage, api):
     }
     storage.put(file_key(asset, quarantine=True), data)
     assert inspect_asset(storage, api.client.app.state.config.file_validator, asset) == (None, data)
+
+
+def test_replacing_first_rejected_attachment_updates_position_title(api, database, storage):
+    owner, buyer = api.user("title-owner", staff=True), api.user("title-buyer")
+    _, public = api.studio(f"title-{uuid4().hex[:10]}", owner)
+    invalid = upload(api, public, buyer, b"bad geometry", filename="broken.obj")
+    payload = BRIEF | {"kind": "model", "asset_ids": [invalid["id"]]}
+    draft = api.add(f"{public}/requests?draft=true", payload, buyer)
+    run_worker(api, database, storage)
+    assert api.call("GET", f"{public}/files/{invalid['id']}", who=buyer).json()["state"] == "rejected"
+
+    good = upload(api, public, buyer, OBJ, filename="corrected.obj")
+    request_path = f"{public}/requests/{draft['id']}"
+    api.add(
+        request_path + "/files/attach",
+        {"revision": draft["revision"], "asset_ids": [good["id"]], "replace_id": invalid["id"]},
+        buyer,
+        200,
+    )
+    row = api.call("GET", request_path, who=buyer).json()
+    assert row["name"] == row["positions"][0]["name"] == "corrected.obj"
+    assert row["positions"][0]["asset_ids"] == [good["id"]]
