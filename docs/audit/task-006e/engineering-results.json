@@ -1,0 +1,776 @@
+{
+  "orders": [
+    {
+      "index": 1,
+      "title": "QA FDM деталь 1",
+      "file": "qa-fdm-1.obj",
+      "dimensions": [
+        12,
+        14,
+        5
+      ],
+      "requestId": "88ea4f1c-58a9-40f6-96a9-6722c0635c63",
+      "orderId": "fc3b04bf-6ea6-4990-ad9f-fdd424a5e4e4",
+      "jobId": "bfc4818e-a2de-4dac-aca3-26ea3a74712a",
+      "assetId": "551a52b5-5bac-490f-bbfa-0fd8fc5e665d",
+      "method": "fdm_slicer",
+      "slicer": {
+        "name": "PrusaSlicer",
+        "adapter": "prusa-gcode-1",
+        "version": "2.9.2",
+        "binary_sha256": "7beaf8cc8861dcb97803da73222bdee358992e02c13a8e2b6212ae4809c121d2"
+      },
+      "price": {
+        "usage": {
+          "model": "0.770323",
+          "other": "0.005796",
+          "plates": 1,
+          "support": "0.000000",
+          "print_seconds": 272
+        },
+        "quantity": 1,
+        "price_steps": {
+          "policy": "markup",
+          "percent": "35",
+          "base_cents": 5976,
+          "rush_cents": 0,
+          "minimum_cents": 5000,
+          "discount_cents": 0,
+          "rounding_cents": 100,
+          "services_cents": 0,
+          "discount_percent": "0"
+        },
+        "total_cents": 6000,
+        "lead_seconds": 87032,
+        "material_unit": "g",
+        "formula_version": "enot-cost-1",
+        "cost_lines_cents": {
+          "packaging": 0,
+          "electricity": 6,
+          "other_order": 0,
+          "model_material": 193,
+          "support_material": 0,
+          "expected_reprints": 0,
+          "plate_setup_labor": 2000,
+          "postprocess_labor": 667,
+          "equipment_maintenance": 38,
+          "equipment_depreciation": 189,
+          "model_preparation_labor": 1333,
+          "slicer_process_material": 1,
+          "off_slicer_material_losses": 0
+        },
+        "planned_cost_cents": 4427,
+        "off_slicer_material": "0",
+        "expected_profit_cents": 1573,
+        "material_per_unit_cents": 250,
+        "material_required_expected": "0.776119"
+      },
+      "measured": null
+    },
+    {
+      "index": 2,
+      "title": "QA FDM деталь 2",
+      "file": "qa-fdm-2.obj",
+      "dimensions": [
+        22,
+        16,
+        5
+      ],
+      "requestId": "6776ce10-3cd9-4111-8e80-9521cb8126a4",
+      "orderId": "8cc9efcc-1935-407c-8f34-8a3eb1b8b83b",
+      "jobId": "837666d6-1751-4190-9662-18f91661da89",
+      "assetId": "62899753-e6a2-4697-b423-ba3997dbe9ce",
+      "method": "fdm_slicer",
+      "slicer": {
+        "name": "PrusaSlicer",
+        "adapter": "prusa-gcode-1",
+        "version": "2.9.2",
+        "binary_sha256": "7beaf8cc8861dcb97803da73222bdee358992e02c13a8e2b6212ae4809c121d2"
+      },
+      "price": {
+        "usage": {
+          "model": "1.482429",
+          "other": "0.007921",
+          "plates": 1,
+          "support": "0.000000",
+          "print_seconds": 413
+        },
+        "quantity": 1,
+        "price_steps": {
+          "policy": "markup",
+          "percent": "35",
+          "base_cents": 6380,
+          "rush_cents": 0,
+          "minimum_cents": 5000,
+          "discount_cents": 0,
+          "rounding_cents": 100,
+          "services_cents": 0,
+          "discount_percent": "0"
+        },
+        "total_cents": 6400,
+        "lead_seconds": 87173,
+        "material_unit": "g",
+        "formula_version": "enot-cost-1",
+        "cost_lines_cents": {
+          "packaging": 0,
+          "electricity": 9,
+          "other_order": 0,
+          "model_material": 371,
+          "support_material": 0,
+          "expected_reprints": 0,
+          "plate_setup_labor": 2000,
+          "postprocess_labor": 667,
+          "equipment_maintenance": 57,
+          "equipment_depreciation": 287,
+          "model_preparation_labor": 1333,
+          "slicer_process_material": 2,
+          "off_slicer_material_losses": 0
+        },
+        "planned_cost_cents": 4726,
+        "off_slicer_material": "0",
+        "expected_profit_cents": 1674,
+        "material_per_unit_cents": 250,
+        "material_required_expected": "1.490350"
+      },
+      "measured": null
+    }
+  ],
+  "batch": {
+    "id": "e2352f60-f54c-4a88-ba81-3a3ac147f218",
+    "state": "done",
+    "result": {
+      "method": "enot-smart-nesting-2",
+      "slicer": {
+        "name": "PrusaSlicer",
+        "version": "2.9.2",
+        "binary_sha256": "7beaf8cc8861dcb97803da73222bdee358992e02c13a8e2b6212ae4809c121d2"
+      },
+      "tariff": {
+        "code": "default",
+        "data": {
+          "services": {},
+          "lead_hours": 24,
+          "price_policy": "markup",
+          "rush_percent": "0",
+          "minimum_cents": 5000,
+          "price_percent": "35",
+          "discount_tiers": [],
+          "rounding_cents": 100,
+          "packaging_cents": 0,
+          "rush_lead_hours": null,
+          "labor_hour_cents": "40000",
+          "defective_percent": "0",
+          "other_order_cents": 0,
+          "electricity_kwh_cents": "650",
+          "fdm_waste_g_per_plate": "0",
+          "packaging_piece_cents": 0,
+          "setup_minutes_per_plate": 3,
+          "sla_cure_cents_per_plate": 0,
+          "sla_film_cents_per_plate": 0,
+          "sla_wash_cents_per_plate": 0,
+          "model_preparation_minutes": 2,
+          "sla_resin_loss_ml_per_plate": "0",
+          "postprocess_minutes_per_piece": 1,
+          "sla_postprocess_minutes_per_plate": 0
+        },
+        "kind": "tariff",
+        "version": 1
+      },
+      "options": [
+        {
+          "id": "qa-fdm.bottom_left",
+          "bed": {
+            "type": "Polygon",
+            "coordinates": [
+              [
+                [
+                  180,
+                  0
+                ],
+                [
+                  180,
+                  180
+                ],
+                [
+                  0,
+                  180
+                ],
+                [
+                  0,
+                  0
+                ],
+                [
+                  180,
+                  0
+                ]
+              ]
+            ]
+          },
+          "plates": [
+            {
+              "index": 0,
+              "usage": {
+                "model": "2.252779",
+                "other": "0.000000",
+                "plates": 1,
+                "support": "0.000000",
+                "print_seconds": 688
+              },
+              "placements": [
+                {
+                  "x_mm": 9.4,
+                  "y_mm": 9.4,
+                  "copy_id": "dd0d1da6-3676-413d-a84f-824f006c012f:1",
+                  "item_id": "dd0d1da6-3676-413d-a84f-824f006c012f",
+                  "outline": {
+                    "type": "Polygon",
+                    "coordinates": [
+                      [
+                        [
+                          9.4,
+                          9.4
+                        ],
+                        [
+                          9.4,
+                          23.4
+                        ],
+                        [
+                          21.4,
+                          23.4
+                        ],
+                        [
+                          21.4,
+                          9.4
+                        ],
+                        [
+                          9.4,
+                          9.4
+                        ]
+                      ]
+                    ]
+                  },
+                  "order_id": "fc3b04bf-6ea6-4990-ad9f-fdd424a5e4e4",
+                  "rotation_deg": 0,
+                  "projected_area_mm2": 168
+                },
+                {
+                  "x_mm": 30.20005,
+                  "y_mm": 9.4,
+                  "copy_id": "15d98834-55f2-499e-8a10-e73788ccef44:1",
+                  "item_id": "15d98834-55f2-499e-8a10-e73788ccef44",
+                  "outline": {
+                    "type": "Polygon",
+                    "coordinates": [
+                      [
+                        [
+                          30.20005,
+                          9.4
+                        ],
+                        [
+                          30.20005,
+                          25.4
+                        ],
+                        [
+                          52.200050000000005,
+                          25.4
+                        ],
+                        [
+                          52.200050000000005,
+                          9.4
+                        ],
+                        [
+                          30.20005,
+                          9.4
+                        ]
+                      ]
+                    ]
+                  },
+                  "order_id": "8cc9efcc-1935-407c-8f34-8a3eb1b8b83b",
+                  "rotation_deg": 0,
+                  "projected_area_mm2": 352
+                }
+              ],
+              "used_percent": 1.799,
+              "print_seconds": 688,
+              "shared_cost_cents": 3152,
+              "allocation_weights_g": {
+                "8cc9efcc-1935-407c-8f34-8a3eb1b8b83b": "1.482446",
+                "fc3b04bf-6ea6-4990-ad9f-fdd424a5e4e4": "0.770333"
+              },
+              "shared_cost_by_order_cents": {
+                "8cc9efcc-1935-407c-8f34-8a3eb1b8b83b": 2074,
+                "fc3b04bf-6ea6-4990-ad9f-fdd424a5e4e4": 1078
+              }
+            }
+          ],
+          "printer": "qa-fdm",
+          "process": {
+            "walls": 4,
+            "brim_mm": 0,
+            "supports": false,
+            "nozzle_mm": 0.4,
+            "technology": "fdm",
+            "raft_layers": 0,
+            "bed_outline_mm": [
+              [
+                180,
+                0
+              ],
+              [
+                180,
+                180
+              ],
+              [
+                0,
+                180
+              ],
+              [
+                0,
+                0
+              ]
+            ],
+            "infill_percent": 25,
+            "layer_height_mm": 0.2,
+            "raft_expansion_mm": 3
+          },
+          "feasible": true,
+          "separate": {
+            "plates": 2,
+            "cost_cents": 9143,
+            "material_g": "2.252779",
+            "print_seconds": 677
+          },
+          "unplaced": [],
+          "verified": true,
+          "algorithm": "bottom_left",
+          "cost_cents": 7152,
+          "material_g": "2.252779",
+          "packing_ms": 101.8,
+          "plate_count": 1,
+          "placed_count": 2,
+          "saving_cents": 1991,
+          "used_percent": [
+            1.799
+          ],
+          "verification": "fdm_slicer",
+          "working_area": {
+            "type": "Polygon",
+            "coordinates": [
+              [
+                [
+                  175,
+                  5
+                ],
+                [
+                  5,
+                  5
+                ],
+                [
+                  5,
+                  175
+                ],
+                [
+                  175,
+                  175
+                ],
+                [
+                  175,
+                  5
+                ]
+              ]
+            ]
+          },
+          "print_seconds": 688,
+          "late_order_ids": [],
+          "printer_profile": {
+            "code": "qa-fdm",
+            "data": {
+              "bed_mm": [
+                180,
+                180,
+                180
+              ],
+              "source": "Синтетическая конфигурация для проверки PrusaSlicer 2.9.2, без физической калибровки",
+              "edge_mm": 5,
+              "bed_shape": "rectangle",
+              "enclosure": false,
+              "materials": [
+                "PLA"
+              ],
+              "max_bed_c": 80,
+              "nozzle_mm": 0.4,
+              "calibrated": true,
+              "printer_id": "d282cf6c-326f-461d-b2bf-892fed79ab28",
+              "spacing_mm": 8,
+              "technology": "fdm",
+              "max_layer_mm": 0.28,
+              "max_nozzle_c": 250,
+              "min_layer_mm": 0.12,
+              "bed_outline_mm": null,
+              "average_power_kw": "0.12",
+              "print_speed_mm_s": 45,
+              "excluded_zones_mm": [],
+              "travel_speed_mm_s": 120,
+              "acceleration_mm_s2": 1000,
+              "max_copies_per_plate": 6,
+              "support_clearance_mm": 8,
+              "maintenance_hour_cents": "500",
+              "depreciation_hour_cents": "2500"
+            },
+            "kind": "printer",
+            "version": 1
+          },
+          "stock_sufficient": true,
+          "geometry_verified": true,
+          "order_allocations": [
+            {
+              "order_id": "8cc9efcc-1935-407c-8f34-8a3eb1b8b83b",
+              "savings_cents": 646,
+              "direct_cost_cents": 2000,
+              "nested_cost_cents": 4074,
+              "shared_cost_cents": 2074,
+              "estimated_finish_at": "2026-12-04T00:03:00.689134+00:00",
+              "separate_cost_cents": 4720
+            },
+            {
+              "order_id": "fc3b04bf-6ea6-4990-ad9f-fdd424a5e4e4",
+              "savings_cents": 1345,
+              "direct_cost_cents": 2000,
+              "nested_cost_cents": 3078,
+              "shared_cost_cents": 1078,
+              "estimated_finish_at": "2026-12-04T00:02:00.689134+00:00",
+              "separate_cost_cents": 4423
+            }
+          ],
+          "saved_print_seconds": -11,
+          "required_with_waste_g": "2.252779"
+        },
+        {
+          "id": "qa-fdm.outline",
+          "bed": {
+            "type": "Polygon",
+            "coordinates": [
+              [
+                [
+                  180,
+                  0
+                ],
+                [
+                  180,
+                  180
+                ],
+                [
+                  0,
+                  180
+                ],
+                [
+                  0,
+                  0
+                ],
+                [
+                  180,
+                  0
+                ]
+              ]
+            ]
+          },
+          "plates": [
+            {
+              "index": 0,
+              "usage": {
+                "model": "2.252839",
+                "other": "0.000000",
+                "plates": 1,
+                "support": "0.000000",
+                "print_seconds": 689
+              },
+              "placements": [
+                {
+                  "x_mm": 9.40005,
+                  "y_mm": 9.40005,
+                  "copy_id": "15d98834-55f2-499e-8a10-e73788ccef44:1",
+                  "item_id": "15d98834-55f2-499e-8a10-e73788ccef44",
+                  "outline": {
+                    "type": "Polygon",
+                    "coordinates": [
+                      [
+                        [
+                          9.40005,
+                          9.40005
+                        ],
+                        [
+                          9.40005,
+                          25.40005
+                        ],
+                        [
+                          31.40005,
+                          25.40005
+                        ],
+                        [
+                          31.40005,
+                          9.40005
+                        ],
+                        [
+                          9.40005,
+                          9.40005
+                        ]
+                      ]
+                    ]
+                  },
+                  "order_id": "8cc9efcc-1935-407c-8f34-8a3eb1b8b83b",
+                  "rotation_deg": 0,
+                  "projected_area_mm2": 352
+                },
+                {
+                  "x_mm": 40.20005,
+                  "y_mm": 9.40005,
+                  "copy_id": "dd0d1da6-3676-413d-a84f-824f006c012f:1",
+                  "item_id": "dd0d1da6-3676-413d-a84f-824f006c012f",
+                  "outline": {
+                    "type": "Polygon",
+                    "coordinates": [
+                      [
+                        [
+                          40.20005,
+                          9.40005
+                        ],
+                        [
+                          40.20005,
+                          23.40005
+                        ],
+                        [
+                          52.20005,
+                          23.40005
+                        ],
+                        [
+                          52.20005,
+                          9.40005
+                        ],
+                        [
+                          40.20005,
+                          9.40005
+                        ]
+                      ]
+                    ]
+                  },
+                  "order_id": "fc3b04bf-6ea6-4990-ad9f-fdd424a5e4e4",
+                  "rotation_deg": 0,
+                  "projected_area_mm2": 168
+                }
+              ],
+              "used_percent": 1.799,
+              "print_seconds": 689,
+              "shared_cost_cents": 3152,
+              "allocation_weights_g": {
+                "8cc9efcc-1935-407c-8f34-8a3eb1b8b83b": "1.482476",
+                "fc3b04bf-6ea6-4990-ad9f-fdd424a5e4e4": "0.770363"
+              },
+              "shared_cost_by_order_cents": {
+                "8cc9efcc-1935-407c-8f34-8a3eb1b8b83b": 2074,
+                "fc3b04bf-6ea6-4990-ad9f-fdd424a5e4e4": 1078
+              }
+            }
+          ],
+          "printer": "qa-fdm",
+          "process": {
+            "walls": 4,
+            "brim_mm": 0,
+            "supports": false,
+            "nozzle_mm": 0.4,
+            "technology": "fdm",
+            "raft_layers": 0,
+            "bed_outline_mm": [
+              [
+                180,
+                0
+              ],
+              [
+                180,
+                180
+              ],
+              [
+                0,
+                180
+              ],
+              [
+                0,
+                0
+              ]
+            ],
+            "infill_percent": 25,
+            "layer_height_mm": 0.2,
+            "raft_expansion_mm": 3
+          },
+          "feasible": true,
+          "separate": {
+            "plates": 2,
+            "cost_cents": 9143,
+            "material_g": "2.252839",
+            "print_seconds": 677
+          },
+          "unplaced": [],
+          "verified": true,
+          "algorithm": "outline",
+          "cost_cents": 7152,
+          "material_g": "2.252839",
+          "packing_ms": 4.05,
+          "plate_count": 1,
+          "placed_count": 2,
+          "saving_cents": 1991,
+          "used_percent": [
+            1.799
+          ],
+          "verification": "fdm_slicer",
+          "working_area": {
+            "type": "Polygon",
+            "coordinates": [
+              [
+                [
+                  175,
+                  5
+                ],
+                [
+                  5,
+                  5
+                ],
+                [
+                  5,
+                  175
+                ],
+                [
+                  175,
+                  175
+                ],
+                [
+                  175,
+                  5
+                ]
+              ]
+            ]
+          },
+          "print_seconds": 689,
+          "late_order_ids": [],
+          "printer_profile": {
+            "code": "qa-fdm",
+            "data": {
+              "bed_mm": [
+                180,
+                180,
+                180
+              ],
+              "source": "Синтетическая конфигурация для проверки PrusaSlicer 2.9.2, без физической калибровки",
+              "edge_mm": 5,
+              "bed_shape": "rectangle",
+              "enclosure": false,
+              "materials": [
+                "PLA"
+              ],
+              "max_bed_c": 80,
+              "nozzle_mm": 0.4,
+              "calibrated": true,
+              "printer_id": "d282cf6c-326f-461d-b2bf-892fed79ab28",
+              "spacing_mm": 8,
+              "technology": "fdm",
+              "max_layer_mm": 0.28,
+              "max_nozzle_c": 250,
+              "min_layer_mm": 0.12,
+              "bed_outline_mm": null,
+              "average_power_kw": "0.12",
+              "print_speed_mm_s": 45,
+              "excluded_zones_mm": [],
+              "travel_speed_mm_s": 120,
+              "acceleration_mm_s2": 1000,
+              "max_copies_per_plate": 6,
+              "support_clearance_mm": 8,
+              "maintenance_hour_cents": "500",
+              "depreciation_hour_cents": "2500"
+            },
+            "kind": "printer",
+            "version": 1
+          },
+          "stock_sufficient": true,
+          "geometry_verified": true,
+          "order_allocations": [
+            {
+              "order_id": "8cc9efcc-1935-407c-8f34-8a3eb1b8b83b",
+              "savings_cents": 646,
+              "direct_cost_cents": 2000,
+              "nested_cost_cents": 4074,
+              "shared_cost_cents": 2074,
+              "estimated_finish_at": "2026-12-04T00:03:01.689134+00:00",
+              "separate_cost_cents": 4720
+            },
+            {
+              "order_id": "fc3b04bf-6ea6-4990-ad9f-fdd424a5e4e4",
+              "savings_cents": 1345,
+              "direct_cost_cents": 2000,
+              "nested_cost_cents": 3078,
+              "shared_cost_cents": 1078,
+              "estimated_finish_at": "2026-12-04T00:02:01.689134+00:00",
+              "separate_cost_cents": 4423
+            }
+          ],
+          "saved_print_seconds": -12,
+          "required_with_waste_g": "2.252839"
+        }
+      ],
+      "technology": "fdm",
+      "comparisons": [
+        {
+          "id": "qa-fdm.bottom_left",
+          "printer": "qa-fdm",
+          "unplaced": [],
+          "verified": true,
+          "algorithm": "bottom_left",
+          "packing_ms": 101.8,
+          "plate_count": 1,
+          "placed_count": 2,
+          "used_percent": [
+            1.799
+          ],
+          "geometry_verified": true
+        },
+        {
+          "id": "qa-fdm.outline",
+          "printer": "qa-fdm",
+          "unplaced": [],
+          "verified": true,
+          "algorithm": "outline",
+          "packing_ms": 4.05,
+          "plate_count": 1,
+          "placed_count": 2,
+          "used_percent": [
+            1.799
+          ],
+          "geometry_verified": true
+        }
+      ],
+      "budget_reason": null,
+      "best_option_id": "qa-fdm.bottom_left",
+      "budget_exhausted": false,
+      "material_profile": {
+        "code": "qa-pla",
+        "data": {
+          "bed_c": 60,
+          "color": "синий",
+          "family": "PLA",
+          "source": "Синтетический тестовый расходный материал",
+          "nozzle_c": 210,
+          "diameter_mm": 1.75,
+          "fan_percent": 100,
+          "material_id": "7cfef8b6-9c41-4c00-8f01-e9d985966688",
+          "density_g_cm3": 1.24,
+          "max_flow_mm3_s": 8,
+          "rated_service_c": null,
+          "verified_conditions": []
+        },
+        "kind": "material",
+        "version": 1
+      },
+      "start_assumed_at": "2026-12-02T23:42:32.689134+00:00",
+      "comparison_complete": true,
+      "incompatible_printers": []
+    },
+    "error": null
+  }
+}

@@ -1,0 +1,1183 @@
+{
+  "start": "2026-12-02T23:38:36.094Z",
+  "checks": [
+    {
+      "name": "P02-isolated-studio-created"
+    },
+    {
+      "name": "P02-synthetic-operator-signed-in"
+    },
+    {
+      "name": "P02-operator-email-verified"
+    },
+    {
+      "name": "P02-access-before-invitation",
+      "jobs": 404
+    },
+    {
+      "name": "P02-invitation-accepted",
+      "finance": 404,
+      "nesting": 404
+    },
+    {
+      "name": "fixture-ready",
+      "published": true
+    },
+    {
+      "name": "P03-orders-model-download",
+      "downloadBytes": 168,
+      "exactModel": true,
+      "financialFields": [],
+      "technicalInApi": true,
+      "technicalVisible": 0,
+      "printerInUi": 1
+    },
+    {
+      "name": "P08-production-widths",
+      "widths": [
+        {
+          "width": 320,
+          "scroll": 320
+        },
+        {
+          "width": 390,
+          "scroll": 390
+        },
+        {
+          "width": 768,
+          "scroll": 768
+        },
+        {
+          "width": 1024,
+          "scroll": 1024
+        },
+        {
+          "width": 1440,
+          "scroll": 1440
+        },
+        {
+          "width": 1920,
+          "scroll": 1920
+        }
+      ]
+    },
+    {
+      "name": "P05-reserve",
+      "reservedGrams": 20
+    },
+    {
+      "name": "P06-defect",
+      "failedSeconds": 450,
+      "operatorMinutes": 3,
+      "stock": 94,
+      "reserved": 0
+    },
+    {
+      "name": "P08-order-widths",
+      "widths": [
+        {
+          "width": 320,
+          "scroll": 320
+        },
+        {
+          "width": 390,
+          "scroll": 390
+        },
+        {
+          "width": 768,
+          "scroll": 768
+        },
+        {
+          "width": 1024,
+          "scroll": 1024
+        },
+        {
+          "width": 1440,
+          "scroll": 1440
+        },
+        {
+          "width": 1920,
+          "scroll": 1920
+        }
+      ]
+    },
+    {
+      "name": "P07-delivered-persisted",
+      "jobs": 2,
+      "status": "completed",
+      "completedSeconds": 720,
+      "operatorMinutes": 4,
+      "stock": 85,
+      "reserved": 0,
+      "cost": 7500
+    },
+    {
+      "name": "P02-revocation",
+      "uiRevocation": true,
+      "jobs": 403
+    }
+  ],
+  "responses": [
+    {
+      "session": "operator",
+      "method": "GET",
+      "status": 200,
+      "path": "/v1/studios"
+    },
+    {
+      "session": "operator",
+      "method": "GET",
+      "status": 404,
+      "path": "/v1/studios/:studio/me"
+    },
+    {
+      "session": "operator",
+      "method": "GET",
+      "status": 200,
+      "path": "/v1/studios"
+    },
+    {
+      "session": "owner-fixture",
+      "method": "GET",
+      "status": 200,
+      "path": "/v1/studios"
+    },
+    {
+      "session": "owner-fixture",
+      "method": "GET",
+      "status": 200,
+      "path": "/v1/studios/:studio/me"
+    },
+    {
+      "session": "owner-fixture",
+      "method": "GET",
+      "status": 200,
+      "path": "/v1/studios/:studio/invitations"
+    },
+    {
+      "session": "owner-fixture",
+      "method": "GET",
+      "status": 200,
+      "path": "/v1/studios/:studio/members"
+    },
+    {
+      "session": "owner-fixture",
+      "method": "POST",
+      "status": 201,
+      "path": "/v1/studios/:studio/invitations"
+    },
+    {
+      "session": "owner-fixture",
+      "method": "GET",
+      "status": 200,
+      "path": "/v1/studios/:studio/invitations"
+    },
+    {
+      "session": "operator",
+      "method": "POST",
+      "status": 200,
+      "path": "/v1/staff-invites/:studio/accept"
+    },
+    {
+      "session": "operator",
+      "method": "GET",
+      "status": 200,
+      "path": "/v1/studios/:studio/me"
+    },
+    {
+      "session": "operator",
+      "method": "GET",
+      "status": 200,
+      "path": "/v1/studios/:studio/jobs"
+    },
+    {
+      "session": "operator",
+      "method": "GET",
+      "status": 200,
+      "path": "/v1/studios/:studio/printers"
+    },
+    {
+      "session": "operator",
+      "method": "GET",
+      "status": 200,
+      "path": "/v1/studios"
+    },
+    {
+      "session": "operator",
+      "method": "GET",
+      "status": 200,
+      "path": "/v1/studios/:studio/orders"
+    },
+    {
+      "session": "operator",
+      "method": "GET",
+      "status": 200,
+      "path": "/v1/studios/:studio/materials"
+    },
+    {
+      "session": "operator",
+      "method": "GET",
+      "status": 200,
+      "path": "/v1/studios"
+    },
+    {
+      "session": "operator",
+      "method": "GET",
+      "status": 200,
+      "path": "/v1/studios/:studio/me"
+    },
+    {
+      "session": "operator",
+      "method": "GET",
+      "status": 200,
+      "path": "/v1/studios"
+    },
+    {
+      "session": "operator",
+      "method": "GET",
+      "status": 200,
+      "path": "/v1/studios/:studio/me"
+    },
+    {
+      "session": "customer-fixture",
+      "method": "GET",
+      "status": 200,
+      "path": "/v1/public/:studio/storefront"
+    },
+    {
+      "session": "customer-fixture",
+      "method": "GET",
+      "status": 200,
+      "path": "/v1/public/:studio/request-options"
+    },
+    {
+      "session": "customer-fixture",
+      "method": "POST",
+      "status": 202,
+      "path": "/v1/public/:studio/files"
+    },
+    {
+      "session": "customer-fixture",
+      "method": "POST",
+      "status": 201,
+      "path": "/v1/public/:studio/requests"
+    },
+    {
+      "session": "customer-fixture",
+      "method": "GET",
+      "status": 200,
+      "path": "/v1/public/:studio/storefront"
+    },
+    {
+      "session": "customer-fixture",
+      "method": "GET",
+      "status": 200,
+      "path": "/v1/public/:studio/requests/:id"
+    },
+    {
+      "session": "customer-fixture",
+      "method": "GET",
+      "status": 200,
+      "path": "/v1/public/:studio/requests/:id/files"
+    },
+    {
+      "session": "customer-fixture",
+      "method": "GET",
+      "status": 200,
+      "path": "/v1/public/:studio/requests/:id/quotes"
+    },
+    {
+      "session": "customer-fixture",
+      "method": "GET",
+      "status": 200,
+      "path": "/v1/public/:studio/requests/:id/engineering/jobs"
+    },
+    {
+      "session": "customer-fixture",
+      "method": "POST",
+      "status": 200,
+      "path": "/v1/public/:studio/requests/:id/submit"
+    },
+    {
+      "session": "customer-fixture",
+      "method": "GET",
+      "status": 200,
+      "path": "/v1/public/:studio/requests/:id/quotes"
+    },
+    {
+      "session": "customer-fixture",
+      "method": "GET",
+      "status": 200,
+      "path": "/v1/public/:studio/requests/:id"
+    },
+    {
+      "session": "customer-fixture",
+      "method": "GET",
+      "status": 200,
+      "path": "/v1/public/:studio/requests/:id/engineering/jobs"
+    },
+    {
+      "session": "customer-fixture",
+      "method": "GET",
+      "status": 200,
+      "path": "/v1/public/:studio/requests/:id/files"
+    },
+    {
+      "session": "customer-fixture",
+      "method": "GET",
+      "status": 200,
+      "path": "/v1/public/:studio/requests/:id/engineering/jobs"
+    },
+    {
+      "session": "customer-fixture",
+      "method": "GET",
+      "status": 200,
+      "path": "/v1/public/:studio/requests/:id"
+    },
+    {
+      "session": "customer-fixture",
+      "method": "GET",
+      "status": 200,
+      "path": "/v1/public/:studio/requests/:id/files"
+    },
+    {
+      "session": "customer-fixture",
+      "method": "GET",
+      "status": 200,
+      "path": "/v1/public/:studio/requests/:id/quotes"
+    },
+    {
+      "session": "customer-fixture",
+      "method": "GET",
+      "status": 200,
+      "path": "/v1/public/:studio/requests/:id"
+    },
+    {
+      "session": "customer-fixture",
+      "method": "GET",
+      "status": 200,
+      "path": "/v1/public/:studio/requests/:id/quotes"
+    },
+    {
+      "session": "customer-fixture",
+      "method": "GET",
+      "status": 200,
+      "path": "/v1/public/:studio/requests/:id/engineering/jobs"
+    },
+    {
+      "session": "customer-fixture",
+      "method": "GET",
+      "status": 200,
+      "path": "/v1/public/:studio/requests/:id/files"
+    },
+    {
+      "session": "customer-fixture",
+      "method": "GET",
+      "status": 200,
+      "path": "/v1/public/:studio/requests/:id"
+    },
+    {
+      "session": "customer-fixture",
+      "method": "GET",
+      "status": 200,
+      "path": "/v1/public/:studio/requests/:id/quotes"
+    },
+    {
+      "session": "customer-fixture",
+      "method": "GET",
+      "status": 200,
+      "path": "/v1/public/:studio/requests/:id/files"
+    },
+    {
+      "session": "customer-fixture",
+      "method": "GET",
+      "status": 200,
+      "path": "/v1/public/:studio/requests/:id/engineering/jobs"
+    },
+    {
+      "session": "customer-fixture",
+      "method": "GET",
+      "status": 200,
+      "path": "/v1/public/:studio/requests/:id"
+    },
+    {
+      "session": "customer-fixture",
+      "method": "GET",
+      "status": 200,
+      "path": "/v1/public/:studio/requests/:id/files"
+    },
+    {
+      "session": "customer-fixture",
+      "method": "GET",
+      "status": 200,
+      "path": "/v1/public/:studio/requests/:id/engineering/jobs"
+    },
+    {
+      "session": "customer-fixture",
+      "method": "GET",
+      "status": 200,
+      "path": "/v1/public/:studio/requests/:id/quotes"
+    },
+    {
+      "session": "customer-fixture",
+      "method": "GET",
+      "status": 200,
+      "path": "/v1/public/:studio/requests/:id"
+    },
+    {
+      "session": "customer-fixture",
+      "method": "GET",
+      "status": 200,
+      "path": "/v1/public/:studio/requests/:id/quotes"
+    },
+    {
+      "session": "customer-fixture",
+      "method": "GET",
+      "status": 200,
+      "path": "/v1/public/:studio/requests/:id/engineering/jobs"
+    },
+    {
+      "session": "customer-fixture",
+      "method": "GET",
+      "status": 200,
+      "path": "/v1/public/:studio/requests/:id/files"
+    },
+    {
+      "session": "customer-fixture",
+      "method": "GET",
+      "status": 200,
+      "path": "/v1/public/:studio/requests/:id/files"
+    },
+    {
+      "session": "customer-fixture",
+      "method": "GET",
+      "status": 200,
+      "path": "/v1/public/:studio/requests/:id"
+    },
+    {
+      "session": "customer-fixture",
+      "method": "GET",
+      "status": 200,
+      "path": "/v1/public/:studio/requests/:id/engineering/jobs"
+    },
+    {
+      "session": "customer-fixture",
+      "method": "GET",
+      "status": 200,
+      "path": "/v1/public/:studio/requests/:id/quotes"
+    },
+    {
+      "session": "customer-fixture",
+      "method": "GET",
+      "status": 200,
+      "path": "/v1/public/:studio/requests/:id/files"
+    },
+    {
+      "session": "customer-fixture",
+      "method": "GET",
+      "status": 200,
+      "path": "/v1/public/:studio/requests/:id"
+    },
+    {
+      "session": "customer-fixture",
+      "method": "GET",
+      "status": 200,
+      "path": "/v1/public/:studio/requests/:id/quotes"
+    },
+    {
+      "session": "customer-fixture",
+      "method": "GET",
+      "status": 200,
+      "path": "/v1/public/:studio/requests/:id/engineering/jobs"
+    },
+    {
+      "session": "customer-fixture",
+      "method": "GET",
+      "status": 200,
+      "path": "/v1/public/:studio/requests/:id"
+    },
+    {
+      "session": "customer-fixture",
+      "method": "GET",
+      "status": 200,
+      "path": "/v1/public/:studio/requests/:id/quotes"
+    },
+    {
+      "session": "customer-fixture",
+      "method": "GET",
+      "status": 200,
+      "path": "/v1/public/:studio/requests/:id/files"
+    },
+    {
+      "session": "customer-fixture",
+      "method": "GET",
+      "status": 200,
+      "path": "/v1/public/:studio/requests/:id/engineering/jobs"
+    },
+    {
+      "session": "customer-fixture",
+      "method": "GET",
+      "status": 200,
+      "path": "/v1/public/:studio/requests/:id"
+    },
+    {
+      "session": "customer-fixture",
+      "method": "GET",
+      "status": 200,
+      "path": "/v1/public/:studio/requests/:id/quotes"
+    },
+    {
+      "session": "customer-fixture",
+      "method": "GET",
+      "status": 200,
+      "path": "/v1/public/:studio/requests/:id/engineering/jobs"
+    },
+    {
+      "session": "customer-fixture",
+      "method": "GET",
+      "status": 200,
+      "path": "/v1/public/:studio/requests/:id/files"
+    },
+    {
+      "session": "customer-fixture",
+      "method": "GET",
+      "status": 200,
+      "path": "/v1/public/:studio/requests/:id/engineering/jobs"
+    },
+    {
+      "session": "customer-fixture",
+      "method": "GET",
+      "status": 200,
+      "path": "/v1/public/:studio/requests/:id"
+    },
+    {
+      "session": "customer-fixture",
+      "method": "GET",
+      "status": 200,
+      "path": "/v1/public/:studio/requests/:id/quotes"
+    },
+    {
+      "session": "customer-fixture",
+      "method": "GET",
+      "status": 200,
+      "path": "/v1/public/:studio/requests/:id/files"
+    },
+    {
+      "session": "customer-fixture",
+      "method": "GET",
+      "status": 200,
+      "path": "/v1/public/:studio/storefront"
+    },
+    {
+      "session": "customer-fixture",
+      "method": "GET",
+      "status": 200,
+      "path": "/v1/public/:studio/requests/:id/engineering/jobs"
+    },
+    {
+      "session": "customer-fixture",
+      "method": "GET",
+      "status": 200,
+      "path": "/v1/public/:studio/requests/:id/quotes"
+    },
+    {
+      "session": "customer-fixture",
+      "method": "GET",
+      "status": 200,
+      "path": "/v1/public/:studio/requests/:id"
+    },
+    {
+      "session": "customer-fixture",
+      "method": "GET",
+      "status": 200,
+      "path": "/v1/public/:studio/requests/:id/files"
+    },
+    {
+      "session": "customer-fixture",
+      "method": "POST",
+      "status": 200,
+      "path": "/v1/public/:studio/quotes/:id/accept"
+    },
+    {
+      "session": "customer-fixture",
+      "method": "GET",
+      "status": 200,
+      "path": "/v1/public/:studio/storefront"
+    },
+    {
+      "session": "customer-fixture",
+      "method": "GET",
+      "status": 200,
+      "path": "/v1/public/:studio/orders/:id"
+    },
+    {
+      "session": "operator",
+      "method": "GET",
+      "status": 200,
+      "path": "/v1/studios/:studio/me"
+    },
+    {
+      "session": "operator",
+      "method": "GET",
+      "status": 200,
+      "path": "/v1/studios"
+    },
+    {
+      "session": "operator",
+      "method": "GET",
+      "status": 200,
+      "path": "/v1/studios/:studio/orders/:id"
+    },
+    {
+      "session": "operator",
+      "method": "GET",
+      "status": 200,
+      "path": "/v1/studios/:studio/printers"
+    },
+    {
+      "session": "operator",
+      "method": "GET",
+      "status": 200,
+      "path": "/v1/studios/:studio/materials"
+    },
+    {
+      "session": "operator",
+      "method": "GET",
+      "status": 200,
+      "path": "/v1/studios/:studio/jobs"
+    },
+    {
+      "session": "operator",
+      "method": "GET",
+      "status": 200,
+      "path": "/v1/studios/:studio/requests/:id/files"
+    },
+    {
+      "session": "operator",
+      "method": "POST",
+      "status": 200,
+      "path": "/v1/studios/:studio/files/:id/download-link"
+    },
+    {
+      "session": "operator",
+      "method": "GET",
+      "status": 200,
+      "path": "/v1/studios/:studio/files/:id/download"
+    },
+    {
+      "session": "operator",
+      "method": "GET",
+      "status": 200,
+      "path": "/v1/studios/:studio/me"
+    },
+    {
+      "session": "operator",
+      "method": "GET",
+      "status": 200,
+      "path": "/v1/studios"
+    },
+    {
+      "session": "operator",
+      "method": "GET",
+      "status": 200,
+      "path": "/v1/studios/:studio/materials"
+    },
+    {
+      "session": "operator",
+      "method": "GET",
+      "status": 200,
+      "path": "/v1/studios/:studio/me"
+    },
+    {
+      "session": "operator",
+      "method": "GET",
+      "status": 200,
+      "path": "/v1/studios"
+    },
+    {
+      "session": "operator",
+      "method": "GET",
+      "status": 200,
+      "path": "/v1/studios/:studio/materials"
+    },
+    {
+      "session": "operator",
+      "method": "GET",
+      "status": 200,
+      "path": "/v1/studios/:studio/jobs"
+    },
+    {
+      "session": "operator",
+      "method": "GET",
+      "status": 200,
+      "path": "/v1/studios/:studio/orders"
+    },
+    {
+      "session": "operator",
+      "method": "GET",
+      "status": 200,
+      "path": "/v1/studios/:studio/printers"
+    },
+    {
+      "session": "operator",
+      "method": "GET",
+      "status": 200,
+      "path": "/v1/studios/:studio/jobs/:id/materials"
+    },
+    {
+      "session": "operator",
+      "method": "POST",
+      "status": 201,
+      "path": "/v1/studios/:studio/jobs/:id/materials"
+    },
+    {
+      "session": "operator",
+      "method": "GET",
+      "status": 200,
+      "path": "/v1/studios/:studio/jobs"
+    },
+    {
+      "session": "operator",
+      "method": "GET",
+      "status": 200,
+      "path": "/v1/studios/:studio/materials"
+    },
+    {
+      "session": "operator",
+      "method": "GET",
+      "status": 200,
+      "path": "/v1/studios/:studio/printers"
+    },
+    {
+      "session": "operator",
+      "method": "GET",
+      "status": 200,
+      "path": "/v1/studios/:studio/orders"
+    },
+    {
+      "session": "operator",
+      "method": "POST",
+      "status": 200,
+      "path": "/v1/studios/:studio/jobs/:id/transitions"
+    },
+    {
+      "session": "operator",
+      "method": "GET",
+      "status": 200,
+      "path": "/v1/studios/:studio/materials"
+    },
+    {
+      "session": "operator",
+      "method": "GET",
+      "status": 200,
+      "path": "/v1/studios/:studio/orders"
+    },
+    {
+      "session": "operator",
+      "method": "GET",
+      "status": 200,
+      "path": "/v1/studios/:studio/jobs"
+    },
+    {
+      "session": "operator",
+      "method": "GET",
+      "status": 200,
+      "path": "/v1/studios/:studio/printers"
+    },
+    {
+      "session": "operator",
+      "method": "POST",
+      "status": 200,
+      "path": "/v1/studios/:studio/jobs/:id/transitions"
+    },
+    {
+      "session": "operator",
+      "method": "GET",
+      "status": 200,
+      "path": "/v1/studios/:studio/materials"
+    },
+    {
+      "session": "operator",
+      "method": "GET",
+      "status": 200,
+      "path": "/v1/studios/:studio/jobs"
+    },
+    {
+      "session": "operator",
+      "method": "GET",
+      "status": 200,
+      "path": "/v1/studios/:studio/orders"
+    },
+    {
+      "session": "operator",
+      "method": "GET",
+      "status": 200,
+      "path": "/v1/studios/:studio/printers"
+    },
+    {
+      "session": "operator",
+      "method": "POST",
+      "status": 201,
+      "path": "/v1/studios/:studio/jobs/:id/retry"
+    },
+    {
+      "session": "operator",
+      "method": "GET",
+      "status": 200,
+      "path": "/v1/studios/:studio/orders"
+    },
+    {
+      "session": "operator",
+      "method": "GET",
+      "status": 200,
+      "path": "/v1/studios/:studio/jobs"
+    },
+    {
+      "session": "operator",
+      "method": "GET",
+      "status": 200,
+      "path": "/v1/studios/:studio/printers"
+    },
+    {
+      "session": "operator",
+      "method": "GET",
+      "status": 200,
+      "path": "/v1/studios/:studio/materials"
+    },
+    {
+      "session": "operator",
+      "method": "POST",
+      "status": 200,
+      "path": "/v1/studios/:studio/jobs/:id/transitions"
+    },
+    {
+      "session": "operator",
+      "method": "GET",
+      "status": 200,
+      "path": "/v1/studios/:studio/orders"
+    },
+    {
+      "session": "operator",
+      "method": "GET",
+      "status": 200,
+      "path": "/v1/studios/:studio/printers"
+    },
+    {
+      "session": "operator",
+      "method": "GET",
+      "status": 200,
+      "path": "/v1/studios/:studio/materials"
+    },
+    {
+      "session": "operator",
+      "method": "GET",
+      "status": 200,
+      "path": "/v1/studios/:studio/jobs"
+    },
+    {
+      "session": "operator",
+      "method": "POST",
+      "status": 200,
+      "path": "/v1/studios/:studio/jobs/:id/transitions"
+    },
+    {
+      "session": "operator",
+      "method": "GET",
+      "status": 200,
+      "path": "/v1/studios/:studio/jobs"
+    },
+    {
+      "session": "operator",
+      "method": "GET",
+      "status": 200,
+      "path": "/v1/studios/:studio/materials"
+    },
+    {
+      "session": "operator",
+      "method": "GET",
+      "status": 200,
+      "path": "/v1/studios/:studio/printers"
+    },
+    {
+      "session": "operator",
+      "method": "GET",
+      "status": 200,
+      "path": "/v1/studios/:studio/orders"
+    },
+    {
+      "session": "operator",
+      "method": "POST",
+      "status": 200,
+      "path": "/v1/studios/:studio/jobs/:id/transitions"
+    },
+    {
+      "session": "operator",
+      "method": "GET",
+      "status": 200,
+      "path": "/v1/studios/:studio/materials"
+    },
+    {
+      "session": "operator",
+      "method": "GET",
+      "status": 200,
+      "path": "/v1/studios/:studio/printers"
+    },
+    {
+      "session": "operator",
+      "method": "GET",
+      "status": 200,
+      "path": "/v1/studios/:studio/jobs"
+    },
+    {
+      "session": "operator",
+      "method": "GET",
+      "status": 200,
+      "path": "/v1/studios/:studio/orders"
+    },
+    {
+      "session": "operator",
+      "method": "GET",
+      "status": 200,
+      "path": "/v1/studios"
+    },
+    {
+      "session": "operator",
+      "method": "GET",
+      "status": 200,
+      "path": "/v1/studios/:studio/me"
+    },
+    {
+      "session": "operator",
+      "method": "GET",
+      "status": 200,
+      "path": "/v1/studios/:studio/orders/:id"
+    },
+    {
+      "session": "operator",
+      "method": "GET",
+      "status": 200,
+      "path": "/v1/studios/:studio/printers"
+    },
+    {
+      "session": "operator",
+      "method": "GET",
+      "status": 200,
+      "path": "/v1/studios/:studio/requests/:id/files"
+    },
+    {
+      "session": "operator",
+      "method": "GET",
+      "status": 200,
+      "path": "/v1/studios/:studio/jobs"
+    },
+    {
+      "session": "operator",
+      "method": "GET",
+      "status": 200,
+      "path": "/v1/studios/:studio/materials"
+    },
+    {
+      "session": "operator",
+      "method": "POST",
+      "status": 200,
+      "path": "/v1/studios/:studio/orders/:id/transitions"
+    },
+    {
+      "session": "operator",
+      "method": "GET",
+      "status": 200,
+      "path": "/v1/studios/:studio/orders/:id"
+    },
+    {
+      "session": "operator",
+      "method": "GET",
+      "status": 200,
+      "path": "/v1/studios/:studio/requests/:id/files"
+    },
+    {
+      "session": "operator",
+      "method": "GET",
+      "status": 200,
+      "path": "/v1/studios/:studio/printers"
+    },
+    {
+      "session": "operator",
+      "method": "GET",
+      "status": 200,
+      "path": "/v1/studios/:studio/jobs"
+    },
+    {
+      "session": "operator",
+      "method": "GET",
+      "status": 200,
+      "path": "/v1/studios/:studio/materials"
+    },
+    {
+      "session": "operator",
+      "method": "POST",
+      "status": 200,
+      "path": "/v1/studios/:studio/orders/:id/transitions"
+    },
+    {
+      "session": "operator",
+      "method": "GET",
+      "status": 200,
+      "path": "/v1/studios/:studio/orders/:id"
+    },
+    {
+      "session": "operator",
+      "method": "GET",
+      "status": 200,
+      "path": "/v1/studios/:studio/requests/:id/files"
+    },
+    {
+      "session": "operator",
+      "method": "GET",
+      "status": 200,
+      "path": "/v1/studios/:studio/jobs"
+    },
+    {
+      "session": "operator",
+      "method": "GET",
+      "status": 200,
+      "path": "/v1/studios/:studio/printers"
+    },
+    {
+      "session": "operator",
+      "method": "GET",
+      "status": 200,
+      "path": "/v1/studios/:studio/materials"
+    },
+    {
+      "session": "operator",
+      "method": "POST",
+      "status": 200,
+      "path": "/v1/studios/:studio/orders/:id/transitions"
+    },
+    {
+      "session": "operator",
+      "method": "GET",
+      "status": 200,
+      "path": "/v1/studios/:studio/orders/:id"
+    },
+    {
+      "session": "operator",
+      "method": "GET",
+      "status": 200,
+      "path": "/v1/studios/:studio/requests/:id/files"
+    },
+    {
+      "session": "operator",
+      "method": "GET",
+      "status": 200,
+      "path": "/v1/studios/:studio/jobs"
+    },
+    {
+      "session": "operator",
+      "method": "GET",
+      "status": 200,
+      "path": "/v1/studios/:studio/materials"
+    },
+    {
+      "session": "operator",
+      "method": "GET",
+      "status": 200,
+      "path": "/v1/studios/:studio/printers"
+    },
+    {
+      "session": "operator",
+      "method": "GET",
+      "status": 200,
+      "path": "/v1/studios"
+    },
+    {
+      "session": "operator",
+      "method": "GET",
+      "status": 200,
+      "path": "/v1/studios/:studio/me"
+    },
+    {
+      "session": "operator",
+      "method": "GET",
+      "status": 200,
+      "path": "/v1/studios/:studio/orders/:id"
+    },
+    {
+      "session": "operator",
+      "method": "GET",
+      "status": 200,
+      "path": "/v1/studios/:studio/materials"
+    },
+    {
+      "session": "operator",
+      "method": "GET",
+      "status": 200,
+      "path": "/v1/studios/:studio/requests/:id/files"
+    },
+    {
+      "session": "operator",
+      "method": "GET",
+      "status": 200,
+      "path": "/v1/studios/:studio/printers"
+    },
+    {
+      "session": "operator",
+      "method": "GET",
+      "status": 200,
+      "path": "/v1/studios/:studio/jobs"
+    },
+    {
+      "session": "operator",
+      "method": "GET",
+      "status": 200,
+      "path": "/v1/studios"
+    },
+    {
+      "session": "owner-fixture",
+      "method": "GET",
+      "status": 200,
+      "path": "/v1/studios"
+    },
+    {
+      "session": "owner-fixture",
+      "method": "GET",
+      "status": 200,
+      "path": "/v1/studios/:studio/me"
+    },
+    {
+      "session": "owner-fixture",
+      "method": "GET",
+      "status": 200,
+      "path": "/v1/studios/:studio/members"
+    },
+    {
+      "session": "owner-fixture",
+      "method": "GET",
+      "status": 200,
+      "path": "/v1/studios/:studio/invitations"
+    },
+    {
+      "session": "operator",
+      "method": "GET",
+      "status": 200,
+      "path": "/v1/studios"
+    },
+    {
+      "session": "operator",
+      "method": "GET",
+      "status": 403,
+      "path": "/v1/studios/:studio/me"
+    }
+  ],
+  "screenshots": [
+    "no-role-390.webp",
+    "role-gate-390.webp",
+    "order-model-390.webp",
+    "queue-390.webp",
+    "defect-form-390.webp",
+    "defect-registered-390.webp",
+    "order-delivered-390.webp",
+    "access-revoked-390.webp"
+  ],
+  "completed": true
+}
