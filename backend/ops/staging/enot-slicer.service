@@ -1,0 +1,29 @@
+[Unit]
+Description=ENOT Space staging isolated slicer
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=enot-slicer
+Group=enot-slicer
+WorkingDirectory=/srv/enot/backend
+EnvironmentFile=/etc/enot/staging-slicer.env
+Environment=ENOT_SLICER_MODE=fdm
+Environment=ENOT_PRUSA_PATH=/usr/bin/prusa-slicer
+ExecStart=/srv/enot/backend/.venv/bin/python -m enot.engineering.worker
+Restart=on-failure
+RestartSec=10s
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+LockPersonality=yes
+UMask=0077
+TimeoutStopSec=20s
+
+[Install]
+WantedBy=multi-user.target

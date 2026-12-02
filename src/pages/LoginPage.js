@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { signIn } from '../firebase/auth';
 
-export default function LoginPage({ onLoginSuccess, onSkipAuth }) {
+export default function LoginPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -15,11 +15,7 @@ export default function LoginPage({ onLoginSuccess, onSkipAuth }) {
     const result = await signIn(email, password);
     setLoading(false);
 
-    if (result.success) {
-      onLoginSuccess(result.user);
-    } else {
-      setError(result.error);
-    }
+    if (!result.success) setError(result.error);
   };
 
   return (

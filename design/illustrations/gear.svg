@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 100">
+  <defs>
+    <linearGradient id="top" x2=".75" y2="1"><stop stop-color="#f0f2fa"/><stop offset="1" stop-color="#969cb2"/></linearGradient>
+    <linearGradient id="edge" x2="1" y2=".55"><stop stop-color="#71788f"/><stop offset=".47" stop-color="#a6acc0"/><stop offset="1" stop-color="#565d75"/></linearGradient>
+    <path id="silhouette" fill-rule="evenodd" d="M53 10h22l3 8 12 3 11-4 13 9-5 7 5 6 12 3v12l-12 3-5 7 5 7-13 9-11-4-12 3-3 8H53l-3-8-12-3-11 4-13-9 5-7-5-7-12-3V42l12-3 5-6-5-7 13-9 11 4 12-3zM64 35a22 13 0 1 0 0 26 22 13 0 0 0 0-26z"/>
+  </defs>
+  <ellipse cx="64" cy="86" rx="42" ry="8" fill="#3a4566" opacity=".15"/>
+  <g transform="translate(8 15) scale(.875 .76)">
+    <use href="#silhouette" y="13" fill="url(#edge)"/>
+    <use href="#silhouette" y="8" fill="url(#edge)"/>
+    <use href="#silhouette" fill="url(#top)" stroke="#c6cad8" stroke-width="1.6"/>
+    <path fill="none" d="M43 47a22 13 0 0 1 42 0" stroke="#737a91" stroke-width="3"/>
+  </g>
+</svg>

@@ -74,7 +74,7 @@ export default function Dashboard() {
 
   const calc = calcQuickCost({ materialId, materialGrams, printerId, printHours, quantity, modelingPrice }, store);
 
-  const activeOrders = data.orders.filter(o => ['new','in_progress'].includes(o.status)).slice(0,4);
+  const activeOrders = data.orders.filter(o => o && !o.archived && ['new','in_progress'].includes(o.status)).slice(0,4);
   const lowMaterials = data.materials.filter(m => m.quantity <= m.minQuantity);
   const recentTx = data.transactions.slice(-3).reverse();
 

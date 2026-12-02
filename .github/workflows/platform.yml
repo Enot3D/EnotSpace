@@ -1,0 +1,73 @@
+name: ENOT Space integration
+
+on:
+  pull_request:
+    paths:
+      - 'platform/**'
+      - 'backend/**'
+      - 'design/**'
+      - '.github/workflows/platform.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  browser:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+      ENOT_ORIGINS: '["http://127.0.0.1:3000"]'
+      NEXT_PUBLIC_ENOT_API_URL: 'http://127.0.0.1:8000'
+      NEXT_PUBLIC_FIREBASE_PROJECT_ID: demo-enot
+      NEXT_PUBLIC_FIREBASE_API_KEY: local-emulator
+      NEXT_PUBLIC_FIREBASE_AUTH_EMULATOR_URL: 'http://127.0.0.1:9099'
+      ENOT_E2E_REQUIRE_SLICER: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: platform/package-lock.json
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: '3.12'
+          cache-dependency-glob: backend/uv.lock
+      - name: Build and check the published API contract
+        working-directory: platform
+        run: |
+          npm ci
+          sh scripts/generate-api.sh --check
+          npm run typecheck
+          npm run build
+          npx playwright install --with-deps chromium
+      - name: Start the isolated integration services
+        working-directory: backend
+        run: |
+          sh ops/local-env.sh
+          docker compose -f compose.yml -f compose.e2e.yml config --quiet
+          docker compose -f compose.yml -f compose.e2e.yml up -d --build --wait --wait-timeout 300
+          curl --fail --max-time 5 --retry 15 --retry-all-errors --retry-delay 2 http://127.0.0.1:8000/readyz
+          docker compose -f compose.yml -f compose.e2e.yml exec -T slicer python -m enot.engineering.worker --self-test
+      - name: Run browser scenarios on the real staging contracts
+        working-directory: platform
+        run: |
+          npm run start -- --hostname 127.0.0.1 --port 3000 >"$RUNNER_TEMP/enot-next.log" 2>&1 &
+          curl --fail --max-time 5 --retry 12 --retry-all-errors --retry-delay 2 http://127.0.0.1:3000/cloud >/dev/null
+          npm run test:e2e
+      - name: Attach browser report and screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: enot-integration-browser
+          path: |
+            platform/playwright-report
+            platform/test-results
+            ${{ runner.temp }}/enot-next.log
+          if-no-files-found: ignore
+      - name: Print isolated service logs on failure
+        if: failure()
+        working-directory: backend
+        run: docker compose -f compose.yml -f compose.e2e.yml logs --no-color --tail=55

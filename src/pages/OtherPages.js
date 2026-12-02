@@ -1,9 +1,9 @@
 import React, { useState, useContext } from 'react';
 import { StoreContext, NavContext, AuthContext } from '../App';
 import { v4 as uuid } from 'uuid';
-import { signOut, ROLES, hasPermissionSync } from '../firebase/auth';
+import { signOut, hasPermissionSync, hasSectionAccessSync } from '../firebase/auth';
+import { workspaceRequest } from '../services/workspace';
 import UserManagement from './UserManagement';
-import RoleManagement from './RoleManagement';
 
 function fmt(n) { return new Intl.NumberFormat('ru-RU').format(Math.round(n)); }
 
@@ -566,47 +566,44 @@ export function More() {
   const auth = useContext(AuthContext);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [showUserManagement, setShowUserManagement] = useState(false);
-  const [showRoleManagement, setShowRoleManagement] = useState(false);
-  const [botUsername, setBotUsername] = useState('');
+  const [telegramStatus, setTelegramStatus] = useState('');
   const { settings } = store.data;
   const [s, setS] = useState(settings);
 
-  // Получаем информацию о боте при открытии настроек
-  React.useEffect(() => {
-    if (settingsOpen) {
-      // Используем хардкод имени бота
-      setBotUsername('enotspacebot');
+  const saveSettings = async () => {
+    if (await store.update(d => ({...d, settings:{ ...d.settings, ...s, electricityRate:Number(s.electricityRate), defaultMargin:Number(s.defaultMargin), monthlyGoal:Number(s.monthlyGoal), weeklyGoal:Number(s.weeklyGoal), laborRatePerHour:Number(s.laborRatePerHour)||0, reservePercent:Number(s.reservePercent)||0 }}))) {
+      setTelegramStatus('');
+      setSettingsOpen(false);
     }
-  }, [settingsOpen]);
+  };
 
-  const saveSettings = () => {
-    store.update(d => ({...d, settings:{ ...d.settings, ...s, electricityRate:Number(s.electricityRate), defaultMargin:Number(s.defaultMargin), monthlyGoal:Number(s.monthlyGoal), weeklyGoal:Number(s.weeklyGoal), laborRatePerHour:Number(s.laborRatePerHour)||0, reservePercent:Number(s.reservePercent)||0 }}));
-    setSettingsOpen(false);
+  const manageTelegram = async action => {
+    try {
+      const result = await workspaceRequest('/telegram/' + action, { uid: auth.user.uid, body: {} });
+      setTelegramStatus(result.code ? '/link ' + result.code : 'Привязка снята.');
+    } catch (error) {
+      setTelegramStatus(error.message);
+    }
   };
 
   const handleLogout = async () => {
     if (window.confirm('Выйти из системы?')) {
-      await signOut();
+      await signOut().catch(() => alert('Не удалось выйти. Повторите попытку.'));
     }
   };
 
-  const isAdmin = auth?.userData?.role === ROLES.ADMIN;
   const canManageUsers = hasPermissionSync(auth?.userData?.role, 'canManageUsers');
-  const canManageRoles = hasPermissionSync(auth?.userData?.role, 'canManageRoles');
+  const canEditSettings = hasPermissionSync(auth?.userData?.role, 'canEditSettings');
 
   const MENU_ITEMS = [
     { icon:'🖨', label:'Принтеры', page:'printers' },
     { icon:'👤', label:'Клиенты', page:'clients' },
     { icon:'🎯', label:'Цели', page:'goals' },
     { icon:'🪨', label:'Режим камня', page:'stone' },
-  ];
+  ].filter(item => hasSectionAccessSync(auth.userData.role, item.page));
 
-  if (showUserManagement) {
+  if (showUserManagement && canManageUsers) {
     return <UserManagement />;
-  }
-
-  if (showRoleManagement) {
-    return <RoleManagement />;
   }
 
   return (
@@ -624,22 +621,15 @@ export function More() {
       </div>
 
       <div className="card" style={{padding:0,overflow:'hidden',marginBottom:14}}>
-        <div className="list-item" style={{padding:'14px',cursor:'pointer'}} onClick={()=>setSettingsOpen(true)}>
+        {canEditSettings && <div className="list-item" style={{padding:'14px',cursor:'pointer'}} onClick={()=>{setS(settings);setTelegramStatus('');setSettingsOpen(true);}}>
           <span style={{fontSize:18}}>⚙️</span>
           <span style={{fontSize:13,color:'var(--text0)',flex:1}}>Настройки</span>
           <span style={{color:'var(--text3)'}}>›</span>
-        </div>
+        </div>}
         {canManageUsers && (
           <div className="list-item" style={{padding:'14px',cursor:'pointer',borderTop:'1px solid var(--border)'}} onClick={()=>setShowUserManagement(true)}>
             <span style={{fontSize:18}}>👥</span>
             <span style={{fontSize:13,color:'var(--text0)',flex:1}}>Управление пользователями</span>
-            <span style={{color:'var(--text3)'}}>›</span>
-          </div>
-        )}
-        {canManageRoles && (
-          <div className="list-item" style={{padding:'14px',cursor:'pointer',borderTop:'1px solid var(--border)'}} onClick={()=>setShowRoleManagement(true)}>
-            <span style={{fontSize:18}}>🎭</span>
-            <span style={{fontSize:13,color:'var(--text0)',flex:1}}>Управление ролями</span>
             <span style={{color:'var(--text3)'}}>›</span>
           </div>
         )}
@@ -655,10 +645,10 @@ export function More() {
         <div style={{fontSize:24,marginBottom:8}}>⬡</div>
         <div style={{fontFamily:'var(--font-display)',fontSize:16,fontWeight:700,color:'var(--cyan)',marginBottom:4}}>ENOT SPACE</div>
         <div style={{fontSize:11,color:'var(--text3)'}}>Система управления производством</div>
-        <div style={{fontSize:10,color:'var(--text3)',marginTop:4}}>v1.0 · Данные хранятся локально</div>
+        <div style={{fontSize:10,color:'var(--text3)',marginTop:4}}>ENOT Space</div>
       </div>
 
-      {settingsOpen && (
+      {settingsOpen && canEditSettings && (
         <div className="overlay" onClick={e=>e.target===e.currentTarget&&setSettingsOpen(false)}>
           <div className="modal">
             <div className="modal-handle"/>
@@ -677,47 +667,15 @@ export function More() {
 
             <div style={{height:1,background:'var(--border)',margin:'16px 0'}}/>
 
-            {/* Telegram Settings */}
-            <div style={{fontSize:11,color:'var(--cyan)',fontWeight:600,letterSpacing:'0.07em',textTransform:'uppercase',marginBottom:8}}>
-              📱 Уведомления Telegram
-            </div>
-            <div className="form-group">
-              <label>Telegram Chat ID</label>
-              <input
-                value={s.telegramChatId||''}
-                onChange={e=>setS(p=>({...p,telegramChatId:e.target.value}))}
-                placeholder="123456789"
-              />
-              <div style={{fontSize:11,color:'var(--text3)',marginTop:4}}>
-                {botUsername ? (
-                  <>
-                    1. Открой бота{' '}
-                    <a href={`https://t.me/${botUsername}`} target="_blank" rel="noopener noreferrer" style={{color:'var(--cyan)'}}>
-                      @{botUsername}
-                    </a>
-                    {' '}и напиши /start<br/>
-                    2. Скопируй Chat ID и вставь сюда
-                  </>
-                ) : (
-                  <>
-                    Чтобы получить Chat ID: напиши боту <a href="https://t.me/userinfobot" target="_blank" rel="noopener noreferrer" style={{color:'var(--cyan)'}}>@userinfobot</a>
-                  </>
-                )}
-              </div>
-            </div>
+            <h3>Уведомления Telegram</h3>
+            <p>Получите команду и отправьте её вашему боту ENOT Space в личном чате. Код действует 10 минут.</p>
+            <button className="btn btn-sm" onClick={() => manageTelegram('link')}>Получить код</button>{' '}
+            <button className="btn btn-sm" onClick={() => manageTelegram('unlink')}>Отвязать чат</button>
+            {telegramStatus && <p role="status">{telegramStatus}</p>}
 
-            {s.telegramChatId && (
-              <div style={{background:'var(--green-dim)',border:'1px solid rgba(34,217,138,0.25)',borderRadius:8,padding:'10px 12px',marginBottom:12}}>
-                <div style={{fontSize:11,color:'var(--green)',display:'flex',alignItems:'center',gap:6}}>
-                  <span>✓</span>
-                  <span>Telegram подключен! Уведомления будут приходить автоматически.</span>
-                </div>
-              </div>
-            )}
-
-            <div style={{display:'flex',gap:8,marginTop:8}}>>
+            <div style={{display:'flex',gap:8,marginTop:8}}>
               <button className="btn btn-primary" style={{flex:1}} onClick={saveSettings}>Сохранить</button>
-              <button className="btn" onClick={()=>setSettingsOpen(false)}>Отмена</button>
+              <button className="btn" onClick={()=>{setTelegramStatus('');setSettingsOpen(false);}}>Отмена</button>
             </div>
           </div>
         </div>

@@ -1,0 +1,4061 @@
+[
+  {
+    "width": 320,
+    "path": "/",
+    "status": 200,
+    "title": [
+      "3D-печать\nот идеи до изделия"
+    ],
+    "overflow": false,
+    "elements": [
+      {
+        "caption": "",
+        "href": "/"
+      },
+      {
+        "caption": "Войти",
+        "href": "/cloud"
+      },
+      {
+        "caption": "Регистрация",
+        "href": "/cloud?mode=signup"
+      },
+      {
+        "caption": "Заказать 3D-печать",
+        "href": "/order"
+      },
+      {
+        "caption": "Управление студией",
+        "href": "/cloud"
+      }
+    ],
+    "loadMs": 6044,
+    "errors": [],
+    "failures": [],
+    "api": []
+  },
+  {
+    "width": 320,
+    "path": "/order",
+    "status": 200,
+    "title": [
+      "Заказать 3D-печать",
+      "ENOT 3D"
+    ],
+    "overflow": false,
+    "elements": [
+      {
+        "caption": "К содержанию",
+        "href": "#content"
+      },
+      {
+        "caption": "",
+        "href": "/"
+      },
+      {
+        "caption": "Открыть витрину",
+        "href": "/order/enot-3d"
+      },
+      {
+        "caption": "ENOT Space",
+        "href": "/"
+      }
+    ],
+    "loadMs": 323,
+    "errors": [],
+    "failures": [],
+    "api": [
+      {
+        "path": "/v1/public/storefronts",
+        "status": 200
+      }
+    ]
+  },
+  {
+    "width": 320,
+    "path": "/cloud",
+    "status": 200,
+    "title": [
+      "Управление студией",
+      "Вход по почте"
+    ],
+    "overflow": false,
+    "elements": [
+      {
+        "caption": "К содержанию",
+        "href": "#content"
+      },
+      {
+        "caption": "",
+        "href": "/"
+      },
+      {
+        "caption": "Войти",
+        "href": null
+      },
+      {
+        "caption": "Регистрация",
+        "href": null
+      },
+      {
+        "caption": "Забыли пароль?",
+        "href": null
+      },
+      {
+        "caption": "ENOT Space",
+        "href": "/"
+      }
+    ],
+    "loadMs": 187,
+    "errors": [],
+    "failures": [],
+    "api": []
+  },
+  {
+    "width": 320,
+    "path": "/cloud?mode=signup",
+    "status": 200,
+    "title": [
+      "Управление студией",
+      "Регистрация"
+    ],
+    "overflow": false,
+    "elements": [
+      {
+        "caption": "К содержанию",
+        "href": "#content"
+      },
+      {
+        "caption": "",
+        "href": "/"
+      },
+      {
+        "caption": "Создать аккаунт",
+        "href": null
+      },
+      {
+        "caption": "Вход",
+        "href": null
+      },
+      {
+        "caption": "Забыли пароль?",
+        "href": null
+      },
+      {
+        "caption": "ENOT Space",
+        "href": "/"
+      }
+    ],
+    "loadMs": 236,
+    "errors": [],
+    "failures": [],
+    "api": []
+  },
+  {
+    "width": 320,
+    "path": "/cloud?mode=profile",
+    "status": 200,
+    "title": [
+      "Профиль",
+      "Вход по почте"
+    ],
+    "overflow": false,
+    "elements": [
+      {
+        "caption": "К содержанию",
+        "href": "#content"
+      },
+      {
+        "caption": "",
+        "href": "/"
+      },
+      {
+        "caption": "Войти",
+        "href": null
+      },
+      {
+        "caption": "Регистрация",
+        "href": null
+      },
+      {
+        "caption": "Забыли пароль?",
+        "href": null
+      },
+      {
+        "caption": "ENOT Space",
+        "href": "/"
+      }
+    ],
+    "loadMs": 256,
+    "errors": [],
+    "failures": [],
+    "api": []
+  },
+  {
+    "width": 320,
+    "path": "/cloud?mode=create",
+    "status": 200,
+    "title": [
+      "Управление студией",
+      "Вход по почте"
+    ],
+    "overflow": false,
+    "elements": [
+      {
+        "caption": "К содержанию",
+        "href": "#content"
+      },
+      {
+        "caption": "",
+        "href": "/"
+      },
+      {
+        "caption": "Войти",
+        "href": null
+      },
+      {
+        "caption": "Регистрация",
+        "href": null
+      },
+      {
+        "caption": "Забыли пароль?",
+        "href": null
+      },
+      {
+        "caption": "ENOT Space",
+        "href": "/"
+      }
+    ],
+    "loadMs": 304,
+    "errors": [],
+    "failures": [],
+    "api": []
+  },
+  {
+    "width": 320,
+    "path": "/space/qa-006d-route-only/production",
+    "status": 200,
+    "title": [
+      "Кабинет студии",
+      "Вход по почте"
+    ],
+    "overflow": false,
+    "elements": [
+      {
+        "caption": "К содержанию",
+        "href": "#content"
+      },
+      {
+        "caption": "",
+        "href": "/"
+      },
+      {
+        "caption": "Войти",
+        "href": null
+      },
+      {
+        "caption": "Регистрация",
+        "href": null
+      },
+      {
+        "caption": "Забыли пароль?",
+        "href": null
+      },
+      {
+        "caption": "Мои студии",
+        "href": "/cloud"
+      },
+      {
+        "caption": "ENOT Space",
+        "href": "/"
+      }
+    ],
+    "loadMs": 264,
+    "errors": [],
+    "failures": [],
+    "api": []
+  },
+  {
+    "width": 390,
+    "path": "/",
+    "status": 200,
+    "title": [
+      "3D-печать\nот идеи до изделия"
+    ],
+    "overflow": false,
+    "elements": [
+      {
+        "caption": "",
+        "href": "/"
+      },
+      {
+        "caption": "Войти",
+        "href": "/cloud"
+      },
+      {
+        "caption": "Регистрация",
+        "href": "/cloud?mode=signup"
+      },
+      {
+        "caption": "Заказать 3D-печать",
+        "href": "/order"
+      },
+      {
+        "caption": "Управление студией",
+        "href": "/cloud"
+      }
+    ],
+    "loadMs": 6055,
+    "errors": [],
+    "failures": [],
+    "api": []
+  },
+  {
+    "width": 390,
+    "path": "/order",
+    "status": 200,
+    "title": [
+      "Заказать 3D-печать",
+      "ENOT 3D"
+    ],
+    "overflow": false,
+    "elements": [
+      {
+        "caption": "К содержанию",
+        "href": "#content"
+      },
+      {
+        "caption": "",
+        "href": "/"
+      },
+      {
+        "caption": "Открыть витрину",
+        "href": "/order/enot-3d"
+      },
+      {
+        "caption": "ENOT Space",
+        "href": "/"
+      }
+    ],
+    "loadMs": 251,
+    "errors": [],
+    "failures": [],
+    "api": [
+      {
+        "path": "/v1/public/storefronts",
+        "status": 200
+      }
+    ]
+  },
+  {
+    "width": 390,
+    "path": "/cloud",
+    "status": 200,
+    "title": [
+      "Управление студией",
+      "Вход по почте"
+    ],
+    "overflow": false,
+    "elements": [
+      {
+        "caption": "К содержанию",
+        "href": "#content"
+      },
+      {
+        "caption": "",
+        "href": "/"
+      },
+      {
+        "caption": "Войти",
+        "href": null
+      },
+      {
+        "caption": "Регистрация",
+        "href": null
+      },
+      {
+        "caption": "Забыли пароль?",
+        "href": null
+      },
+      {
+        "caption": "ENOT Space",
+        "href": "/"
+      }
+    ],
+    "loadMs": 240,
+    "errors": [],
+    "failures": [],
+    "api": []
+  },
+  {
+    "width": 390,
+    "path": "/cloud?mode=signup",
+    "status": 200,
+    "title": [
+      "Управление студией",
+      "Регистрация"
+    ],
+    "overflow": false,
+    "elements": [
+      {
+        "caption": "К содержанию",
+        "href": "#content"
+      },
+      {
+        "caption": "",
+        "href": "/"
+      },
+      {
+        "caption": "Создать аккаунт",
+        "href": null
+      },
+      {
+        "caption": "Вход",
+        "href": null
+      },
+      {
+        "caption": "Забыли пароль?",
+        "href": null
+      },
+      {
+        "caption": "ENOT Space",
+        "href": "/"
+      }
+    ],
+    "loadMs": 260,
+    "errors": [],
+    "failures": [],
+    "api": []
+  },
+  {
+    "width": 390,
+    "path": "/cloud?mode=profile",
+    "status": 200,
+    "title": [
+      "Профиль",
+      "Вход по почте"
+    ],
+    "overflow": false,
+    "elements": [
+      {
+        "caption": "К содержанию",
+        "href": "#content"
+      },
+      {
+        "caption": "",
+        "href": "/"
+      },
+      {
+        "caption": "Войти",
+        "href": null
+      },
+      {
+        "caption": "Регистрация",
+        "href": null
+      },
+      {
+        "caption": "Забыли пароль?",
+        "href": null
+      },
+      {
+        "caption": "ENOT Space",
+        "href": "/"
+      }
+    ],
+    "loadMs": 252,
+    "errors": [],
+    "failures": [],
+    "api": []
+  },
+  {
+    "width": 390,
+    "path": "/cloud?mode=create",
+    "status": 200,
+    "title": [
+      "Управление студией",
+      "Вход по почте"
+    ],
+    "overflow": false,
+    "elements": [
+      {
+        "caption": "К содержанию",
+        "href": "#content"
+      },
+      {
+        "caption": "",
+        "href": "/"
+      },
+      {
+        "caption": "Войти",
+        "href": null
+      },
+      {
+        "caption": "Регистрация",
+        "href": null
+      },
+      {
+        "caption": "Забыли пароль?",
+        "href": null
+      },
+      {
+        "caption": "ENOT Space",
+        "href": "/"
+      }
+    ],
+    "loadMs": 280,
+    "errors": [],
+    "failures": [],
+    "api": []
+  },
+  {
+    "width": 390,
+    "path": "/space/qa-006d-route-only/production",
+    "status": 200,
+    "title": [
+      "Кабинет студии",
+      "Вход по почте"
+    ],
+    "overflow": false,
+    "elements": [
+      {
+        "caption": "К содержанию",
+        "href": "#content"
+      },
+      {
+        "caption": "",
+        "href": "/"
+      },
+      {
+        "caption": "Войти",
+        "href": null
+      },
+      {
+        "caption": "Регистрация",
+        "href": null
+      },
+      {
+        "caption": "Забыли пароль?",
+        "href": null
+      },
+      {
+        "caption": "Мои студии",
+        "href": "/cloud"
+      },
+      {
+        "caption": "ENOT Space",
+        "href": "/"
+      }
+    ],
+    "loadMs": 403,
+    "errors": [
+      "Failed to load resource: the server responded with a status of 429 ()"
+    ],
+    "failures": [
+      {
+        "path": "/enot/brand/fonts/OpenSans-ExtraBold.woff",
+        "error": "net::ERR_ABORTED"
+      }
+    ],
+    "api": []
+  },
+  {
+    "width": 768,
+    "path": "/",
+    "status": 200,
+    "title": [
+      "3D-печать\nот идеи до изделия"
+    ],
+    "overflow": false,
+    "elements": [
+      {
+        "caption": "",
+        "href": "/"
+      },
+      {
+        "caption": "Войти",
+        "href": "/cloud"
+      },
+      {
+        "caption": "Регистрация",
+        "href": "/cloud?mode=signup"
+      },
+      {
+        "caption": "Заказать 3D-печать",
+        "href": "/order"
+      },
+      {
+        "caption": "Управление студией",
+        "href": "/cloud"
+      }
+    ],
+    "loadMs": 5966,
+    "errors": [],
+    "failures": [],
+    "api": []
+  },
+  {
+    "width": 768,
+    "path": "/order",
+    "status": 200,
+    "title": [
+      "Заказать 3D-печать",
+      "ENOT 3D"
+    ],
+    "overflow": false,
+    "elements": [
+      {
+        "caption": "К содержанию",
+        "href": "#content"
+      },
+      {
+        "caption": "",
+        "href": "/"
+      },
+      {
+        "caption": "Открыть витрину",
+        "href": "/order/enot-3d"
+      },
+      {
+        "caption": "ENOT Space",
+        "href": "/"
+      }
+    ],
+    "loadMs": 210,
+    "errors": [],
+    "failures": [],
+    "api": [
+      {
+        "path": "/v1/public/storefronts",
+        "status": 200
+      }
+    ]
+  },
+  {
+    "width": 768,
+    "path": "/cloud",
+    "status": 200,
+    "title": [
+      "Управление студией",
+      "Вход по почте"
+    ],
+    "overflow": false,
+    "elements": [
+      {
+        "caption": "К содержанию",
+        "href": "#content"
+      },
+      {
+        "caption": "",
+        "href": "/"
+      },
+      {
+        "caption": "Войти",
+        "href": null
+      },
+      {
+        "caption": "Регистрация",
+        "href": null
+      },
+      {
+        "caption": "Забыли пароль?",
+        "href": null
+      },
+      {
+        "caption": "ENOT Space",
+        "href": "/"
+      }
+    ],
+    "loadMs": 227,
+    "errors": [],
+    "failures": [],
+    "api": []
+  },
+  {
+    "width": 768,
+    "path": "/cloud?mode=signup",
+    "status": 200,
+    "title": [
+      "Управление студией",
+      "Регистрация"
+    ],
+    "overflow": false,
+    "elements": [
+      {
+        "caption": "К содержанию",
+        "href": "#content"
+      },
+      {
+        "caption": "",
+        "href": "/"
+      },
+      {
+        "caption": "Создать аккаунт",
+        "href": null
+      },
+      {
+        "caption": "Вход",
+        "href": null
+      },
+      {
+        "caption": "Забыли пароль?",
+        "href": null
+      },
+      {
+        "caption": "ENOT Space",
+        "href": "/"
+      }
+    ],
+    "loadMs": 262,
+    "errors": [],
+    "failures": [],
+    "api": []
+  },
+  {
+    "width": 768,
+    "path": "/cloud?mode=profile",
+    "status": 200,
+    "title": [
+      "Профиль",
+      "Вход по почте"
+    ],
+    "overflow": false,
+    "elements": [
+      {
+        "caption": "К содержанию",
+        "href": "#content"
+      },
+      {
+        "caption": "",
+        "href": "/"
+      },
+      {
+        "caption": "Войти",
+        "href": null
+      },
+      {
+        "caption": "Регистрация",
+        "href": null
+      },
+      {
+        "caption": "Забыли пароль?",
+        "href": null
+      },
+      {
+        "caption": "ENOT Space",
+        "href": "/"
+      }
+    ],
+    "loadMs": 250,
+    "errors": [],
+    "failures": [],
+    "api": []
+  },
+  {
+    "width": 768,
+    "path": "/cloud?mode=create",
+    "status": 200,
+    "title": [
+      "Управление студией",
+      "Вход по почте"
+    ],
+    "overflow": false,
+    "elements": [
+      {
+        "caption": "К содержанию",
+        "href": "#content"
+      },
+      {
+        "caption": "",
+        "href": "/"
+      },
+      {
+        "caption": "Войти",
+        "href": null
+      },
+      {
+        "caption": "Регистрация",
+        "href": null
+      },
+      {
+        "caption": "Забыли пароль?",
+        "href": null
+      },
+      {
+        "caption": "ENOT Space",
+        "href": "/"
+      }
+    ],
+    "loadMs": 265,
+    "errors": [],
+    "failures": [],
+    "api": []
+  },
+  {
+    "width": 768,
+    "path": "/space/qa-006d-route-only/production",
+    "status": 200,
+    "title": [
+      "Кабинет студии",
+      "Вход по почте"
+    ],
+    "overflow": false,
+    "elements": [
+      {
+        "caption": "К содержанию",
+        "href": "#content"
+      },
+      {
+        "caption": "",
+        "href": "/"
+      },
+      {
+        "caption": "Войти",
+        "href": null
+      },
+      {
+        "caption": "Регистрация",
+        "href": null
+      },
+      {
+        "caption": "Забыли пароль?",
+        "href": null
+      },
+      {
+        "caption": "Мои студии",
+        "href": "/cloud"
+      },
+      {
+        "caption": "ENOT Space",
+        "href": "/"
+      }
+    ],
+    "loadMs": 281,
+    "errors": [
+      "Failed to load resource: the server responded with a status of 429 ()"
+    ],
+    "failures": [],
+    "api": []
+  },
+  {
+    "width": 1024,
+    "path": "/",
+    "status": 200,
+    "title": [
+      "3D-печать\nот идеи до изделия"
+    ],
+    "overflow": false,
+    "elements": [
+      {
+        "caption": "",
+        "href": "/"
+      },
+      {
+        "caption": "Войти",
+        "href": "/cloud"
+      },
+      {
+        "caption": "Регистрация",
+        "href": "/cloud?mode=signup"
+      },
+      {
+        "caption": "Заказать 3D-печать",
+        "href": "/order"
+      },
+      {
+        "caption": "Управление студией",
+        "href": "/cloud"
+      }
+    ],
+    "loadMs": 5848,
+    "errors": [],
+    "failures": [],
+    "api": []
+  },
+  {
+    "width": 1024,
+    "path": "/order",
+    "status": 200,
+    "title": [
+      "Заказать 3D-печать",
+      "ENOT 3D"
+    ],
+    "overflow": false,
+    "elements": [
+      {
+        "caption": "К содержанию",
+        "href": "#content"
+      },
+      {
+        "caption": "",
+        "href": "/"
+      },
+      {
+        "caption": "Открыть витрину",
+        "href": "/order/enot-3d"
+      },
+      {
+        "caption": "ENOT Space",
+        "href": "/"
+      }
+    ],
+    "loadMs": 207,
+    "errors": [],
+    "failures": [],
+    "api": [
+      {
+        "path": "/v1/public/storefronts",
+        "status": 200
+      }
+    ]
+  },
+  {
+    "width": 1024,
+    "path": "/cloud",
+    "status": 200,
+    "title": [
+      "Управление студией",
+      "Вход по почте"
+    ],
+    "overflow": false,
+    "elements": [
+      {
+        "caption": "К содержанию",
+        "href": "#content"
+      },
+      {
+        "caption": "",
+        "href": "/"
+      },
+      {
+        "caption": "Войти",
+        "href": null
+      },
+      {
+        "caption": "Регистрация",
+        "href": null
+      },
+      {
+        "caption": "Забыли пароль?",
+        "href": null
+      },
+      {
+        "caption": "ENOT Space",
+        "href": "/"
+      }
+    ],
+    "loadMs": 239,
+    "errors": [],
+    "failures": [],
+    "api": []
+  },
+  {
+    "width": 1024,
+    "path": "/cloud?mode=signup",
+    "status": 200,
+    "title": [
+      "Управление студией",
+      "Регистрация"
+    ],
+    "overflow": false,
+    "elements": [
+      {
+        "caption": "К содержанию",
+        "href": "#content"
+      },
+      {
+        "caption": "",
+        "href": "/"
+      },
+      {
+        "caption": "Создать аккаунт",
+        "href": null
+      },
+      {
+        "caption": "Вход",
+        "href": null
+      },
+      {
+        "caption": "Забыли пароль?",
+        "href": null
+      },
+      {
+        "caption": "ENOT Space",
+        "href": "/"
+      }
+    ],
+    "loadMs": 251,
+    "errors": [],
+    "failures": [],
+    "api": []
+  },
+  {
+    "width": 1024,
+    "path": "/cloud?mode=profile",
+    "status": 200,
+    "title": [
+      "Профиль",
+      "Вход по почте"
+    ],
+    "overflow": false,
+    "elements": [
+      {
+        "caption": "К содержанию",
+        "href": "#content"
+      },
+      {
+        "caption": "",
+        "href": "/"
+      },
+      {
+        "caption": "Войти",
+        "href": null
+      },
+      {
+        "caption": "Регистрация",
+        "href": null
+      },
+      {
+        "caption": "Забыли пароль?",
+        "href": null
+      },
+      {
+        "caption": "ENOT Space",
+        "href": "/"
+      }
+    ],
+    "loadMs": 299,
+    "errors": [],
+    "failures": [],
+    "api": []
+  },
+  {
+    "width": 1024,
+    "path": "/cloud?mode=create",
+    "status": 200,
+    "title": [
+      "Управление студией",
+      "Вход по почте"
+    ],
+    "overflow": false,
+    "elements": [
+      {
+        "caption": "К содержанию",
+        "href": "#content"
+      },
+      {
+        "caption": "",
+        "href": "/"
+      },
+      {
+        "caption": "Войти",
+        "href": null
+      },
+      {
+        "caption": "Регистрация",
+        "href": null
+      },
+      {
+        "caption": "Забыли пароль?",
+        "href": null
+      },
+      {
+        "caption": "ENOT Space",
+        "href": "/"
+      }
+    ],
+    "loadMs": 222,
+    "errors": [],
+    "failures": [],
+    "api": []
+  },
+  {
+    "width": 1024,
+    "path": "/space/qa-006d-route-only/production",
+    "status": 200,
+    "title": [
+      "Кабинет студии",
+      "Вход по почте"
+    ],
+    "overflow": false,
+    "elements": [
+      {
+        "caption": "К содержанию",
+        "href": "#content"
+      },
+      {
+        "caption": "",
+        "href": "/"
+      },
+      {
+        "caption": "Войти",
+        "href": null
+      },
+      {
+        "caption": "Регистрация",
+        "href": null
+      },
+      {
+        "caption": "Забыли пароль?",
+        "href": null
+      },
+      {
+        "caption": "Мои студии",
+        "href": "/cloud"
+      },
+      {
+        "caption": "ENOT Space",
+        "href": "/"
+      }
+    ],
+    "loadMs": 238,
+    "errors": [],
+    "failures": [],
+    "api": []
+  },
+  {
+    "width": 1440,
+    "path": "/",
+    "status": 200,
+    "title": [
+      "3D-печать\nот идеи до изделия"
+    ],
+    "overflow": false,
+    "elements": [
+      {
+        "caption": "",
+        "href": "/"
+      },
+      {
+        "caption": "Войти",
+        "href": "/cloud"
+      },
+      {
+        "caption": "Регистрация",
+        "href": "/cloud?mode=signup"
+      },
+      {
+        "caption": "Заказать 3D-печать",
+        "href": "/order"
+      },
+      {
+        "caption": "Управление студией",
+        "href": "/cloud"
+      }
+    ],
+    "loadMs": 6041,
+    "errors": [],
+    "failures": [],
+    "api": []
+  },
+  {
+    "width": 1440,
+    "path": "/order",
+    "status": 200,
+    "title": [
+      "Заказать 3D-печать",
+      "ENOT 3D"
+    ],
+    "overflow": false,
+    "elements": [
+      {
+        "caption": "К содержанию",
+        "href": "#content"
+      },
+      {
+        "caption": "",
+        "href": "/"
+      },
+      {
+        "caption": "Открыть витрину",
+        "href": "/order/enot-3d"
+      },
+      {
+        "caption": "ENOT Space",
+        "href": "/"
+      }
+    ],
+    "loadMs": 284,
+    "errors": [],
+    "failures": [],
+    "api": [
+      {
+        "path": "/v1/public/storefronts",
+        "status": 200
+      }
+    ]
+  },
+  {
+    "width": 1440,
+    "path": "/order/enot",
+    "status": 200,
+    "title": [],
+    "overflow": false,
+    "elements": [
+      {
+        "caption": "К содержанию",
+        "href": "#content"
+      },
+      {
+        "caption": "",
+        "href": "/"
+      },
+      {
+        "caption": "Витрина",
+        "href": "/order/enot"
+      },
+      {
+        "caption": "Каталог",
+        "href": "/order/enot/catalog"
+      },
+      {
+        "caption": "Заказать",
+        "href": "/order/enot/new"
+      },
+      {
+        "caption": "Мои заявки",
+        "href": "/order/enot/track"
+      },
+      {
+        "caption": "ENOT Space",
+        "href": "/"
+      },
+      {
+        "caption": "Все студии",
+        "href": "/order"
+      }
+    ],
+    "loadMs": 289,
+    "errors": [
+      "Failed to load resource: the server responded with a status of 404 ()"
+    ],
+    "failures": [],
+    "api": [
+      {
+        "path": "/v1/public/enot/storefront",
+        "status": 404
+      }
+    ]
+  },
+  {
+    "width": 1440,
+    "path": "/cloud",
+    "status": 200,
+    "title": [
+      "Управление студией",
+      "Вход по почте"
+    ],
+    "overflow": false,
+    "elements": [
+      {
+        "caption": "К содержанию",
+        "href": "#content"
+      },
+      {
+        "caption": "",
+        "href": "/"
+      },
+      {
+        "caption": "Войти",
+        "href": null
+      },
+      {
+        "caption": "Регистрация",
+        "href": null
+      },
+      {
+        "caption": "Забыли пароль?",
+        "href": null
+      },
+      {
+        "caption": "ENOT Space",
+        "href": "/"
+      }
+    ],
+    "loadMs": 214,
+    "errors": [],
+    "failures": [],
+    "api": []
+  },
+  {
+    "width": 1440,
+    "path": "/cloud?mode=signup",
+    "status": 200,
+    "title": [
+      "Управление студией",
+      "Регистрация"
+    ],
+    "overflow": false,
+    "elements": [
+      {
+        "caption": "К содержанию",
+        "href": "#content"
+      },
+      {
+        "caption": "",
+        "href": "/"
+      },
+      {
+        "caption": "Создать аккаунт",
+        "href": null
+      },
+      {
+        "caption": "Вход",
+        "href": null
+      },
+      {
+        "caption": "Забыли пароль?",
+        "href": null
+      },
+      {
+        "caption": "ENOT Space",
+        "href": "/"
+      }
+    ],
+    "loadMs": 350,
+    "errors": [],
+    "failures": [],
+    "api": []
+  },
+  {
+    "width": 1440,
+    "path": "/cloud?mode=profile",
+    "status": 200,
+    "title": [
+      "Профиль",
+      "Вход по почте"
+    ],
+    "overflow": false,
+    "elements": [
+      {
+        "caption": "К содержанию",
+        "href": "#content"
+      },
+      {
+        "caption": "",
+        "href": "/"
+      },
+      {
+        "caption": "Войти",
+        "href": null
+      },
+      {
+        "caption": "Регистрация",
+        "href": null
+      },
+      {
+        "caption": "Забыли пароль?",
+        "href": null
+      },
+      {
+        "caption": "ENOT Space",
+        "href": "/"
+      }
+    ],
+    "loadMs": 297,
+    "errors": [],
+    "failures": [],
+    "api": []
+  },
+  {
+    "width": 1440,
+    "path": "/cloud?mode=create",
+    "status": 200,
+    "title": [
+      "Управление студией",
+      "Вход по почте"
+    ],
+    "overflow": false,
+    "elements": [
+      {
+        "caption": "К содержанию",
+        "href": "#content"
+      },
+      {
+        "caption": "",
+        "href": "/"
+      },
+      {
+        "caption": "Войти",
+        "href": null
+      },
+      {
+        "caption": "Регистрация",
+        "href": null
+      },
+      {
+        "caption": "Забыли пароль?",
+        "href": null
+      },
+      {
+        "caption": "ENOT Space",
+        "href": "/"
+      }
+    ],
+    "loadMs": 346,
+    "errors": [],
+    "failures": [],
+    "api": []
+  },
+  {
+    "width": 1440,
+    "path": "/space/qa-006d-route-only",
+    "status": 200,
+    "title": [
+      "Кабинет студии",
+      "Вход по почте"
+    ],
+    "overflow": false,
+    "elements": [
+      {
+        "caption": "К содержанию",
+        "href": "#content"
+      },
+      {
+        "caption": "",
+        "href": "/"
+      },
+      {
+        "caption": "Войти",
+        "href": null
+      },
+      {
+        "caption": "Регистрация",
+        "href": null
+      },
+      {
+        "caption": "Забыли пароль?",
+        "href": null
+      },
+      {
+        "caption": "Мои студии",
+        "href": "/cloud"
+      },
+      {
+        "caption": "ENOT Space",
+        "href": "/"
+      }
+    ],
+    "loadMs": 239,
+    "errors": [
+      "Failed to load resource: the server responded with a status of 429 ()"
+    ],
+    "failures": [],
+    "api": []
+  },
+  {
+    "width": 1440,
+    "path": "/space/qa-006d-route-only/inbox",
+    "status": 200,
+    "title": [
+      "Кабинет студии",
+      "Вход по почте"
+    ],
+    "overflow": false,
+    "elements": [
+      {
+        "caption": "К содержанию",
+        "href": "#content"
+      },
+      {
+        "caption": "",
+        "href": "/"
+      },
+      {
+        "caption": "Войти",
+        "href": null
+      },
+      {
+        "caption": "Регистрация",
+        "href": null
+      },
+      {
+        "caption": "Забыли пароль?",
+        "href": null
+      },
+      {
+        "caption": "Мои студии",
+        "href": "/cloud"
+      },
+      {
+        "caption": "ENOT Space",
+        "href": "/"
+      }
+    ],
+    "loadMs": 103,
+    "errors": [
+      "Failed to load resource: the server responded with a status of 429 ()"
+    ],
+    "failures": [
+      {
+        "path": "/enot/prototype/style.css",
+        "error": "net::ERR_ABORTED"
+      }
+    ],
+    "api": []
+  },
+  {
+    "width": 1440,
+    "path": "/space/qa-006d-route-only/orders",
+    "status": 429,
+    "title": [],
+    "overflow": false,
+    "elements": [],
+    "loadMs": 12,
+    "errors": [
+      "Failed to load resource: the server responded with a status of 429 ()"
+    ],
+    "failures": [],
+    "api": [],
+    "recheck": {
+      "width": 1440,
+      "path": "/space/qa-006d-route-only/orders",
+      "status": 200,
+      "title": [
+        "Кабинет студии",
+        "Вход по почте"
+      ],
+      "overflow": false,
+      "elements": [
+        {
+          "caption": "К содержанию",
+          "href": "#content"
+        },
+        {
+          "caption": "",
+          "href": "/"
+        },
+        {
+          "caption": "Войти",
+          "href": null
+        },
+        {
+          "caption": "Регистрация",
+          "href": null
+        },
+        {
+          "caption": "Забыли пароль?",
+          "href": null
+        },
+        {
+          "caption": "Мои студии",
+          "href": "/cloud"
+        },
+        {
+          "caption": "ENOT Space",
+          "href": "/"
+        }
+      ],
+      "loadMs": 203,
+      "errors": [],
+      "failures": [],
+      "api": []
+    }
+  },
+  {
+    "width": 1440,
+    "path": "/space/qa-006d-route-only/orders/new",
+    "status": 200,
+    "title": [
+      "Кабинет студии",
+      "Вход по почте"
+    ],
+    "overflow": false,
+    "elements": [
+      {
+        "caption": "К содержанию",
+        "href": "#content"
+      },
+      {
+        "caption": "",
+        "href": "/"
+      },
+      {
+        "caption": "Войти",
+        "href": null
+      },
+      {
+        "caption": "Регистрация",
+        "href": null
+      },
+      {
+        "caption": "Забыли пароль?",
+        "href": null
+      },
+      {
+        "caption": "Мои студии",
+        "href": "/cloud"
+      },
+      {
+        "caption": "ENOT Space",
+        "href": "/"
+      }
+    ],
+    "loadMs": 166,
+    "errors": [],
+    "failures": [],
+    "api": []
+  },
+  {
+    "width": 1440,
+    "path": "/space/qa-006d-route-only/calculator",
+    "status": 200,
+    "title": [
+      "Кабинет студии",
+      "Вход по почте"
+    ],
+    "overflow": false,
+    "elements": [
+      {
+        "caption": "К содержанию",
+        "href": "#content"
+      },
+      {
+        "caption": "",
+        "href": "/"
+      },
+      {
+        "caption": "Войти",
+        "href": null
+      },
+      {
+        "caption": "Регистрация",
+        "href": null
+      },
+      {
+        "caption": "Забыли пароль?",
+        "href": null
+      },
+      {
+        "caption": "Мои студии",
+        "href": "/cloud"
+      },
+      {
+        "caption": "ENOT Space",
+        "href": "/"
+      }
+    ],
+    "loadMs": 281,
+    "errors": [],
+    "failures": [],
+    "api": []
+  },
+  {
+    "width": 1440,
+    "path": "/space/qa-006d-route-only/production",
+    "status": 200,
+    "title": [
+      "Кабинет студии",
+      "Вход по почте"
+    ],
+    "overflow": false,
+    "elements": [
+      {
+        "caption": "К содержанию",
+        "href": "#content"
+      },
+      {
+        "caption": "",
+        "href": "/"
+      },
+      {
+        "caption": "Войти",
+        "href": null
+      },
+      {
+        "caption": "Регистрация",
+        "href": null
+      },
+      {
+        "caption": "Забыли пароль?",
+        "href": null
+      },
+      {
+        "caption": "Мои студии",
+        "href": "/cloud"
+      },
+      {
+        "caption": "ENOT Space",
+        "href": "/"
+      }
+    ],
+    "loadMs": 326,
+    "errors": [],
+    "failures": [],
+    "api": []
+  },
+  {
+    "width": 1440,
+    "path": "/space/qa-006d-route-only/queue",
+    "status": 200,
+    "title": [
+      "Кабинет студии",
+      "Вход по почте"
+    ],
+    "overflow": false,
+    "elements": [
+      {
+        "caption": "К содержанию",
+        "href": "#content"
+      },
+      {
+        "caption": "",
+        "href": "/"
+      },
+      {
+        "caption": "Войти",
+        "href": null
+      },
+      {
+        "caption": "Регистрация",
+        "href": null
+      },
+      {
+        "caption": "Забыли пароль?",
+        "href": null
+      },
+      {
+        "caption": "Мои студии",
+        "href": "/cloud"
+      },
+      {
+        "caption": "ENOT Space",
+        "href": "/"
+      }
+    ],
+    "loadMs": 256,
+    "errors": [
+      "Failed to load resource: the server responded with a status of 429 ()"
+    ],
+    "failures": [
+      {
+        "path": "/enot/tokens/tokens.css",
+        "error": "net::ERR_ABORTED"
+      }
+    ],
+    "api": []
+  },
+  {
+    "width": 1440,
+    "path": "/space/qa-006d-route-only/nesting",
+    "status": 200,
+    "title": [
+      "Кабинет студии",
+      "Вход по почте"
+    ],
+    "overflow": false,
+    "elements": [
+      {
+        "caption": "К содержанию",
+        "href": "#content"
+      },
+      {
+        "caption": "",
+        "href": "/"
+      },
+      {
+        "caption": "Войти",
+        "href": null
+      },
+      {
+        "caption": "Регистрация",
+        "href": null
+      },
+      {
+        "caption": "Забыли пароль?",
+        "href": null
+      },
+      {
+        "caption": "Мои студии",
+        "href": "/cloud"
+      },
+      {
+        "caption": "ENOT Space",
+        "href": "/"
+      }
+    ],
+    "loadMs": 88,
+    "errors": [
+      "Failed to load resource: the server responded with a status of 429 ()"
+    ],
+    "failures": [
+      {
+        "path": "/enot/prototype/style.css",
+        "error": "net::ERR_ABORTED"
+      }
+    ],
+    "api": []
+  },
+  {
+    "width": 1440,
+    "path": "/space/qa-006d-route-only/calendar",
+    "status": 200,
+    "title": [
+      "Кабинет студии",
+      "Вход по почте"
+    ],
+    "overflow": false,
+    "elements": [
+      {
+        "caption": "К содержанию",
+        "href": "#content"
+      },
+      {
+        "caption": "",
+        "href": "/"
+      },
+      {
+        "caption": "Войти",
+        "href": null
+      },
+      {
+        "caption": "Регистрация",
+        "href": null
+      },
+      {
+        "caption": "Забыли пароль?",
+        "href": null
+      },
+      {
+        "caption": "Мои студии",
+        "href": "/cloud"
+      },
+      {
+        "caption": "ENOT Space",
+        "href": "/"
+      }
+    ],
+    "loadMs": 149,
+    "errors": [
+      "Failed to load resource: the server responded with a status of 429 ()"
+    ],
+    "failures": [
+      {
+        "path": "/enot/prototype/style.css",
+        "error": "net::ERR_ABORTED"
+      }
+    ],
+    "api": []
+  },
+  {
+    "width": 1440,
+    "path": "/space/qa-006d-route-only/printers",
+    "status": 429,
+    "title": [],
+    "overflow": false,
+    "elements": [],
+    "loadMs": 14,
+    "errors": [
+      "Failed to load resource: the server responded with a status of 429 ()"
+    ],
+    "failures": [],
+    "api": [],
+    "recheck": {
+      "width": 1440,
+      "path": "/space/qa-006d-route-only/printers",
+      "status": 200,
+      "title": [
+        "Кабинет студии",
+        "Вход по почте"
+      ],
+      "overflow": false,
+      "elements": [
+        {
+          "caption": "К содержанию",
+          "href": "#content"
+        },
+        {
+          "caption": "",
+          "href": "/"
+        },
+        {
+          "caption": "Войти",
+          "href": null
+        },
+        {
+          "caption": "Регистрация",
+          "href": null
+        },
+        {
+          "caption": "Забыли пароль?",
+          "href": null
+        },
+        {
+          "caption": "Мои студии",
+          "href": "/cloud"
+        },
+        {
+          "caption": "ENOT Space",
+          "href": "/"
+        }
+      ],
+      "loadMs": 279,
+      "errors": [],
+      "failures": [],
+      "api": []
+    }
+  },
+  {
+    "width": 1440,
+    "path": "/space/qa-006d-route-only/warehouse",
+    "status": 200,
+    "title": [
+      "Кабинет студии",
+      "Вход по почте"
+    ],
+    "overflow": false,
+    "elements": [
+      {
+        "caption": "К содержанию",
+        "href": "#content"
+      },
+      {
+        "caption": "",
+        "href": "/"
+      },
+      {
+        "caption": "Войти",
+        "href": null
+      },
+      {
+        "caption": "Регистрация",
+        "href": null
+      },
+      {
+        "caption": "Забыли пароль?",
+        "href": null
+      },
+      {
+        "caption": "Мои студии",
+        "href": "/cloud"
+      },
+      {
+        "caption": "ENOT Space",
+        "href": "/"
+      }
+    ],
+    "loadMs": 220,
+    "errors": [],
+    "failures": [],
+    "api": []
+  },
+  {
+    "width": 1440,
+    "path": "/space/qa-006d-route-only/warehouse/new",
+    "status": 200,
+    "title": [
+      "Кабинет студии",
+      "Вход по почте"
+    ],
+    "overflow": false,
+    "elements": [
+      {
+        "caption": "К содержанию",
+        "href": "#content"
+      },
+      {
+        "caption": "",
+        "href": "/"
+      },
+      {
+        "caption": "Войти",
+        "href": null
+      },
+      {
+        "caption": "Регистрация",
+        "href": null
+      },
+      {
+        "caption": "Забыли пароль?",
+        "href": null
+      },
+      {
+        "caption": "Мои студии",
+        "href": "/cloud"
+      },
+      {
+        "caption": "ENOT Space",
+        "href": "/"
+      }
+    ],
+    "loadMs": 228,
+    "errors": [],
+    "failures": [],
+    "api": []
+  },
+  {
+    "width": 1440,
+    "path": "/space/qa-006d-route-only/catalog",
+    "status": 200,
+    "title": [
+      "Кабинет студии",
+      "Вход по почте"
+    ],
+    "overflow": false,
+    "elements": [
+      {
+        "caption": "К содержанию",
+        "href": "#content"
+      },
+      {
+        "caption": "",
+        "href": "/"
+      },
+      {
+        "caption": "Войти",
+        "href": null
+      },
+      {
+        "caption": "Регистрация",
+        "href": null
+      },
+      {
+        "caption": "Забыли пароль?",
+        "href": null
+      },
+      {
+        "caption": "Мои студии",
+        "href": "/cloud"
+      },
+      {
+        "caption": "ENOT Space",
+        "href": "/"
+      }
+    ],
+    "loadMs": 202,
+    "errors": [],
+    "failures": [],
+    "api": []
+  },
+  {
+    "width": 1440,
+    "path": "/space/qa-006d-route-only/clients",
+    "status": 200,
+    "title": [
+      "Кабинет студии",
+      "Вход по почте"
+    ],
+    "overflow": false,
+    "elements": [
+      {
+        "caption": "К содержанию",
+        "href": "#content"
+      },
+      {
+        "caption": "",
+        "href": "/"
+      },
+      {
+        "caption": "Войти",
+        "href": null
+      },
+      {
+        "caption": "Регистрация",
+        "href": null
+      },
+      {
+        "caption": "Забыли пароль?",
+        "href": null
+      },
+      {
+        "caption": "Мои студии",
+        "href": "/cloud"
+      },
+      {
+        "caption": "ENOT Space",
+        "href": "/"
+      }
+    ],
+    "loadMs": 291,
+    "errors": [],
+    "failures": [],
+    "api": []
+  },
+  {
+    "width": 1440,
+    "path": "/space/qa-006d-route-only/finance",
+    "status": 200,
+    "title": [
+      "Кабинет студии",
+      "Вход по почте"
+    ],
+    "overflow": false,
+    "elements": [
+      {
+        "caption": "К содержанию",
+        "href": "#content"
+      },
+      {
+        "caption": "",
+        "href": "/"
+      },
+      {
+        "caption": "Войти",
+        "href": null
+      },
+      {
+        "caption": "Регистрация",
+        "href": null
+      },
+      {
+        "caption": "Забыли пароль?",
+        "href": null
+      },
+      {
+        "caption": "Мои студии",
+        "href": "/cloud"
+      },
+      {
+        "caption": "ENOT Space",
+        "href": "/"
+      }
+    ],
+    "loadMs": 329,
+    "errors": [],
+    "failures": [],
+    "api": []
+  },
+  {
+    "width": 1440,
+    "path": "/space/qa-006d-route-only/analytics",
+    "status": 200,
+    "title": [
+      "Кабинет студии",
+      "Вход по почте"
+    ],
+    "overflow": false,
+    "elements": [
+      {
+        "caption": "К содержанию",
+        "href": "#content"
+      },
+      {
+        "caption": "",
+        "href": "/"
+      },
+      {
+        "caption": "Войти",
+        "href": null
+      },
+      {
+        "caption": "Регистрация",
+        "href": null
+      },
+      {
+        "caption": "Забыли пароль?",
+        "href": null
+      },
+      {
+        "caption": "Мои студии",
+        "href": "/cloud"
+      },
+      {
+        "caption": "ENOT Space",
+        "href": "/"
+      }
+    ],
+    "loadMs": 297,
+    "errors": [],
+    "failures": [],
+    "api": []
+  },
+  {
+    "width": 1440,
+    "path": "/space/qa-006d-route-only/employees",
+    "status": 200,
+    "title": [
+      "Кабинет студии",
+      "Вход по почте"
+    ],
+    "overflow": false,
+    "elements": [
+      {
+        "caption": "К содержанию",
+        "href": "#content"
+      },
+      {
+        "caption": "",
+        "href": "/"
+      },
+      {
+        "caption": "Войти",
+        "href": null
+      },
+      {
+        "caption": "Регистрация",
+        "href": null
+      },
+      {
+        "caption": "Забыли пароль?",
+        "href": null
+      },
+      {
+        "caption": "Мои студии",
+        "href": "/cloud"
+      },
+      {
+        "caption": "ENOT Space",
+        "href": "/"
+      }
+    ],
+    "loadMs": 246,
+    "errors": [],
+    "failures": [],
+    "api": []
+  },
+  {
+    "width": 1440,
+    "path": "/space/qa-006d-route-only/settings",
+    "status": 200,
+    "title": [
+      "Кабинет студии",
+      "Вход по почте"
+    ],
+    "overflow": false,
+    "elements": [
+      {
+        "caption": "К содержанию",
+        "href": "#content"
+      },
+      {
+        "caption": "",
+        "href": "/"
+      },
+      {
+        "caption": "Войти",
+        "href": null
+      },
+      {
+        "caption": "Регистрация",
+        "href": null
+      },
+      {
+        "caption": "Забыли пароль?",
+        "href": null
+      },
+      {
+        "caption": "Мои студии",
+        "href": "/cloud"
+      },
+      {
+        "caption": "ENOT Space",
+        "href": "/"
+      }
+    ],
+    "loadMs": 227,
+    "errors": [],
+    "failures": [],
+    "api": []
+  },
+  {
+    "width": 1920,
+    "path": "/",
+    "status": 200,
+    "title": [
+      "3D-печать\nот идеи до изделия"
+    ],
+    "overflow": false,
+    "elements": [
+      {
+        "caption": "",
+        "href": "/"
+      },
+      {
+        "caption": "Войти",
+        "href": "/cloud"
+      },
+      {
+        "caption": "Регистрация",
+        "href": "/cloud?mode=signup"
+      },
+      {
+        "caption": "Заказать 3D-печать",
+        "href": "/order"
+      },
+      {
+        "caption": "Управление студией",
+        "href": "/cloud"
+      }
+    ],
+    "loadMs": 5925,
+    "errors": [],
+    "failures": [],
+    "api": []
+  },
+  {
+    "width": 1920,
+    "path": "/order",
+    "status": 200,
+    "title": [
+      "Заказать 3D-печать",
+      "ENOT 3D"
+    ],
+    "overflow": false,
+    "elements": [
+      {
+        "caption": "К содержанию",
+        "href": "#content"
+      },
+      {
+        "caption": "",
+        "href": "/"
+      },
+      {
+        "caption": "Открыть витрину",
+        "href": "/order/enot-3d"
+      },
+      {
+        "caption": "ENOT Space",
+        "href": "/"
+      }
+    ],
+    "loadMs": 122,
+    "errors": [],
+    "failures": [],
+    "api": [
+      {
+        "path": "/v1/public/storefronts",
+        "status": 200
+      }
+    ]
+  },
+  {
+    "width": 1920,
+    "path": "/cloud",
+    "status": 200,
+    "title": [
+      "Управление студией",
+      "Вход по почте"
+    ],
+    "overflow": false,
+    "elements": [
+      {
+        "caption": "К содержанию",
+        "href": "#content"
+      },
+      {
+        "caption": "",
+        "href": "/"
+      },
+      {
+        "caption": "Войти",
+        "href": null
+      },
+      {
+        "caption": "Регистрация",
+        "href": null
+      },
+      {
+        "caption": "Забыли пароль?",
+        "href": null
+      },
+      {
+        "caption": "ENOT Space",
+        "href": "/"
+      }
+    ],
+    "loadMs": 192,
+    "errors": [],
+    "failures": [],
+    "api": []
+  },
+  {
+    "width": 1920,
+    "path": "/cloud?mode=signup",
+    "status": 200,
+    "title": [
+      "Управление студией",
+      "Регистрация"
+    ],
+    "overflow": false,
+    "elements": [
+      {
+        "caption": "К содержанию",
+        "href": "#content"
+      },
+      {
+        "caption": "",
+        "href": "/"
+      },
+      {
+        "caption": "Создать аккаунт",
+        "href": null
+      },
+      {
+        "caption": "Вход",
+        "href": null
+      },
+      {
+        "caption": "Забыли пароль?",
+        "href": null
+      },
+      {
+        "caption": "ENOT Space",
+        "href": "/"
+      }
+    ],
+    "loadMs": 225,
+    "errors": [],
+    "failures": [],
+    "api": []
+  },
+  {
+    "width": 1920,
+    "path": "/cloud?mode=profile",
+    "status": 200,
+    "title": [
+      "Профиль",
+      "Вход по почте"
+    ],
+    "overflow": false,
+    "elements": [
+      {
+        "caption": "К содержанию",
+        "href": "#content"
+      },
+      {
+        "caption": "",
+        "href": "/"
+      },
+      {
+        "caption": "Войти",
+        "href": null
+      },
+      {
+        "caption": "Регистрация",
+        "href": null
+      },
+      {
+        "caption": "Забыли пароль?",
+        "href": null
+      },
+      {
+        "caption": "ENOT Space",
+        "href": "/"
+      }
+    ],
+    "loadMs": 181,
+    "errors": [],
+    "failures": [],
+    "api": []
+  },
+  {
+    "width": 1920,
+    "path": "/cloud?mode=create",
+    "status": 200,
+    "title": [
+      "Управление студией",
+      "Вход по почте"
+    ],
+    "overflow": false,
+    "elements": [
+      {
+        "caption": "К содержанию",
+        "href": "#content"
+      },
+      {
+        "caption": "",
+        "href": "/"
+      },
+      {
+        "caption": "Войти",
+        "href": null
+      },
+      {
+        "caption": "Регистрация",
+        "href": null
+      },
+      {
+        "caption": "Забыли пароль?",
+        "href": null
+      },
+      {
+        "caption": "ENOT Space",
+        "href": "/"
+      }
+    ],
+    "loadMs": 269,
+    "errors": [],
+    "failures": [],
+    "api": []
+  },
+  {
+    "width": 1920,
+    "path": "/space/qa-006d-route-only/production",
+    "status": 200,
+    "title": [
+      "Кабинет студии",
+      "Вход по почте"
+    ],
+    "overflow": false,
+    "elements": [
+      {
+        "caption": "К содержанию",
+        "href": "#content"
+      },
+      {
+        "caption": "",
+        "href": "/"
+      },
+      {
+        "caption": "Войти",
+        "href": null
+      },
+      {
+        "caption": "Регистрация",
+        "href": null
+      },
+      {
+        "caption": "Забыли пароль?",
+        "href": null
+      },
+      {
+        "caption": "Мои студии",
+        "href": "/cloud"
+      },
+      {
+        "caption": "ENOT Space",
+        "href": "/"
+      }
+    ],
+    "loadMs": 398,
+    "errors": [],
+    "failures": [],
+    "api": []
+  },
+  {
+    "width": 320,
+    "path": "/order/enot-3d",
+    "status": 200,
+    "title": [
+      "ENOT 3D"
+    ],
+    "overflow": false,
+    "elements": [
+      {
+        "caption": "К содержанию",
+        "href": "#content"
+      },
+      {
+        "caption": "",
+        "href": "/"
+      },
+      {
+        "caption": "Оформить заявку",
+        "href": "/order/enot-3d/new"
+      },
+      {
+        "caption": "Открыть каталог",
+        "href": "/order/enot-3d/catalog"
+      },
+      {
+        "caption": "Витрина",
+        "href": "/order/enot-3d"
+      },
+      {
+        "caption": "Каталог",
+        "href": "/order/enot-3d/catalog"
+      },
+      {
+        "caption": "Заказать",
+        "href": "/order/enot-3d/new"
+      },
+      {
+        "caption": "Мои заявки",
+        "href": "/order/enot-3d/track"
+      },
+      {
+        "caption": "ENOT Space",
+        "href": "/"
+      },
+      {
+        "caption": "Все студии",
+        "href": "/order"
+      }
+    ],
+    "loadMs": 4186,
+    "errors": [],
+    "failures": [],
+    "api": [
+      {
+        "path": "/v1/public/enot-3d/storefront",
+        "status": 200
+      }
+    ]
+  },
+  {
+    "width": 320,
+    "path": "/order/enot-3d/catalog",
+    "status": 200,
+    "title": [
+      "Каталог"
+    ],
+    "overflow": false,
+    "elements": [
+      {
+        "caption": "К содержанию",
+        "href": "#content"
+      },
+      {
+        "caption": "",
+        "href": "/"
+      },
+      {
+        "caption": "Витрина",
+        "href": "/order/enot-3d"
+      },
+      {
+        "caption": "Каталог",
+        "href": "/order/enot-3d/catalog"
+      },
+      {
+        "caption": "Заказать",
+        "href": "/order/enot-3d/new"
+      },
+      {
+        "caption": "Мои заявки",
+        "href": "/order/enot-3d/track"
+      },
+      {
+        "caption": "ENOT Space",
+        "href": "/"
+      },
+      {
+        "caption": "Все студии",
+        "href": "/order"
+      }
+    ],
+    "loadMs": 201,
+    "errors": [],
+    "failures": [],
+    "api": [
+      {
+        "path": "/v1/public/enot-3d/storefront",
+        "status": 200
+      },
+      {
+        "path": "/v1/public/enot-3d/catalog",
+        "status": 200
+      }
+    ]
+  },
+  {
+    "width": 320,
+    "path": "/order/enot-3d/new",
+    "status": 200,
+    "title": [
+      "Новая заявка",
+      "Что у вас есть?",
+      "Что для вас важнее?",
+      "Параметры заказа"
+    ],
+    "overflow": false,
+    "elements": [
+      {
+        "caption": "К содержанию",
+        "href": "#content"
+      },
+      {
+        "caption": "",
+        "href": "/"
+      },
+      {
+        "caption": "3D-модель",
+        "href": null
+      },
+      {
+        "caption": "Фото или эскиз",
+        "href": null
+      },
+      {
+        "caption": "Только идея",
+        "href": null
+      },
+      {
+        "caption": "Продолжить",
+        "href": null
+      },
+      {
+        "caption": "Витрина",
+        "href": "/order/enot-3d"
+      },
+      {
+        "caption": "Каталог",
+        "href": "/order/enot-3d/catalog"
+      },
+      {
+        "caption": "Заказать",
+        "href": "/order/enot-3d/new"
+      },
+      {
+        "caption": "Мои заявки",
+        "href": "/order/enot-3d/track"
+      },
+      {
+        "caption": "ENOT Space",
+        "href": "/"
+      },
+      {
+        "caption": "Все студии",
+        "href": "/order"
+      }
+    ],
+    "loadMs": 190,
+    "errors": [],
+    "failures": [],
+    "api": [
+      {
+        "path": "/v1/public/enot-3d/storefront",
+        "status": 200
+      },
+      {
+        "path": "/v1/public/enot-3d/engineering/colors",
+        "status": 200
+      }
+    ]
+  },
+  {
+    "width": 320,
+    "path": "/order/enot-3d/track",
+    "status": 200,
+    "title": [
+      "Мои заявки",
+      "Вход по почте"
+    ],
+    "overflow": false,
+    "elements": [
+      {
+        "caption": "К содержанию",
+        "href": "#content"
+      },
+      {
+        "caption": "",
+        "href": "/"
+      },
+      {
+        "caption": "Войти",
+        "href": null
+      },
+      {
+        "caption": "Регистрация",
+        "href": null
+      },
+      {
+        "caption": "Забыли пароль?",
+        "href": null
+      },
+      {
+        "caption": "Витрина",
+        "href": "/order/enot-3d"
+      },
+      {
+        "caption": "Каталог",
+        "href": "/order/enot-3d/catalog"
+      },
+      {
+        "caption": "Заказать",
+        "href": "/order/enot-3d/new"
+      },
+      {
+        "caption": "Мои заявки",
+        "href": "/order/enot-3d/track"
+      },
+      {
+        "caption": "ENOT Space",
+        "href": "/"
+      },
+      {
+        "caption": "Все студии",
+        "href": "/order"
+      }
+    ],
+    "loadMs": 176,
+    "errors": [],
+    "failures": [],
+    "api": [
+      {
+        "path": "/v1/public/enot-3d/storefront",
+        "status": 200
+      }
+    ]
+  },
+  {
+    "width": 390,
+    "path": "/order/enot-3d",
+    "status": 200,
+    "title": [
+      "ENOT 3D"
+    ],
+    "overflow": false,
+    "elements": [
+      {
+        "caption": "К содержанию",
+        "href": "#content"
+      },
+      {
+        "caption": "",
+        "href": "/"
+      },
+      {
+        "caption": "Оформить заявку",
+        "href": "/order/enot-3d/new"
+      },
+      {
+        "caption": "Открыть каталог",
+        "href": "/order/enot-3d/catalog"
+      },
+      {
+        "caption": "Витрина",
+        "href": "/order/enot-3d"
+      },
+      {
+        "caption": "Каталог",
+        "href": "/order/enot-3d/catalog"
+      },
+      {
+        "caption": "Заказать",
+        "href": "/order/enot-3d/new"
+      },
+      {
+        "caption": "Мои заявки",
+        "href": "/order/enot-3d/track"
+      },
+      {
+        "caption": "ENOT Space",
+        "href": "/"
+      },
+      {
+        "caption": "Все студии",
+        "href": "/order"
+      }
+    ],
+    "loadMs": 4114,
+    "errors": [],
+    "failures": [],
+    "api": [
+      {
+        "path": "/v1/public/enot-3d/storefront",
+        "status": 200
+      }
+    ]
+  },
+  {
+    "width": 390,
+    "path": "/order/enot-3d/catalog",
+    "status": 200,
+    "title": [
+      "Каталог"
+    ],
+    "overflow": false,
+    "elements": [
+      {
+        "caption": "К содержанию",
+        "href": "#content"
+      },
+      {
+        "caption": "",
+        "href": "/"
+      },
+      {
+        "caption": "Витрина",
+        "href": "/order/enot-3d"
+      },
+      {
+        "caption": "Каталог",
+        "href": "/order/enot-3d/catalog"
+      },
+      {
+        "caption": "Заказать",
+        "href": "/order/enot-3d/new"
+      },
+      {
+        "caption": "Мои заявки",
+        "href": "/order/enot-3d/track"
+      },
+      {
+        "caption": "ENOT Space",
+        "href": "/"
+      },
+      {
+        "caption": "Все студии",
+        "href": "/order"
+      }
+    ],
+    "loadMs": 193,
+    "errors": [],
+    "failures": [],
+    "api": [
+      {
+        "path": "/v1/public/enot-3d/storefront",
+        "status": 200
+      },
+      {
+        "path": "/v1/public/enot-3d/catalog",
+        "status": 200
+      }
+    ]
+  },
+  {
+    "width": 390,
+    "path": "/order/enot-3d/new",
+    "status": 200,
+    "title": [
+      "Новая заявка",
+      "Что у вас есть?",
+      "Что для вас важнее?",
+      "Параметры заказа"
+    ],
+    "overflow": false,
+    "elements": [
+      {
+        "caption": "К содержанию",
+        "href": "#content"
+      },
+      {
+        "caption": "",
+        "href": "/"
+      },
+      {
+        "caption": "3D-модель",
+        "href": null
+      },
+      {
+        "caption": "Фото или эскиз",
+        "href": null
+      },
+      {
+        "caption": "Только идея",
+        "href": null
+      },
+      {
+        "caption": "Продолжить",
+        "href": null
+      },
+      {
+        "caption": "Витрина",
+        "href": "/order/enot-3d"
+      },
+      {
+        "caption": "Каталог",
+        "href": "/order/enot-3d/catalog"
+      },
+      {
+        "caption": "Заказать",
+        "href": "/order/enot-3d/new"
+      },
+      {
+        "caption": "Мои заявки",
+        "href": "/order/enot-3d/track"
+      },
+      {
+        "caption": "ENOT Space",
+        "href": "/"
+      },
+      {
+        "caption": "Все студии",
+        "href": "/order"
+      }
+    ],
+    "loadMs": 164,
+    "errors": [],
+    "failures": [],
+    "api": [
+      {
+        "path": "/v1/public/enot-3d/storefront",
+        "status": 200
+      },
+      {
+        "path": "/v1/public/enot-3d/engineering/colors",
+        "status": 200
+      }
+    ]
+  },
+  {
+    "width": 390,
+    "path": "/order/enot-3d/track",
+    "status": 200,
+    "title": [
+      "Мои заявки",
+      "Вход по почте"
+    ],
+    "overflow": false,
+    "elements": [
+      {
+        "caption": "К содержанию",
+        "href": "#content"
+      },
+      {
+        "caption": "",
+        "href": "/"
+      },
+      {
+        "caption": "Войти",
+        "href": null
+      },
+      {
+        "caption": "Регистрация",
+        "href": null
+      },
+      {
+        "caption": "Забыли пароль?",
+        "href": null
+      },
+      {
+        "caption": "Витрина",
+        "href": "/order/enot-3d"
+      },
+      {
+        "caption": "Каталог",
+        "href": "/order/enot-3d/catalog"
+      },
+      {
+        "caption": "Заказать",
+        "href": "/order/enot-3d/new"
+      },
+      {
+        "caption": "Мои заявки",
+        "href": "/order/enot-3d/track"
+      },
+      {
+        "caption": "ENOT Space",
+        "href": "/"
+      },
+      {
+        "caption": "Все студии",
+        "href": "/order"
+      }
+    ],
+    "loadMs": 194,
+    "errors": [],
+    "failures": [],
+    "api": [
+      {
+        "path": "/v1/public/enot-3d/storefront",
+        "status": 200
+      }
+    ]
+  },
+  {
+    "width": 768,
+    "path": "/order/enot-3d",
+    "status": 200,
+    "title": [
+      "ENOT 3D"
+    ],
+    "overflow": false,
+    "elements": [
+      {
+        "caption": "К содержанию",
+        "href": "#content"
+      },
+      {
+        "caption": "",
+        "href": "/"
+      },
+      {
+        "caption": "Оформить заявку",
+        "href": "/order/enot-3d/new"
+      },
+      {
+        "caption": "Открыть каталог",
+        "href": "/order/enot-3d/catalog"
+      },
+      {
+        "caption": "Витрина",
+        "href": "/order/enot-3d"
+      },
+      {
+        "caption": "Каталог",
+        "href": "/order/enot-3d/catalog"
+      },
+      {
+        "caption": "Заказать",
+        "href": "/order/enot-3d/new"
+      },
+      {
+        "caption": "Мои заявки",
+        "href": "/order/enot-3d/track"
+      },
+      {
+        "caption": "ENOT Space",
+        "href": "/"
+      },
+      {
+        "caption": "Все студии",
+        "href": "/order"
+      }
+    ],
+    "loadMs": 4195,
+    "errors": [],
+    "failures": [],
+    "api": [
+      {
+        "path": "/v1/public/enot-3d/storefront",
+        "status": 200
+      }
+    ]
+  },
+  {
+    "width": 768,
+    "path": "/order/enot-3d/catalog",
+    "status": 200,
+    "title": [
+      "Каталог"
+    ],
+    "overflow": false,
+    "elements": [
+      {
+        "caption": "К содержанию",
+        "href": "#content"
+      },
+      {
+        "caption": "",
+        "href": "/"
+      },
+      {
+        "caption": "Витрина",
+        "href": "/order/enot-3d"
+      },
+      {
+        "caption": "Каталог",
+        "href": "/order/enot-3d/catalog"
+      },
+      {
+        "caption": "Заказать",
+        "href": "/order/enot-3d/new"
+      },
+      {
+        "caption": "Мои заявки",
+        "href": "/order/enot-3d/track"
+      },
+      {
+        "caption": "ENOT Space",
+        "href": "/"
+      },
+      {
+        "caption": "Все студии",
+        "href": "/order"
+      }
+    ],
+    "loadMs": 216,
+    "errors": [],
+    "failures": [],
+    "api": [
+      {
+        "path": "/v1/public/enot-3d/storefront",
+        "status": 200
+      },
+      {
+        "path": "/v1/public/enot-3d/catalog",
+        "status": 200
+      }
+    ]
+  },
+  {
+    "width": 768,
+    "path": "/order/enot-3d/new",
+    "status": 200,
+    "title": [
+      "Новая заявка",
+      "Что у вас есть?",
+      "Что для вас важнее?",
+      "Параметры заказа"
+    ],
+    "overflow": false,
+    "elements": [
+      {
+        "caption": "К содержанию",
+        "href": "#content"
+      },
+      {
+        "caption": "",
+        "href": "/"
+      },
+      {
+        "caption": "3D-модель",
+        "href": null
+      },
+      {
+        "caption": "Фото или эскиз",
+        "href": null
+      },
+      {
+        "caption": "Только идея",
+        "href": null
+      },
+      {
+        "caption": "Продолжить",
+        "href": null
+      },
+      {
+        "caption": "Витрина",
+        "href": "/order/enot-3d"
+      },
+      {
+        "caption": "Каталог",
+        "href": "/order/enot-3d/catalog"
+      },
+      {
+        "caption": "Заказать",
+        "href": "/order/enot-3d/new"
+      },
+      {
+        "caption": "Мои заявки",
+        "href": "/order/enot-3d/track"
+      },
+      {
+        "caption": "ENOT Space",
+        "href": "/"
+      },
+      {
+        "caption": "Все студии",
+        "href": "/order"
+      }
+    ],
+    "loadMs": 178,
+    "errors": [],
+    "failures": [],
+    "api": [
+      {
+        "path": "/v1/public/enot-3d/storefront",
+        "status": 200
+      },
+      {
+        "path": "/v1/public/enot-3d/engineering/colors",
+        "status": 200
+      }
+    ]
+  },
+  {
+    "width": 768,
+    "path": "/order/enot-3d/track",
+    "status": 200,
+    "title": [
+      "Мои заявки",
+      "Вход по почте"
+    ],
+    "overflow": false,
+    "elements": [
+      {
+        "caption": "К содержанию",
+        "href": "#content"
+      },
+      {
+        "caption": "",
+        "href": "/"
+      },
+      {
+        "caption": "Войти",
+        "href": null
+      },
+      {
+        "caption": "Регистрация",
+        "href": null
+      },
+      {
+        "caption": "Забыли пароль?",
+        "href": null
+      },
+      {
+        "caption": "Витрина",
+        "href": "/order/enot-3d"
+      },
+      {
+        "caption": "Каталог",
+        "href": "/order/enot-3d/catalog"
+      },
+      {
+        "caption": "Заказать",
+        "href": "/order/enot-3d/new"
+      },
+      {
+        "caption": "Мои заявки",
+        "href": "/order/enot-3d/track"
+      },
+      {
+        "caption": "ENOT Space",
+        "href": "/"
+      },
+      {
+        "caption": "Все студии",
+        "href": "/order"
+      }
+    ],
+    "loadMs": 197,
+    "errors": [],
+    "failures": [],
+    "api": [
+      {
+        "path": "/v1/public/enot-3d/storefront",
+        "status": 200
+      }
+    ]
+  },
+  {
+    "width": 1024,
+    "path": "/order/enot-3d",
+    "status": 200,
+    "title": [
+      "ENOT 3D"
+    ],
+    "overflow": false,
+    "elements": [
+      {
+        "caption": "К содержанию",
+        "href": "#content"
+      },
+      {
+        "caption": "",
+        "href": "/"
+      },
+      {
+        "caption": "Витрина",
+        "href": "/order/enot-3d"
+      },
+      {
+        "caption": "Каталог",
+        "href": "/order/enot-3d/catalog"
+      },
+      {
+        "caption": "Заказать",
+        "href": "/order/enot-3d/new"
+      },
+      {
+        "caption": "Мои заявки",
+        "href": "/order/enot-3d/track"
+      },
+      {
+        "caption": "Оформить заявку",
+        "href": "/order/enot-3d/new"
+      },
+      {
+        "caption": "Открыть каталог",
+        "href": "/order/enot-3d/catalog"
+      },
+      {
+        "caption": "ENOT Space",
+        "href": "/"
+      },
+      {
+        "caption": "Все студии",
+        "href": "/order"
+      }
+    ],
+    "loadMs": 4177,
+    "errors": [],
+    "failures": [],
+    "api": [
+      {
+        "path": "/v1/public/enot-3d/storefront",
+        "status": 200
+      }
+    ]
+  },
+  {
+    "width": 1024,
+    "path": "/order/enot-3d/catalog",
+    "status": 200,
+    "title": [
+      "Каталог"
+    ],
+    "overflow": false,
+    "elements": [
+      {
+        "caption": "К содержанию",
+        "href": "#content"
+      },
+      {
+        "caption": "",
+        "href": "/"
+      },
+      {
+        "caption": "Витрина",
+        "href": "/order/enot-3d"
+      },
+      {
+        "caption": "Каталог",
+        "href": "/order/enot-3d/catalog"
+      },
+      {
+        "caption": "Заказать",
+        "href": "/order/enot-3d/new"
+      },
+      {
+        "caption": "Мои заявки",
+        "href": "/order/enot-3d/track"
+      },
+      {
+        "caption": "ENOT Space",
+        "href": "/"
+      },
+      {
+        "caption": "Все студии",
+        "href": "/order"
+      }
+    ],
+    "loadMs": 208,
+    "errors": [],
+    "failures": [],
+    "api": [
+      {
+        "path": "/v1/public/enot-3d/storefront",
+        "status": 200
+      },
+      {
+        "path": "/v1/public/enot-3d/catalog",
+        "status": 200
+      }
+    ]
+  },
+  {
+    "width": 1024,
+    "path": "/order/enot-3d/new",
+    "status": 200,
+    "title": [
+      "Новая заявка",
+      "Что у вас есть?",
+      "Что для вас важнее?",
+      "Параметры заказа"
+    ],
+    "overflow": false,
+    "elements": [
+      {
+        "caption": "К содержанию",
+        "href": "#content"
+      },
+      {
+        "caption": "",
+        "href": "/"
+      },
+      {
+        "caption": "Витрина",
+        "href": "/order/enot-3d"
+      },
+      {
+        "caption": "Каталог",
+        "href": "/order/enot-3d/catalog"
+      },
+      {
+        "caption": "Заказать",
+        "href": "/order/enot-3d/new"
+      },
+      {
+        "caption": "Мои заявки",
+        "href": "/order/enot-3d/track"
+      },
+      {
+        "caption": "3D-модель",
+        "href": null
+      },
+      {
+        "caption": "Фото или эскиз",
+        "href": null
+      },
+      {
+        "caption": "Только идея",
+        "href": null
+      },
+      {
+        "caption": "Продолжить",
+        "href": null
+      },
+      {
+        "caption": "ENOT Space",
+        "href": "/"
+      },
+      {
+        "caption": "Все студии",
+        "href": "/order"
+      }
+    ],
+    "loadMs": 256,
+    "errors": [],
+    "failures": [],
+    "api": [
+      {
+        "path": "/v1/public/enot-3d/storefront",
+        "status": 200
+      },
+      {
+        "path": "/v1/public/enot-3d/engineering/colors",
+        "status": 200
+      }
+    ]
+  },
+  {
+    "width": 1024,
+    "path": "/order/enot-3d/track",
+    "status": 200,
+    "title": [
+      "Мои заявки",
+      "Вход по почте"
+    ],
+    "overflow": false,
+    "elements": [
+      {
+        "caption": "К содержанию",
+        "href": "#content"
+      },
+      {
+        "caption": "",
+        "href": "/"
+      },
+      {
+        "caption": "Витрина",
+        "href": "/order/enot-3d"
+      },
+      {
+        "caption": "Каталог",
+        "href": "/order/enot-3d/catalog"
+      },
+      {
+        "caption": "Заказать",
+        "href": "/order/enot-3d/new"
+      },
+      {
+        "caption": "Мои заявки",
+        "href": "/order/enot-3d/track"
+      },
+      {
+        "caption": "Войти",
+        "href": null
+      },
+      {
+        "caption": "Регистрация",
+        "href": null
+      },
+      {
+        "caption": "Забыли пароль?",
+        "href": null
+      },
+      {
+        "caption": "ENOT Space",
+        "href": "/"
+      },
+      {
+        "caption": "Все студии",
+        "href": "/order"
+      }
+    ],
+    "loadMs": 286,
+    "errors": [],
+    "failures": [],
+    "api": [
+      {
+        "path": "/v1/public/enot-3d/storefront",
+        "status": 200
+      }
+    ]
+  },
+  {
+    "width": 1440,
+    "path": "/order/enot-3d",
+    "status": 200,
+    "title": [
+      "ENOT 3D"
+    ],
+    "overflow": false,
+    "elements": [
+      {
+        "caption": "К содержанию",
+        "href": "#content"
+      },
+      {
+        "caption": "",
+        "href": "/"
+      },
+      {
+        "caption": "Витрина",
+        "href": "/order/enot-3d"
+      },
+      {
+        "caption": "Каталог",
+        "href": "/order/enot-3d/catalog"
+      },
+      {
+        "caption": "Заказать",
+        "href": "/order/enot-3d/new"
+      },
+      {
+        "caption": "Мои заявки",
+        "href": "/order/enot-3d/track"
+      },
+      {
+        "caption": "Оформить заявку",
+        "href": "/order/enot-3d/new"
+      },
+      {
+        "caption": "Открыть каталог",
+        "href": "/order/enot-3d/catalog"
+      },
+      {
+        "caption": "ENOT Space",
+        "href": "/"
+      },
+      {
+        "caption": "Все студии",
+        "href": "/order"
+      }
+    ],
+    "loadMs": 3782,
+    "errors": [],
+    "failures": [],
+    "api": [
+      {
+        "path": "/v1/public/enot-3d/storefront",
+        "status": 200
+      }
+    ]
+  },
+  {
+    "width": 1440,
+    "path": "/order/enot-3d/catalog",
+    "status": 200,
+    "title": [
+      "Каталог"
+    ],
+    "overflow": false,
+    "elements": [
+      {
+        "caption": "К содержанию",
+        "href": "#content"
+      },
+      {
+        "caption": "",
+        "href": "/"
+      },
+      {
+        "caption": "Витрина",
+        "href": "/order/enot-3d"
+      },
+      {
+        "caption": "Каталог",
+        "href": "/order/enot-3d/catalog"
+      },
+      {
+        "caption": "Заказать",
+        "href": "/order/enot-3d/new"
+      },
+      {
+        "caption": "Мои заявки",
+        "href": "/order/enot-3d/track"
+      },
+      {
+        "caption": "ENOT Space",
+        "href": "/"
+      },
+      {
+        "caption": "Все студии",
+        "href": "/order"
+      }
+    ],
+    "loadMs": 184,
+    "errors": [],
+    "failures": [],
+    "api": [
+      {
+        "path": "/v1/public/enot-3d/storefront",
+        "status": 200
+      },
+      {
+        "path": "/v1/public/enot-3d/catalog",
+        "status": 200
+      }
+    ]
+  },
+  {
+    "width": 1440,
+    "path": "/order/enot-3d/new",
+    "status": 200,
+    "title": [
+      "Новая заявка",
+      "Что у вас есть?",
+      "Что для вас важнее?",
+      "Параметры заказа"
+    ],
+    "overflow": false,
+    "elements": [
+      {
+        "caption": "К содержанию",
+        "href": "#content"
+      },
+      {
+        "caption": "",
+        "href": "/"
+      },
+      {
+        "caption": "Витрина",
+        "href": "/order/enot-3d"
+      },
+      {
+        "caption": "Каталог",
+        "href": "/order/enot-3d/catalog"
+      },
+      {
+        "caption": "Заказать",
+        "href": "/order/enot-3d/new"
+      },
+      {
+        "caption": "Мои заявки",
+        "href": "/order/enot-3d/track"
+      },
+      {
+        "caption": "3D-модель",
+        "href": null
+      },
+      {
+        "caption": "Фото или эскиз",
+        "href": null
+      },
+      {
+        "caption": "Только идея",
+        "href": null
+      },
+      {
+        "caption": "Продолжить",
+        "href": null
+      },
+      {
+        "caption": "ENOT Space",
+        "href": "/"
+      },
+      {
+        "caption": "Все студии",
+        "href": "/order"
+      }
+    ],
+    "loadMs": 214,
+    "errors": [],
+    "failures": [],
+    "api": [
+      {
+        "path": "/v1/public/enot-3d/storefront",
+        "status": 200
+      },
+      {
+        "path": "/v1/public/enot-3d/engineering/colors",
+        "status": 200
+      }
+    ]
+  },
+  {
+    "width": 1440,
+    "path": "/order/enot-3d/track",
+    "status": 200,
+    "title": [
+      "Мои заявки",
+      "Вход по почте"
+    ],
+    "overflow": false,
+    "elements": [
+      {
+        "caption": "К содержанию",
+        "href": "#content"
+      },
+      {
+        "caption": "",
+        "href": "/"
+      },
+      {
+        "caption": "Витрина",
+        "href": "/order/enot-3d"
+      },
+      {
+        "caption": "Каталог",
+        "href": "/order/enot-3d/catalog"
+      },
+      {
+        "caption": "Заказать",
+        "href": "/order/enot-3d/new"
+      },
+      {
+        "caption": "Мои заявки",
+        "href": "/order/enot-3d/track"
+      },
+      {
+        "caption": "Войти",
+        "href": null
+      },
+      {
+        "caption": "Регистрация",
+        "href": null
+      },
+      {
+        "caption": "Забыли пароль?",
+        "href": null
+      },
+      {
+        "caption": "ENOT Space",
+        "href": "/"
+      },
+      {
+        "caption": "Все студии",
+        "href": "/order"
+      }
+    ],
+    "loadMs": 166,
+    "errors": [],
+    "failures": [],
+    "api": [
+      {
+        "path": "/v1/public/enot-3d/storefront",
+        "status": 200
+      }
+    ]
+  },
+  {
+    "width": 1920,
+    "path": "/order/enot-3d",
+    "status": 200,
+    "title": [
+      "ENOT 3D"
+    ],
+    "overflow": false,
+    "elements": [
+      {
+        "caption": "К содержанию",
+        "href": "#content"
+      },
+      {
+        "caption": "",
+        "href": "/"
+      },
+      {
+        "caption": "Витрина",
+        "href": "/order/enot-3d"
+      },
+      {
+        "caption": "Каталог",
+        "href": "/order/enot-3d/catalog"
+      },
+      {
+        "caption": "Заказать",
+        "href": "/order/enot-3d/new"
+      },
+      {
+        "caption": "Мои заявки",
+        "href": "/order/enot-3d/track"
+      },
+      {
+        "caption": "Оформить заявку",
+        "href": "/order/enot-3d/new"
+      },
+      {
+        "caption": "Открыть каталог",
+        "href": "/order/enot-3d/catalog"
+      },
+      {
+        "caption": "ENOT Space",
+        "href": "/"
+      },
+      {
+        "caption": "Все студии",
+        "href": "/order"
+      }
+    ],
+    "loadMs": 3700,
+    "errors": [],
+    "failures": [],
+    "api": [
+      {
+        "path": "/v1/public/enot-3d/storefront",
+        "status": 200
+      }
+    ]
+  },
+  {
+    "width": 1920,
+    "path": "/order/enot-3d/catalog",
+    "status": 200,
+    "title": [
+      "Каталог"
+    ],
+    "overflow": false,
+    "elements": [
+      {
+        "caption": "К содержанию",
+        "href": "#content"
+      },
+      {
+        "caption": "",
+        "href": "/"
+      },
+      {
+        "caption": "Витрина",
+        "href": "/order/enot-3d"
+      },
+      {
+        "caption": "Каталог",
+        "href": "/order/enot-3d/catalog"
+      },
+      {
+        "caption": "Заказать",
+        "href": "/order/enot-3d/new"
+      },
+      {
+        "caption": "Мои заявки",
+        "href": "/order/enot-3d/track"
+      },
+      {
+        "caption": "ENOT Space",
+        "href": "/"
+      },
+      {
+        "caption": "Все студии",
+        "href": "/order"
+      }
+    ],
+    "loadMs": 205,
+    "errors": [],
+    "failures": [],
+    "api": [
+      {
+        "path": "/v1/public/enot-3d/storefront",
+        "status": 200
+      },
+      {
+        "path": "/v1/public/enot-3d/catalog",
+        "status": 200
+      }
+    ]
+  },
+  {
+    "width": 1920,
+    "path": "/order/enot-3d/new",
+    "status": 200,
+    "title": [
+      "Новая заявка",
+      "Что у вас есть?",
+      "Что для вас важнее?",
+      "Параметры заказа"
+    ],
+    "overflow": false,
+    "elements": [
+      {
+        "caption": "К содержанию",
+        "href": "#content"
+      },
+      {
+        "caption": "",
+        "href": "/"
+      },
+      {
+        "caption": "Витрина",
+        "href": "/order/enot-3d"
+      },
+      {
+        "caption": "Каталог",
+        "href": "/order/enot-3d/catalog"
+      },
+      {
+        "caption": "Заказать",
+        "href": "/order/enot-3d/new"
+      },
+      {
+        "caption": "Мои заявки",
+        "href": "/order/enot-3d/track"
+      },
+      {
+        "caption": "3D-модель",
+        "href": null
+      },
+      {
+        "caption": "Фото или эскиз",
+        "href": null
+      },
+      {
+        "caption": "Только идея",
+        "href": null
+      },
+      {
+        "caption": "Продолжить",
+        "href": null
+      },
+      {
+        "caption": "ENOT Space",
+        "href": "/"
+      },
+      {
+        "caption": "Все студии",
+        "href": "/order"
+      }
+    ],
+    "loadMs": 169,
+    "errors": [],
+    "failures": [],
+    "api": [
+      {
+        "path": "/v1/public/enot-3d/storefront",
+        "status": 200
+      },
+      {
+        "path": "/v1/public/enot-3d/engineering/colors",
+        "status": 200
+      }
+    ]
+  },
+  {
+    "width": 1920,
+    "path": "/order/enot-3d/track",
+    "status": 200,
+    "title": [
+      "Мои заявки",
+      "Вход по почте"
+    ],
+    "overflow": false,
+    "elements": [
+      {
+        "caption": "К содержанию",
+        "href": "#content"
+      },
+      {
+        "caption": "",
+        "href": "/"
+      },
+      {
+        "caption": "Витрина",
+        "href": "/order/enot-3d"
+      },
+      {
+        "caption": "Каталог",
+        "href": "/order/enot-3d/catalog"
+      },
+      {
+        "caption": "Заказать",
+        "href": "/order/enot-3d/new"
+      },
+      {
+        "caption": "Мои заявки",
+        "href": "/order/enot-3d/track"
+      },
+      {
+        "caption": "Войти",
+        "href": null
+      },
+      {
+        "caption": "Регистрация",
+        "href": null
+      },
+      {
+        "caption": "Забыли пароль?",
+        "href": null
+      },
+      {
+        "caption": "ENOT Space",
+        "href": "/"
+      },
+      {
+        "caption": "Все студии",
+        "href": "/order"
+      }
+    ],
+    "loadMs": 223,
+    "errors": [],
+    "failures": [],
+    "api": [
+      {
+        "path": "/v1/public/enot-3d/storefront",
+        "status": 200
+      }
+    ]
+  }
+]

@@ -1,0 +1,67 @@
+[
+  {
+    "method": "GET",
+    "path": "/v1/studios",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/v1/studios/studio-7d856261-ea7/requests/<request-id>/quotes",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/v1/studios/studio-7d856261-ea7/requests/<request-id>",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/v1/studios/studio-7d856261-ea7/requests/<request-id>/files",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/v1/studios/studio-7d856261-ea7/requests/<request-id>/engineering/jobs",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/v1/studios/studio-7d856261-ea7/engineering/profiles/printer",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/v1/studios/studio-7d856261-ea7/materials",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/v1/studios/studio-7d856261-ea7/clients/<client-id>",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/v1/studios/studio-7d856261-ea7/engineering/profiles/material",
+    "status": 200
+  },
+  {
+    "method": "POST",
+    "path": "/v1/studios/studio-7d856261-ea7/requests/<request-id>/quotes",
+    "status": 201
+  },
+  {
+    "method": "GET",
+    "path": "/v1/studios/studio-7d856261-ea7/requests/<request-id>",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/v1/studios/studio-7d856261-ea7/requests/<request-id>/files",
+    "status": 200
+  },
+  {
+    "method": "GET",
+    "path": "/v1/studios/studio-7d856261-ea7/requests/<request-id>/quotes",
+    "status": 200
+  }
+]

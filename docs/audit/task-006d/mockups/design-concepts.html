@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ENOT Space — макеты улучшений</title>
+<style>
+:root {color-scheme:light;--text:#101529;--soft:#455374;--blue:#1748e6;--line:#dce4f7;--surface:#fbfbff}
+* {box-sizing:border-box}
+body {margin:0;min-height:100vh;background:radial-gradient(ellipse at 34% 0,#fbfbff,#e9edfc 85%);color:var(--text);font:16px/1.48 Arial,sans-serif}
+header,main {max-width:1100px;margin:auto;padding:0 24px}
+header {display:flex;justify-content:space-between;align-items:center;min-height:74px;gap:12px}
+.brand {display:flex;align-items:center;gap:8px;font-size:19px;letter-spacing:-.7px;font-weight:700;white-space:nowrap}
+.mark {width:13px;height:13px;border:3px solid var(--blue);transform:rotate(45deg);border-radius:4px;display:inline-block}
+nav {display:flex;align-items:center;gap:8px}
+nav a,.soft,.primary {display:inline-flex;min-height:44px;align-items:center;justify-content:center;padding:0 13px;border:1px solid var(--line);border-radius:10px;font:inherit;font-weight:700;text-decoration:none;background:white;color:var(--text)}
+nav a[aria-current] {background:#e8edff;color:#113cbd}
+:focus-visible {outline:3px solid #1748e6;outline-offset:3px}
+main {padding-bottom:32px}
+article {background:var(--surface);border:1px solid #fff;border-radius:22px;box-shadow:0 20px 55px #20377723;padding:clamp(20px,4vw,48px)}
+h1 {font-size:clamp(29px,4.7vw,50px);line-height:1.04;letter-spacing:-.042em;margin:.42em 0 .30em}
+h2 {font-size:20px;margin:0 0 8px;letter-spacing:-.025em}
+p {margin:0 0 12px;color:var(--soft)}
+small {font-size:14px;color:var(--soft)}
+.grid {display:grid;grid-template-columns:1.65fr 1fr;gap:18px;margin-top:22px;align-items:start}
+.panel {background:white;padding:18px;border:1px solid var(--line);border-radius:15px}
+.panel + .panel {margin-top:12px}
+.steps {list-style:none;padding:0;margin:20px 0 0;display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.steps li {border-top:3px solid #dfe5f6;padding-top:7px;color:var(--soft);font-size:14px}
+.steps li[aria-current] {border-color:var(--blue);font-weight:700;color:#193eb6}
+fieldset {border:0;margin:0;padding:0}
+legend {font-weight:700;margin-bottom:8px;font-size:20px}
+.choice {min-height:56px;display:flex;align-items:flex-start;gap:10px;padding:10px;margin-bottom:8px;border:1px solid var(--line);border-radius:10px}
+.choice:has(:checked) {background:#eef2ff;border-color:#94aafd}
+.choice input {accent-color:var(--blue);margin-top:5px}
+.choice small {display:block}
+label[for] {font-weight:700}
+textarea {display:block;width:100%;margin:7px 0 10px;padding:10px;border:1px solid #adbccd;border-radius:10px;font:inherit;min-height:92px}
+.primary {background:var(--blue);color:white;border-color:var(--blue)}
+.actions {display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.note {display:block;border-radius:11px;background:#eaf0ff;padding:11px 13px;margin:0 0 16px;color:#234199;font-size:14px}
+.account {max-width:660px}
+.hint {padding-left:19px;color:var(--soft)}
+.hint li {margin:4px 0}
+#email {overflow-wrap:anywhere;color:var(--text);font-weight:700}
+[hidden] {display:none!important}
+@media (max-width:690px) {
+  header,main {padding-right:14px;padding-left:14px}
+  header {min-height:61px;gap:6px;flex-wrap:wrap}
+  nav {gap:4px}
+  nav a {padding:0 7px;font-size:12px}
+  .brand {font-size:17px}
+  .grid {grid-template-columns:minmax(0,1fr)}
+  aside {grid-row:1}
+  .panel {min-width:0;padding:14px}
+  .actions button {width:100%}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><span class="mark" aria-hidden="true"></span> ENOT Space</div>
+  <nav aria-label="Макеты"><a href="#request" aria-current="page">Заявка</a><a href="#verify">Подтверждение</a></nav>
+</header>
+<main>
+<article id="request">
+  <h1>Запросить 3D-печать</h1>
+  <p>Укажите, что хотите изготовить. Студия уточнит стоимость и срок перед началом работ.</p>
+  <ol class="steps" aria-label="Шаги заявки"><li aria-current="step">1. Исходные данные</li><li>2. Пожелания</li><li>3. Проверка</li></ol>
+  <div class="grid">
+    <div class="panel">
+      <fieldset>
+        <legend>Что у вас есть?</legend>
+        <label class="choice"><input type="radio" name="source"><span><strong>3D-модель</strong><small>Файл STL, OBJ или 3MF</small></span></label>
+        <label class="choice"><input type="radio" name="source"><span><strong>Фото или эскиз</strong><small>Студия подготовит модель по изображению</small></span></label>
+        <label class="choice"><input type="radio" name="source" checked><span><strong>Только идея</strong><small>Опишите изделие и укажите размеры, если они известны</small></span></label>
+      </fieldset>
+      <label for="description">Описание изделия</label>
+      <textarea id="description" rows="3" aria-describedby="hint">Подставка для пульта, примерно 45 × 30 мм.</textarea>
+      <small id="hint">Для фото и модели ограничения файла показываются рядом с загрузкой.</small>
+      <div class="actions"><button type="button" class="primary">К пожеланиям</button><button type="button" class="soft">Сохранить черновик</button></div>
+    </div>
+    <aside class="panel">
+      <h2>Что будет после отправки</h2>
+      <p>Студия оценит заявку и пришлёт цену и срок. Предложение можно уточнить или согласовать.</p>
+      <small>Черновик сохранится на этом устройстве. После отправки ссылка на заявку появится на экране подтверждения.</small>
+    </aside>
+  </div>
+</article>
+<article id="verify" class="account" hidden>
+  <h1>Подтвердите почту</h1>
+  <p>Мы отправили ссылку на <span id="email">design-audit@example.com</span>.</p>
+  <div class="panel">
+    <h2>Откройте ссылку из письма</h2>
+    <p>Вернитесь на эту страницу и обновите статус. После подтверждения вы сможете создать студию.</p>
+    <ol class="hint"><li>Проверьте папку «Спам», если письма нет во входящих.</li><li>Проверьте адрес и при необходимости укажите другой.</li></ol>
+    <div class="note" role="status">Ожидаем подтверждения почты.</div>
+    <div class="actions"><button type="button" class="primary">Проверить подтверждение</button><button type="button" class="soft">Отправить ещё раз</button><button type="button" class="soft">Изменить адрес</button></div>
+  </div>
+</article>
+</main>
+<script>
+function render(){
+  const target=location.hash==='#verify'?'verify':'request'
+  for(const panel of document.querySelectorAll('article')) panel.hidden=panel.id!==target
+  for(const link of document.querySelectorAll('nav a')) {
+    if(link.hash==='#'+target) link.setAttribute('aria-current','page')
+    else link.removeAttribute('aria-current')
+  }
+}
+addEventListener('hashchange',render)
+render()
+</script>
+</body>
+</html>
