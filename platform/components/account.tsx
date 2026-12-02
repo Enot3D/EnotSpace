@@ -84,12 +84,12 @@ export function Account({ audience, user, onVerified, initialMode = 'login' }: {
     });
   }
 
-  return <section className="card">
+  return <section className="card account-card">
     <h2>{guest ? 'Сохранить доступ на другом устройстве' : user ? 'Учётная запись' : mode === 'signup' ? 'Регистрация' : mode === 'reset' ? 'Восстановление пароля' : 'Вход по почте'}</h2>
     {user && !guest ? <div className="fields">
-      <p>{user.email}</p>
+      <p className="platform-long">{user.email}</p>
       {audience === 'studio' && !user.emailVerified && <>
-        <div className="notice" role="status">
+        <div className="notice platform-long" role="status">
           <strong>Подтвердите почту</strong>
           <p>{verificationSent ? `Мы отправили письмо на ${user.email}.` : 'Запросите письмо, если ещё не получили его.'}
             {' '}Откройте ссылку из письма, вернитесь сюда и нажмите «Проверить подтверждение».</p>
@@ -99,7 +99,7 @@ export function Account({ audience, user, onVerified, initialMode = 'login' }: {
             await sendVerification(user);
             setMessage('Письмо для подтверждения отправлено.');
           })}>{verificationSent ? 'Отправить ещё раз' : 'Отправить письмо'}</button>
-          <button type="button" className="button" disabled={busy} onClick={() => void act(async () => {
+          <button type="button" className="button primary" disabled={busy} onClick={() => void act(async () => {
             await user.reload();
             await user.getIdToken(true);
             if (!user.emailVerified) throw new Error('Почта ещё не подтверждена.');

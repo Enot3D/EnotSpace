@@ -27,6 +27,7 @@ export function RequestCart({ slug }: { slug: string }) {
   const current = useRef<Cart | undefined>(undefined);
   const saves = useRef<Promise<unknown>>(Promise.resolve());
   const [saveError, setSaveError] = useState(false);
+  const [savedLocally, setSavedLocally] = useState(false);
   const [error, setError] = useState<unknown>();
   const [busy, setBusy] = useState('');
   const [online, setOnline] = useState(true);
@@ -39,7 +40,7 @@ export function RequestCart({ slug }: { slug: string }) {
     setCart(next);
     const saved = saves.current.catch(() => undefined).then(() => saveCart(slug, next));
     saves.current = saved;
-    void saved.then(() => setSaveError(false), () => setSaveError(true));
+    void saved.then(() => { setSaveError(false); setSavedLocally(true); }, () => setSaveError(true));
     return saved;
   }
 
@@ -61,6 +62,7 @@ export function RequestCart({ slug }: { slug: string }) {
         return;
       }
       const next = previous ?? emptyCart();
+      setSavedLocally(!!previous);
       current.current = next;
       setCart(next);
       setExpanded(next.lines[0]?.id);
@@ -248,7 +250,9 @@ export function RequestCart({ slug }: { slug: string }) {
     {cart.editing && !busy && <p className="notice">Повторите оформление. Мы проверим, сохранилась ли заявка при последней попытке.</p>}
     <ErrorNotice error={error} />
     {error != null && (productId || repeatId) && <button className="button" type="button" onClick={() => setImportRetry(value => value + 1)}>Повторить загрузку позиции</button>}
-    <div className="actions"><Submit busy={!!busy} disabled={!online || !cart.lines.length}>Продолжить к оформлению</Submit>
+    <div className="cart-checkout fields">
+      {savedLocally && !saveError && online && !busy && <small role="status">Черновик сохранён на этом устройстве.</small>}
+      <div className="actions"><Submit busy={!!busy} disabled={!online || !cart.lines.length}>Продолжить к оформлению</Submit>
       {!cart.editing && <button type="button" className="button" disabled={!!busy} onClick={async () => {
         await saves.current.catch(() => undefined);
         await clearCart(slug).catch(() => setSaveError(true));
@@ -256,6 +260,7 @@ export function RequestCart({ slug }: { slug: string }) {
         void store(fresh);
         setExpanded(fresh.lines[0].id);
       }}>Очистить черновик</button>}
+      </div>
     </div>
   </form>;
 }
