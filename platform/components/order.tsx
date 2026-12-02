@@ -87,6 +87,7 @@ function MyRequests({ slug, user }: { slug: string; user: User }) {
 
   return <>
     <Heading title="Мои заявки" /><ErrorNotice error={list.error} />
+    {list.error != null && <button className="button" type="button" onClick={list.reload}>Повторить загрузку</button>}
     {list.loading ? <Loading /> : list.data && <>
       {!list.data[0].length && !list.data[1].length && <Empty>У вас пока нет заявок.</Empty>}
       {list.data[0].map(row => <Link className="card section-head" key={row.id} href={`/order/${slug}/track/${row.id}`}>
@@ -102,6 +103,7 @@ function MyRequests({ slug, user }: { slug: string; user: User }) {
 function CustomerOrder({ slug, user, id }: { slug: string; user: User; id: string }) {
   const order = useLoad(signal => read<Contract['OrderView']>(route('public', slug, `/orders/${id}`), user, signal), [slug, user.uid, id]);
   return <><Heading title={`Заказ № ${short(id)}`} /><ErrorNotice error={order.error} />
+    {order.error != null && <button className="button" type="button" onClick={order.reload}>Повторить загрузку</button>}
     {order.loading ? <Loading /> : order.data && <article className="card">
       <div className="section-head"><h2>{order.data.title}</h2><State value={order.data.status} /></div>
       <PrivatePhoto slug={slug} user={user} file={order.data.preview ?? undefined} />

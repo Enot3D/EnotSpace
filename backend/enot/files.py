@@ -382,6 +382,12 @@ def attach_files(
                 }:
                     fail(422, "invalid_attachment_replacement")
                 for position in positions:
+                    if (
+                        position["asset_ids"]
+                        and position["asset_ids"][0] == str(old["id"])
+                        and (position["name"] == old["filename"][:160])
+                    ):
+                        position["name"] = rows[0]["filename"][:160]
                     position["asset_ids"] = [
                         str(rows[0]["id"]) if asset_id == str(old["id"]) else asset_id
                         for asset_id in position["asset_ids"]

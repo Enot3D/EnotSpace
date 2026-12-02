@@ -150,3 +150,5 @@
   .cart-checkout .primary {flex:1}
   .cart-checkout .text-button {padding-inline:6px}
 }
+
+.account-card .notice[role="status"] {display:block}
