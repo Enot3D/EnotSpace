@@ -11,7 +11,7 @@ export function Storefronts({ initial }: { initial?: Contract['StorefrontListing
   const stores = useLoad(signal => read<Contract['StorefrontListing'][]>(
     '/v1/public/storefronts?' + new URLSearchParams({ limit: String(pageSize + 1), offset: String(offset) }),
     null, signal), [offset]);
-  const rows = stores.data ?? (offset === 0 && stores.loading && initial?.length ? initial : undefined);
+  const rows = stores.data ?? (offset === 0 && initial?.length ? initial : undefined);
 
   return <Shell product="order">
     <Heading title="Заказать 3D-печать">Выберите студию для вашего заказа.</Heading>
