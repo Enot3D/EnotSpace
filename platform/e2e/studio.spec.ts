@@ -358,6 +358,19 @@ test('две студии, модель, предложение, размеще�
   await expect(owner).not.toHaveURL(new RegExp(batchId + '$'));
   await expect(owner.getByRole('link', { name: 'Исходное размещение' })).toBeVisible();
 
+  await context.close();
+  await guestContext.close();
+  await otherContext.close();
+});
+
+test('заявка без модели, предложение с несколькими позициями и подтверждение', async ({ browser, request }) => {
+  const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
+  const guestContext = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  const owner = await context.newPage();
+  const guest = await guestContext.newPage();
+  const { slug } = await signUp(owner, request, 'enot-brief-' + randomUUID().slice(0, 8), 'ENOT QA Brief');
+  await publish(owner);
+
   await guest.goto(`/order/${slug}/new`);
   await guest.getByRole('button', { name: 'Только идея' }).click();
   await guest.getByRole('button', { name: 'Продолжить', exact: true }).click();
@@ -390,5 +403,6 @@ test('две студии, модель, предложение, размеще�
   await expect(guest.getByText(/Дополнительная часть · 2 шт./)).toBeVisible();
   await guest.getByRole('button', { name: 'Согласовать предложение' }).click();
   await expect(guest.getByText(/Дополнительная часть · 2 шт./)).toBeVisible();
-
+  await context.close();
+  await guestContext.close();
 });
