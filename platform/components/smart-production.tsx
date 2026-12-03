@@ -3,6 +3,7 @@
 import { useEffect, useState, type DragEvent, type FormEvent } from 'react';
 import { dateTime, hours, label, read, rub, short, write } from '../lib/api';
 import type { Workspace } from '../lib/workspace';
+import { Production } from './operations';
 import { ActionLink, Empty, ErrorNotice, Heading, Input, Loading, Select, State, Submit, useLoad } from './ui';
 
 const strategies: [string, string][] = [
@@ -151,6 +152,12 @@ export function SmartProduction({ scope, calendar = false }: { scope: Workspace;
   const todayPlates = queue.filter(plate => ms(plate.start_at) < nextDay && ms(plate.end_at) > day);
   const forecastDelayed = queue.some(plate => plate.status === 'running' && plate.slot.end * 1000 < Date.now());
   const finish = Math.max(0, ...queue.map(plate => plate.slot.end * 1000));
+  if (data && !data.enabled) return <>
+    <ErrorNotice error={error} />
+    {data.settings && !calendar && <ProductionSettings key={data.settings.revision}
+      data={data} busy={busy} save={settings => action(() => send('/settings', settings, 'PUT'), 'Настройки сохранены.')} />}
+    <Production scope={scope} view={calendar ? 'calendar' : 'production'} />
+  </>;
   return <>
     <Heading title={calendar ? 'Календарь производства' : 'Производство'} />
     <div className="actions">
@@ -165,7 +172,6 @@ export function SmartProduction({ scope, calendar = false }: { scope: Workspace;
     {data && <>
       {!calendar && data.settings && <ProductionSettings key={data.settings.revision}
         data={data} busy={busy} save={settings => action(() => send('/settings', settings, 'PUT'), 'Настройки сохранены.')} />}
-      {!data.enabled && <Empty>Включите Smart Production в настройках раздела. Ручные задания доступны в очереди.</Empty>}
       {data.enabled && <>
         {!calendar && <>
           <div className="smart-kpis">
