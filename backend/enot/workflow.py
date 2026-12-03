@@ -583,7 +583,9 @@ def transition_job(scope, job_id, data):
         running = scope.one(t.jobs, t.jobs.c.printer_id == printer["id"], t.jobs.c.status == "running")
         from .production.service import PLATES
 
-        if running or scope.one(PLATES, PLATES.c.printer_id == printer["id"], PLATES.c.status == "running"):
+        if running or scope.one(
+            PLATES, PLATES.c.printer_id == printer["id"], PLATES.c.status == "running"
+        ):
             fail(409, "printer_busy")
         changes["started_at"] = now()
     if job["status"] in {"running", "quality"}:

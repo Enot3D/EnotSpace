@@ -1,11 +1,12 @@
 from collections import defaultdict
+from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
 from itertools import pairwise
 
 import pytest
 from engineering_fixtures import box
 from test_engineering import setup_studio
-from test_nesting import confirmed, material_id
+from test_nesting import confirmed, material_id, printer_profile
 from test_workflow import order_transition
 
 from enot import schema as t
@@ -143,8 +144,9 @@ def check_flow(api, database, storage, engine):
     assert len(proposal["plates"][0]["lines"]) == 2
     before = api.call("GET", space + "/materials", who=owner).json()[0]
     endpoint = site + "/proposals/" + proposal["id"] + "/confirm"
-    api.add(endpoint, {}, owner, status=200)
-    api.add(endpoint, {}, owner, status=200)
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        confirmations = list(pool.map(lambda _: api.add(endpoint, {}, owner, status=200), range(2)))
+    assert confirmations[0] == confirmations[1]
     after = api.call("GET", space + "/materials", who=owner).json()[0]
     assert (
         float(after["reserved"])
@@ -188,6 +190,22 @@ def check_flow(api, database, storage, engine):
     assert result == api.add(url + "/actual", finish, owner, status=200, key="smart-fail-replay")
     assert sum(result["actual"]["material_milli_by_order"].values()) == 500
     assert api.call("GET", space + "/materials", who=owner).json()[0]["reserved"] == before["reserved"]
+    from enot.engineering.worker import refresh_production
+
+    settings = api.call("GET", site + "/calendar", who=owner, params=period).json()["settings"]
+    api.call(
+        "PUT", site + "/settings", who=owner, payload=settings | {"mode": "assisted", "strategy": "cost"}
+    )
+    refresh_production(database)
+    auto = api.call("GET", site + "/calendar", who=owner, params=period).json()["proposal"]
+    assert auto["automatic"] and auto["metrics"]["plate_count"] == 1
+    assert "production.plate.failed" in {event["action"] for event in auto["changes"]}
+    updated = api.call("GET", site + "/calendar", who=owner, params=period).json()["settings"]
+    api.call("PUT", site + "/settings", who=owner, payload=updated | {"strategy": "balanced"})
+    conflict = api.call(
+        "POST", site + "/proposals/" + auto["id"] + "/confirm", who=owner, status=409, payload={}
+    ).json()
+    assert conflict["detail"]["code"] == "production_proposal_changed"
     retry = api.add(site + "/proposals", {"strategy": "cost", "replace_queued": True}, owner)
     assert retry["metrics"]["plate_count"] == 1
     api.add(site + "/proposals/" + retry["id"] + "/confirm", {}, owner, status=200)
@@ -228,3 +246,109 @@ def test_api_accepts_measured_options_and_accounts_joint_plate(api, database, st
         ),
     )
     check_flow(api, database, storage, SimpleNamespace(build="test-fixture"))
+
+
+def test_sla_geometry_requires_external_measurements(api, database, storage):
+    studio = setup_studio(api, sla=True)
+    space, _, owner, _, _ = studio
+    material = material_id(api, studio)
+    equipment = printer_profile(
+        api,
+        studio,
+        "sla-test",
+        technology="sla",
+        materials=["resin"],
+        min_layer_mm=0.02,
+        max_layer_mm=0.1,
+        calibrated=False,
+        bed_mm=[130, 120, 60],
+    )
+    confirmed(
+        api,
+        database,
+        storage,
+        studio,
+        material,
+        box(12, 9, 4),
+        technology="sla",
+        layer=".05",
+        sla_nesting={"platform_lift_mm": 4, "base_height_mm": 2},
+    )
+    worker = next(
+        row["id"]
+        for row in api.call("GET", space + "/members", who=owner).json()
+        if row["role"] == "owner"
+    )
+    now_at = now()
+    site = space + "/smart-production"
+    settings = {
+        "revision": 0,
+        "enabled": True,
+        "mode": "manual",
+        "shifts": [
+            {
+                "worker": worker,
+                "start": now_at.isoformat(),
+                "end": (now_at + timedelta(days=2)).isoformat(),
+            }
+        ],
+        "maintenance": [
+            {
+                "printer": equipment["id"],
+                "reason": "Control maintenance",
+                "start": (now_at + timedelta(hours=4)).isoformat(),
+                "end": (now_at + timedelta(hours=6)).isoformat(),
+            }
+        ],
+    }
+    api.call("PUT", site + "/settings", who=owner, payload=settings)
+    assert api.add(site + "/prepare", {}, owner, status=200)["queued"] == 1
+    run_once(database, storage, None)
+    geometry_only = api.add(site + "/proposals", {"strategy": "time"}, owner)
+    assert not geometry_only["plates"]
+    assert "sla_geometry_only" in geometry_only["issues"].values()
+    calendar = api.call(
+        "GET",
+        site + "/calendar",
+        who=owner,
+        params={
+            "start": now_at.isoformat(),
+            "end": (now_at + timedelta(days=1)).isoformat(),
+        },
+    ).json()
+    [review] = calendar["sla_reviews"]
+    [option, *_] = review["options"]
+    api.add(
+        f"{site}/sla/{review['id']}/verification",
+        {
+            "option": option["id"],
+            "reference": "Fixture representing external measurements",
+            "plates": [{"print_seconds": 900, "resin_ml": "11.850"}],
+        },
+        owner,
+        status=200,
+    )
+    prepared = api.add(site + "/proposals", {"strategy": "time"}, owner)
+    [plate] = prepared["plates"]
+    assert plate["source"] == "external_sla" and plate["material_milli"] >= 11850
+    api.add(site + "/proposals/" + prepared["id"] + "/confirm", {}, owner, status=200)
+    [confirmed_plate] = api.call(
+        "GET",
+        site + "/calendar",
+        who=owner,
+        params={
+            "start": now_at.isoformat(),
+            "end": (now_at + timedelta(days=1)).isoformat(),
+        },
+    ).json()["plates"]
+    moved = api.call(
+        "PUT",
+        f"{site}/plates/{confirmed_plate['id']}/schedule",
+        who=owner,
+        status=409,
+        payload={
+            "revision": confirmed_plate["revision"],
+            "start": (now_at + timedelta(hours=5)).isoformat(),
+        },
+    ).json()
+    assert moved["detail"]["code"] == "production_calendar_conflict"

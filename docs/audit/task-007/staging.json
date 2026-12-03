@@ -1,0 +1,91 @@
+{
+  "routes": {
+    "/printers": 4597,
+    "/warehouse": 1092,
+    "/production": 1697,
+    "/calendar": 1430
+  },
+  "failures": [],
+  "phase": "owner-production",
+  "slaPrinterError": "locator.fill: Error: strict mode violation: getByLabel('Название', { exact: true }) resolved to 2 elements:",
+  "receipt": 12,
+  "confirmedFdm": 2,
+  "plan": {
+    "metrics": {
+      "covered_items": 2,
+      "completed_orders": 2,
+      "incomplete_orders": [
+        "9731c7af-c757-4bd5-81be-31071117899b",
+        "f9ca743b-beac-4c63-92da-1c2e47dbb9cc"
+      ],
+      "late_order_ids": [],
+      "late_orders": 0,
+      "delay_seconds": 0,
+      "weighted_delay_seconds": 0,
+      "finish_by_order": {
+        "8cc9efcc-1935-407c-8f34-8a3eb1b8b83b": 1796259508,
+        "fc3b04bf-6ea6-4990-ad9f-fdd424a5e4e4": 1796259508
+      },
+      "makespan_seconds": 1228,
+      "print_seconds": 688,
+      "plate_count": 1,
+      "utilization_percent": 56.03,
+      "occupied_seconds": 1228,
+      "cost_cents": 7151,
+      "shortage_milli": {}
+    },
+    "baseline": {
+      "covered_items": 2,
+      "completed_orders": 2,
+      "incomplete_orders": [
+        "9731c7af-c757-4bd5-81be-31071117899b",
+        "f9ca743b-beac-4c63-92da-1c2e47dbb9cc"
+      ],
+      "late_order_ids": [],
+      "late_orders": 0,
+      "delay_seconds": 0,
+      "weighted_delay_seconds": 0,
+      "finish_by_order": {
+        "8cc9efcc-1935-407c-8f34-8a3eb1b8b83b": 1796259048,
+        "fc3b04bf-6ea6-4990-ad9f-fdd424a5e4e4": 1796259677
+      },
+      "makespan_seconds": 1397,
+      "print_seconds": 677,
+      "plate_count": 2,
+      "utilization_percent": 48.46,
+      "occupied_seconds": 1397,
+      "cost_cents": 9143,
+      "shortage_milli": {}
+    },
+    "search": {
+      "evaluated": 23,
+      "budget_exhausted": false,
+      "runtime_ms": 2.82
+    },
+    "issues": {
+      "8cbb0003-c7c3-49d1-bd18-498681d1e378": "nesting_model_not_ready",
+      "e41d5a22-4b22-4cfa-b9dc-7a7e940443af": "nesting_model_not_ready"
+    },
+    "plates": [
+      {
+        "technology": "fdm",
+        "source": "fdm_slicer",
+        "printSeconds": 688,
+        "materialMilli": 2253,
+        "orders": 2,
+        "costCents": 7151
+      }
+    ]
+  },
+  "mobile": [
+    [
+      390,
+      390
+    ],
+    [
+      390,
+      390
+    ]
+  ],
+  "reserved": 2.253
+}

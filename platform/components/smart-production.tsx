@@ -79,6 +79,7 @@ const quantity = (milli: number, technology: string) => `${milli / 1000} ${techn
 
 export function SmartProduction({ scope, calendar = false }: { scope: Workspace; calendar?: boolean }) {
   const [zoom, setZoom] = useState('168');
+  const [startHour, setStartHour] = useState('0');
   const [start, setStart] = useState(() => local(new Date().toISOString()).slice(0, 10));
   const [printer, setPrinter] = useState('');
   const [state, setState] = useState('');
@@ -90,8 +91,9 @@ export function SmartProduction({ scope, calendar = false }: { scope: Workspace;
   const [error, setError] = useState<unknown>();
   const [notice, setNotice] = useState('');
   const [background, setBackground] = useState<Calendar>();
-  const startMs = ms(`${start}T00:00:00`) + (zoom === '12' ? 8 * 3600000 : 0);
+  const startMs = ms(`${start}T${zoom === '12' ? startHour.padStart(2, '0') : '00'}:00:00`);
   const endMs = startMs + Number(zoom) * 3600000;
+  const tickCount = zoom === '12' ? 6 : zoom === '168' ? 7 : 4;
   const endpoint = scope.base + '/smart-production';
   const query = endpoint + '/calendar?' + new URLSearchParams({
     start: new Date(startMs).toISOString(), end: new Date(endMs).toISOString(),
@@ -147,7 +149,8 @@ export function SmartProduction({ scope, calendar = false }: { scope: Workspace;
     && order.status !== 'quality');
   const queue = filtered.filter(plate => ['queued', 'running'].includes(plate.status));
   const todayPlates = queue.filter(plate => ms(plate.start_at) < nextDay && ms(plate.end_at) > day);
-  const finish = Math.max(0, ...queue.map(plate => ms(plate.end_at)));
+  const forecastDelayed = queue.some(plate => plate.status === 'running' && plate.slot.end * 1000 < Date.now());
+  const finish = Math.max(0, ...queue.map(plate => plate.slot.end * 1000));
   return <>
     <Heading title={calendar ? 'Календарь производства' : 'Производство'} />
     <div className="actions">
@@ -169,7 +172,7 @@ export function SmartProduction({ scope, calendar = false }: { scope: Workspace;
             <div className="card"><span>Задания сегодня</span><strong>{todayPlates.length}</strong></div>
             <div className="card"><span>В очереди</span><strong>{queue.filter(row => row.status === 'queued').length}</strong></div>
             <div className="card"><span>Просрочено</span><strong>{overdue.length}</strong></div>
-            <div className="card"><span>Завершение по расписанию</span><strong>{finish ? dateTime(new Date(finish).toISOString()) : '—'}</strong></div>
+            <div className="card"><span>Завершение по расписанию</span><strong>{forecastDelayed ? 'Требуется уточнение' : finish ? dateTime(new Date(finish).toISOString()) : '—'}</strong></div>
           </div>
           {overdue.length > 0 && <details className="card platform-details"><summary>Просроченные заказы</summary>
             {overdue.map(([id, order]) => <p key={id}><ActionLink href={`/space/${scope.slug}/orders/${id}`}>{order.title}</ActionLink> {dateTime(order.due_at)}</p>)}
@@ -178,13 +181,16 @@ export function SmartProduction({ scope, calendar = false }: { scope: Workspace;
         {calendar && <div className="platform-form platform-grid">
           <Input title="Начало периода" type="date" value={start} onChange={event => event.target.value && setStart(event.target.value)} />
           <Select title="Масштаб" options={zooms} value={zoom} onChange={event => setZoom(event.target.value)} />
+          {zoom === '12' && <Select title="Час начала" options={Array.from({ length: 24 }, (_, hour) =>
+            [String(hour), String(hour).padStart(2, '0') + ':00'])} value={startHour}
+            onChange={event => setStartHour(event.target.value)} />}
           <Select title="Принтер" options={[[ '', 'Все принтеры' ], ...data.printers.map(row => [row.id, row.name] as [string, string])]} value={printer} onChange={event => setPrinter(event.target.value)} />
           <Select title="Статус" options={['', 'queued', 'running', 'done', 'failed'].map(value => [value, value ? label(value) : 'Все статусы'])} value={state} onChange={event => setState(event.target.value)} />
         </div>}
         {calendar && <div className="card smart-timeline" tabIndex={0} aria-label="Диаграмма Ганта">
           <div className="smart-time-grid">
-            <div className="smart-lane smart-ruler"><span>Принтер</span><div className="smart-ticks">
-              {Array.from({ length: zoom === '12' ? 6 : zoom === '168' ? 7 : 4 }, (_, index) => {
+            <div className="smart-lane smart-ruler"><span>Принтер</span><div className="smart-ticks" style={{ gridTemplateColumns: `repeat(${tickCount}, minmax(0, 1fr))` }}>
+              {Array.from({ length: tickCount }, (_, index) => {
                 const step = zoom === '12' ? 2 : zoom === '168' ? 24 : 168;
                 const d = new Date(startMs + index * step * 3600000);
                 return <span key={index}>{zoom === '12' ? d.toLocaleTimeString('ru', { hour: '2-digit', minute: '2-digit' }) :
@@ -198,6 +204,7 @@ export function SmartProduction({ scope, calendar = false }: { scope: Workspace;
               return <div className="smart-lane" key={row.id}><div>
                 <strong>{row.name}</strong><small>{row.technology.toUpperCase()} · {label(row.state)}</small>
               </div><div className={`smart-track${unavailable ? ' unavailable' : ''}`}
+                style={{ backgroundSize: `${100 / tickCount}% 100%` }}
                 onDragOver={event => { if (scope.finance) event.preventDefault(); }}
                 onDrop={event => drop(event, row.id)}>
                 {unavailable && <span className="smart-unavailable">{legacy.length ? 'Занят ручными заданиями' : label(row.state)}</span>}
@@ -205,7 +212,7 @@ export function SmartProduction({ scope, calendar = false }: { scope: Workspace;
                   <TimeBar key={index} label={block.reason} from={ms(block.start)} to={ms(block.end)} start={startMs} end={endMs} kind="maintenance" />)}
                 {inView.map(plate => {
                   const from = ms(plate.actual_start ?? plate.start_at);
-                  const to = plate.actual_end ? ms(plate.actual_end) : Math.max(ms(plate.end_at), from + 1000);
+                  const to = plate.actual_end ? ms(plate.actual_end) : Math.max(plate.slot.end * 1000, from + 1000);
                   const late = plate.lines.some(line => {
                     const due = data.orders[line.order_id]?.due_at;
                     return due && to > ms(due);

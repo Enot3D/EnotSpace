@@ -32,6 +32,7 @@ class Demand:
     order: str
     due: int | None
     priority: int
+    created: int = 0
 
 
 @dataclass(frozen=True)
@@ -180,7 +181,7 @@ def solve(
     demand, options, stock, anchor, stop, unavailable, shifts, staff_busy, strategy, *, budget=0.4
 ):
     started = perf_counter()
-    keys = sorted(demand)
+    keys = sorted(demand, key=lambda key: (demand[key].created, key))
     due = lambda key: (
         demand[key].due if demand[key].due is not None else stop + 1,
         -demand[key].priority,

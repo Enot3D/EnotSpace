@@ -167,11 +167,11 @@
 .smart-time-grid { min-width: 46rem; }
 .smart-lane { display: grid; grid-template-columns: 10rem minmax(0, 1fr); align-items: center; }
 .smart-lane > span { padding: .5rem; overflow-wrap: anywhere; }
-.smart-ticks { display: flex; justify-content: space-between; padding: .5rem; white-space: nowrap; }
+.smart-ticks { display: grid; padding: .5rem 0; white-space: nowrap; }
 .smart-track {
   position: relative;
   min-height: 3.25rem;
-  background: repeating-linear-gradient(90deg, transparent 0 calc(10% - 1px), #8a9ab144 calc(10% - 1px) 10%);
+  background-image: linear-gradient(90deg, #8a9ab144 1px, transparent 1px);
   border-block-start: 1px solid #8a9ab144;
 }
 .smart-bar {

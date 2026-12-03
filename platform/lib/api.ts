@@ -27,7 +27,7 @@ const errors: Record<string, string> = {
   production_proposal_expired: 'Срок рекомендации истёк. Рассчитайте расписание заново.',
   production_proposal_changed: 'Сроки, склад или доступность изменились. Рассчитайте расписание заново.',
   production_move_unavailable: 'Можно перенести только ожидающую партию на будущее время.',
-  production_slot_conflict: 'Это время занято или выходит за пределы смены и горизонта.',
+  production_calendar_conflict: 'Это время занято или выходит за пределы смены и горизонта.',
   production_plate_already_started: 'Партия уже начата или отменена.',
   production_order_has_smart_plates: 'По заказу есть партии Smart Production.',
   production_printer_has_smart_plates: 'У принтера есть подтверждённые партии Smart Production.',

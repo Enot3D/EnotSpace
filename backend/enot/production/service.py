@@ -152,6 +152,7 @@ def input_orders(scope, config, replace_queued):
             str(order_id),
             epoch(order["due_at"]) if order["due_at"] else None,
             config.priorities.get(order_id, 0),
+            epoch(order["created_at"]),
         )
         if order_id in legacy:
             issues[key] = "production_manual_jobs_exist"
@@ -340,17 +341,15 @@ def calendar_constraints(scope, printers, plates, config, anchor, stop):
     for row in plates:
         slot = row["data"]["slot"]
         printer = str(row["printer_id"])
-        if row["status"] == "running":
+        if row["status"] == "running" and slot["end"] <= anchor:
+            # Unknown remaining time after a missed forecast. Await operator input.
             unavailable[printer].append((anchor, stop))
-            for worker in (slot["setup_by"], slot["post_by"]):
-                if worker:
-                    staff_busy[worker].append((anchor, stop))
-        else:
-            unavailable[printer].append((slot["start"], slot["end"]))
-            if slot["setup_by"]:
-                staff_busy[slot["setup_by"]].append((slot["start"], slot["print_start"]))
-            if slot["post_by"]:
-                staff_busy[slot["post_by"]].append((slot["post_start"], slot["end"]))
+            continue
+        unavailable[printer].append((slot["start"], slot["end"]))
+        if slot["setup_by"]:
+            staff_busy[slot["setup_by"]].append((slot["start"], slot["print_start"]))
+        if slot["post_by"]:
+            staff_busy[slot["post_by"]].append((slot["post_start"], slot["end"]))
     return unavailable, shifts, staff_busy
 
 

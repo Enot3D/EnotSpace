@@ -177,8 +177,10 @@ def start(scope, plate_id, body):
     require_revision(row, body.revision)
     if row["status"] != "queued":
         fail(409, "production_plate_already_started")
+    if scope.one(p.PLATES, p.PLATES.c.printer_id == row["printer_id"], p.PLATES.c.status == "running"):
+        fail(409, "printer_busy")
     slot = validate_slot(scope, row, p.epoch(now()))
-    # A running plate masks the forecast until completion. Its actual reservation stays in place.
+    # Preserve the reservation and project a new end from the acknowledged start.
     for line in row["data"]["lines"]:
         order = scope.get(t.orders, UUID(line["order_id"]))
         if order["archived"] or order["status"] not in {"planned", "production", "quality"}:

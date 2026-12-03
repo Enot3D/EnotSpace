@@ -518,9 +518,18 @@ production_lines = scoped(
     sa.UniqueConstraint("studio_id", "plate_id", "item_id"),
     check("quantity > 0", "quantity"),
 )
-sa.Index("ix_smart_production_plate_calendar", production_plates.c.studio_id,
-         production_plates.c.printer_id, production_plates.c.status, production_plates.c.start_at)
+sa.Index(
+    "ix_smart_production_plate_calendar",
+    production_plates.c.studio_id,
+    production_plates.c.printer_id,
+    production_plates.c.status,
+    production_plates.c.start_at,
+)
 sa.Index("ix_smart_production_line_order", production_lines.c.studio_id, production_lines.c.order_id)
-sa.Index("uq_smart_production_running_printer", production_plates.c.studio_id,
-         production_plates.c.printer_id, unique=True,
-         postgresql_where=production_plates.c.status == "running")
+sa.Index(
+    "uq_smart_production_running_printer",
+    production_plates.c.studio_id,
+    production_plates.c.printer_id,
+    unique=True,
+    postgresql_where=production_plates.c.status == "running",
+)

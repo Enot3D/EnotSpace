@@ -1,0 +1,50 @@
+{
+  "routes": {
+    "/calendar": 1675,
+    "/finance": 1783
+  },
+  "failures": [],
+  "phase": "complete",
+  "joint": {
+    "id": "fdd84db8-d704-4cb8-86c8-b6f66d008694",
+    "batch": "0784e655-9ddf-4d63-88cb-98e9a3ed5150",
+    "planned_milli": 2253,
+    "planned_cents": 7151,
+    "lines": 2
+  },
+  "engine": {
+    "version": "2.9.2",
+    "name": "PrusaSlicer",
+    "platform_seconds": 688,
+    "separate_seconds": 677,
+    "combined_grams": "2.252779",
+    "separate_grams": "2.252779",
+    "comparison_options": 2
+  },
+  "mobile": [
+    [
+      390,
+      390
+    ]
+  ],
+  "moved": true,
+  "actual": {
+    "status": "done",
+    "material": "2.253",
+    "costsByOrder": [
+      {
+        "labor": 877,
+        "machine": 135,
+        "material": 370
+      },
+      {
+        "labor": 456,
+        "machine": 70,
+        "material": 193
+      }
+    ]
+  },
+  "finance": {
+    "costsShown": true
+  }
+}
