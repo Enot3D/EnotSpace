@@ -335,6 +335,7 @@ def save_quote(scope, request_id, job_id, body):
     each, remainder = divmod(total, quantity)
     process = option["process"] or {}
     technical = c.Technical(
+        model_asset_id=job["asset_id"],
         technology=option["printer"]["data"]["technology"],
         material_id=material_id,
         layer_height_mm=process.get("layer_height_mm"),

@@ -153,10 +153,9 @@ def input_orders(scope, config, replace_queued):
             epoch(order["due_at"]) if order["due_at"] else None,
             config.priorities.get(order_id, 0),
         )
-        technical = item["technical"]
         if order_id in legacy:
             issues[key] = "production_manual_jobs_exist"
-        elif not order["request_id"] or not technical.get("model_asset_id") or qty > 100:
+        elif not order["request_id"] or qty > 100:
             issues[key] = "production_requires_approved_model"
         else:
             work[key] = (order, item, qty)
@@ -184,19 +183,37 @@ def catalogs(scope, work, issues):
     for key, (order, item, qty) in work.items():
         technical = item["technical"]
         try:
-            asset_id = UUID(technical["model_asset_id"])
-            asset = scope.one(
-                t.assets, t.assets.c.id == asset_id, t.assets.c.request_id == order["request_id"]
-            )
+            quote = scope.get(t.quotes, order["quote_id"]) if order["quote_id"] else None
+            engineering = (quote["technical"].get("engineering") or {}) if quote else {}
+            asset_id = technical.get("model_asset_id") or engineering.get("asset_id")
+            if asset_id:
+                asset = scope.one(
+                    t.assets,
+                    t.assets.c.id == UUID(asset_id),
+                    t.assets.c.request_id == order["request_id"],
+                )
+            elif quote and len(quote["lines"]) == 1:
+                candidates = scope.select(
+                    scope.rows(
+                        t.assets,
+                        t.assets.c.request_id == order["request_id"],
+                        t.assets.c.format.in_(MODEL_FORMATS),
+                    ).limit(2)
+                )
+                asset = candidates[0] if len(candidates) == 1 else None
+            else:
+                asset = None
             if not asset or asset["format"] not in MODEL_FORMATS or asset["state"] != "ready":
                 issues[key] = "nesting_model_not_ready"
                 continue
+            approved_unit = engineering.get("inputs", {}).get("calculation", {}).get("unit")
+            default_unit = "auto" if asset["format"] == "3mf" else "millimeter"
             line = NestingLine(
                 order_id=order["id"],
                 item_id=item["id"],
-                asset_id=asset_id,
+                asset_id=asset["id"],
                 quantity=qty,
-                unit="auto" if asset["format"] == "3mf" else "millimeter",
+                unit=approved_unit if approved_unit and approved_unit != "auto" else default_unit,
             )
             _, process, material = nesting_service.approved_process(scope, order, item, asset, line)
         except (HTTPException, ValidationError, ValueError, TypeError) as error:

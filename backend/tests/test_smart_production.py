@@ -1,7 +1,6 @@
 from collections import defaultdict
 from datetime import timedelta
 from itertools import pairwise
-from uuid import UUID
 
 import pytest
 from engineering_fixtures import box
@@ -101,11 +100,6 @@ def setup_production(api, database, storage):
         )
         set_tenant(conn, studio_id)
         scope = Scope(conn, studio_id)
-        for line, _ in lines:
-            item = scope.get(t.items, UUID(line["item_id"]))
-            scope.change(
-                t.items, item["id"], technical=item["technical"] | {"model_asset_id": line["asset_id"]}
-            )
         worker = scope.one(t.members, t.members.c.uid == owner)["id"]
     site = space + "/smart-production"
     settings = {
