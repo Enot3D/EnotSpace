@@ -405,9 +405,12 @@ JOB_TRANSITIONS = {
 
 def nesting_progress(scope, order_id):
     from .engineering.nesting_accounting import consumed_quantities
+    from .production.service import plate_lines
 
     items = scope.select(scope.rows(t.items, t.items.c.order_id == order_id))
     quantities = consumed_quantities(scope, [item["id"] for item in items])
+    for line in plate_lines(scope, order_id, ("done",)):
+        quantities[line["item_id"]] = quantities.get(line["item_id"], 0) + line["quantity"]
     return bool(quantities), bool(items) and all(
         quantities.get(item["id"], 0) >= item["quantity"] for item in items
     )
@@ -432,10 +435,13 @@ def transition_order(scope, order_id, data):
     ):
         fail(409, "production_incomplete")
     if data.status == "cancelled":
+        from .production.execution import cancel_for_order
+
         if not data.reason.strip() or states & {"running", "quality"}:
             fail(409, "cancellation_requires_reason_and_idle_jobs")
         if paid(scope, order_id):
             fail(409, "refund_required")
+        cancel_for_order(scope, order_id)
         for job in scope.select(
             scope.rows(t.jobs, t.jobs.c.order_id == order_id, t.jobs.c.status == "queued")
         ):
@@ -453,8 +459,13 @@ def transition_order(scope, order_id, data):
 
 def create_job(scope, data, *, retry_of=None):
     from .engineering.service import latest
+    from .production.service import active_plates, order_in_smart_production
 
     order = scope.get(t.orders, data.order_id)
+    if order_in_smart_production(scope, order["id"]):
+        fail(409, "production_order_has_smart_plates")
+    if any(row["printer_id"] == data.printer_id for row in active_plates(scope)):
+        fail(409, "production_printer_has_smart_plates")
     if nesting_progress(scope, order["id"])[0]:
         fail(409, "nesting_order_already_recorded")
     printer = scope.get(t.printers, data.printer_id)
@@ -570,7 +581,9 @@ def transition_job(scope, job_id, data):
         if order["status"] != "production" or printer["state"] != "available":
             fail(409, "production_unavailable")
         running = scope.one(t.jobs, t.jobs.c.printer_id == printer["id"], t.jobs.c.status == "running")
-        if running:
+        from .production.service import PLATES
+
+        if running or scope.one(PLATES, PLATES.c.printer_id == printer["id"], PLATES.c.status == "running"):
             fail(409, "printer_busy")
         changes["started_at"] = now()
     if job["status"] in {"running", "quality"}:

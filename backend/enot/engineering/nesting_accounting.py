@@ -95,6 +95,10 @@ def record(scope, job, body):
         if quantity + booked.get(item_id, 0) > item["quantity"]:
             fail(409, "nesting_quantity_already_recorded")
         order_ids.add(order["id"])
+    from enot.production.service import order_in_smart_production
+
+    if any(order_in_smart_production(scope, order_id) for order_id in order_ids):
+        fail(409, "production_order_has_smart_plates")
     if legacy_production(scope, order_ids):
         fail(409, "nesting_legacy_production_conflict")
 

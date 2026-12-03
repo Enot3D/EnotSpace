@@ -408,6 +408,23 @@ def run_once(db, storage, engine, cache=None):
     return processed
 
 
+def refresh_production(db):
+    from enot.production.service import automatic_proposal, prepare, settings
+
+    with db.connect() as conn:
+        ids = conn.scalars(sa.select(t.studios.c.id).order_by(t.studios.c.id)).all()
+    for studio_id in ids:
+        with db.begin() as conn:
+            set_tenant(conn, studio_id)
+            config, _ = settings(Scope(conn, studio_id))
+            if config.enabled and config.mode == "assisted":
+                scope = lock_studio(conn, studio_id)
+                config, _ = settings(scope)
+                if config.enabled and config.mode == "assisted":
+                    prepare(scope)
+                    automatic_proposal(scope, config)
+
+
 def main():
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     from .self_test import check_engine
@@ -430,8 +447,12 @@ def main():
         check_db_role(conn)
     storage = ObjectStorage(settings)
     cache = redis.Redis.from_url(settings.redis_url, socket_timeout=1, socket_connect_timeout=1)
+    refresh_at = 0
     while True:
         try:
+            if time.monotonic() >= refresh_at:
+                refresh_at = time.monotonic() + 30
+                refresh_production(db)
             worked = run_once(db, storage, engine, cache)
         except sa.exc.OperationalError:
             LOGGER.warning("Engineering database temporarily unavailable")

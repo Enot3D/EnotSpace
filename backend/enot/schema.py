@@ -470,3 +470,57 @@ nesting_receipt_items = scoped(
 sa.Index(
     "ix_nesting_receipt_items_item", nesting_receipt_items.c.studio_id, nesting_receipt_items.c.item_id
 )
+
+production_settings = scoped(
+    "smart_production_settings",
+    C("data", JSONB, nullable=False),
+    revision(),
+    sa.UniqueConstraint("studio_id"),
+)
+production_plans = scoped(
+    "smart_production_plans",
+    C("data", JSONB, nullable=False),
+    C("signature", sa.String(64), nullable=False),
+    C("confirmed_at", TS),
+)
+production_plates = scoped(
+    "smart_production_plates",
+    C("plan_id", U, nullable=False),
+    ref("plan_id", "smart_production_plans"),
+    C("batch_id", U, nullable=False),
+    ref("batch_id", "engineering_jobs"),
+    C("printer_id", U, nullable=False),
+    ref("printer_id", "printers"),
+    C("material_id", U, nullable=False),
+    ref("material_id", "materials"),
+    C("status", sa.String(16), nullable=False),
+    C("start_at", TS, nullable=False),
+    C("end_at", TS, nullable=False),
+    C("actual_start", TS),
+    C("actual_end", TS),
+    C("reserved", QTY, nullable=False),
+    C("unit_cost_cents", MONEY, nullable=False),
+    C("data", JSONB, nullable=False),
+    C("actual", JSONB),
+    revision(),
+    check("status IN ('queued','running','done','failed','cancelled')", "status"),
+    check("start_at < end_at AND reserved >= 0", "valid"),
+)
+production_lines = scoped(
+    "smart_production_lines",
+    C("plate_id", U, nullable=False),
+    ref("plate_id", "smart_production_plates"),
+    C("order_id", U, nullable=False),
+    ref("order_id", "orders"),
+    C("item_id", U, nullable=False),
+    ref("item_id", "order_items"),
+    C("quantity", sa.Integer, nullable=False),
+    sa.UniqueConstraint("studio_id", "plate_id", "item_id"),
+    check("quantity > 0", "quantity"),
+)
+sa.Index("ix_smart_production_plate_calendar", production_plates.c.studio_id,
+         production_plates.c.printer_id, production_plates.c.status, production_plates.c.start_at)
+sa.Index("ix_smart_production_line_order", production_lines.c.studio_id, production_lines.c.order_id)
+sa.Index("uq_smart_production_running_printer", production_plates.c.studio_id,
+         production_plates.c.printer_id, unique=True,
+         postgresql_where=production_plates.c.status == "running")
