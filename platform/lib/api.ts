@@ -23,6 +23,14 @@ const errors: Record<string, string> = {
   catalog_item_unavailable: 'Изделие сняли с витрины. Выберите другое.',
   production_incomplete: 'Завершите все задания и обработайте брак перед передачей заказа.',
   production_unavailable: 'Проверьте, что заказ переведён в производство и принтер доступен.',
+  production_enable_first: 'Включите Smart Production в настройках производства.',
+  production_proposal_expired: 'Срок рекомендации истёк. Рассчитайте расписание заново.',
+  production_proposal_changed: 'Сроки, склад или доступность изменились. Рассчитайте расписание заново.',
+  production_move_unavailable: 'Можно перенести только ожидающую партию на будущее время.',
+  production_calendar_conflict: 'Это время занято или выходит за пределы смены и горизонта.',
+  production_plate_already_started: 'Партия уже начата или отменена.',
+  production_order_has_smart_plates: 'По заказу есть партии Smart Production.',
+  production_printer_has_smart_plates: 'У принтера есть подтверждённые партии Smart Production.',
   printer_busy: 'На этом принтере уже выполняется задание.',
   insufficient_stock: 'Материала на свободном остатке недостаточно.',
   model_not_ready: 'Модель ещё проверяется.',
@@ -78,13 +86,25 @@ async function request(path: string, options: Options) {
   if (payload !== undefined) headers.set('Content-Type', payload instanceof File ? 'application/octet-stream' : 'application/json');
   if (options.key) headers.set('Idempotency-Key', options.key);
   const send = async (refresh = false) => {
-    if (options.user) headers.set('Authorization', `Bearer ${await options.user.getIdToken(refresh)}`);
     const timeout = AbortSignal.timeout(payload instanceof File ? 45_000 : 20_000);
+    const signal = options.signal ? AbortSignal.any([options.signal, timeout]) : timeout;
+    signal.throwIfAborted();
+    if (options.user) {
+      // Firebase can be waiting on its own network request. Keep the route deadline bounded too.
+      const token = await new Promise<string>((resolve, reject) => {
+        const cancel = () => reject(signal.reason);
+        signal.addEventListener('abort', cancel, { once: true });
+        void options.user!.getIdToken(refresh).then(resolve, reject).finally(() =>
+          signal.removeEventListener('abort', cancel));
+      });
+      signal.throwIfAborted();
+      headers.set('Authorization', `Bearer ${token}`);
+    }
     return fetch(url, {
       method: options.method ?? 'GET',
       body: payload === undefined || payload instanceof File ? payload : JSON.stringify(payload),
       headers,
-      signal: options.signal ? AbortSignal.any([options.signal, timeout]) : timeout,
+      signal,
       credentials: 'omit',
       redirect: 'error',
       cache: path.startsWith('/v1/public/storefronts?') && !options.user ? 'default' : 'no-store',

@@ -195,7 +195,7 @@ def snapshot(scope, body, manual=None):
     }
 
 
-def start(scope, body, manual=None, parent=None):
+def start(scope, body, manual=None, parent=None, *, production_key=None):
     pending = scope.conn.scalar(
         sa.select(sa.func.count())
         .select_from(JOBS)
@@ -207,6 +207,8 @@ def start(scope, body, manual=None, parent=None):
     if pending >= MAX_ACTIVE_JOBS:
         fail(429, "engineering_queue_full")
     payload = snapshot(scope, body, manual)
+    if production_key:
+        payload["production_key"] = production_key
     if manual:
         payload["manual"] = manual.model_dump(mode="json")
         payload["parent_id"] = parent

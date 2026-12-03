@@ -28,7 +28,7 @@ function Nav({ links, base, title = 'Разделы' }: { links: NavItem[]; base
   return <nav aria-label={title}>{links.map(([path, name, icon]) => {
     const href = base + path;
     const active = current === href || (path && current.startsWith(href + '/'));
-    return <Link key={path} href={href} aria-current={active ? 'page' : undefined}><Icon name={icon} /><span>{name}</span></Link>;
+    return <Link key={path} href={href} prefetch={false} aria-current={active ? 'page' : undefined}><Icon name={icon} /><span>{name}</span></Link>;
   })}</nav>;
 }
 

@@ -12,6 +12,7 @@ import { Clients, Employees, Printers, StudioCatalog, Warehouse } from './resour
 import { ActionLink, ErrorNotice, Heading, Loading, Shell, useLoad } from './ui';
 
 const Setup = dynamic(() => import('./setup').then(module => module.Setup), { loading: () => <Loading /> });
+const SmartProduction = dynamic(() => import('./smart-production').then(module => module.SmartProduction), { loading: () => <Loading /> });
 const Settings = dynamic(() => import('./settings').then(module => module.Settings), { loading: () => <Loading /> });
 const Nesting = dynamic(() => import('./nesting').then(module => module.Nesting), { loading: () => <Loading /> });
 
@@ -56,9 +57,9 @@ function Screen({ view, id, scope }: { view: string; id?: string; scope: Workspa
     case 'inbox': return id ? <RequestDetail scope={scope} id={id} /> : <Inbox scope={scope} />;
     case 'orders': return id && id !== 'new' ? <OrderDetail scope={scope} id={id} /> : <Orders scope={scope} creating={id === 'new'} />;
     case 'calculator': return <Inbox scope={scope} calculator />;
-    case 'production':
-    case 'queue':
-    case 'calendar': return <Production scope={scope} view={view} />;
+    case 'production': return <SmartProduction scope={scope} />;
+    case 'calendar': return <SmartProduction scope={scope} calendar />;
+    case 'queue': return <Production scope={scope} view={view} />;
     case 'nesting': return <Nesting scope={scope} id={id} />;
     case 'printers': return <Printers scope={scope} />;
     case 'warehouse': return <Warehouse scope={scope} creating={id === 'new'} />;

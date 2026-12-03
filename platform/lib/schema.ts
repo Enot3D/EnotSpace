@@ -1537,6 +1537,176 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/studios/{slug}/smart-production/calendar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Calendar */
+        get: operations["calendar_v1_studios__slug__smart_production_calendar_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/studios/{slug}/smart-production/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Save Settings */
+        put: operations["save_settings_v1_studios__slug__smart_production_settings_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/studios/{slug}/smart-production/prepare": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Prepare */
+        post: operations["prepare_v1_studios__slug__smart_production_prepare_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/studios/{slug}/smart-production/proposals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Propose */
+        post: operations["propose_v1_studios__slug__smart_production_proposals_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/studios/{slug}/smart-production/proposals/{plan_id}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Confirm */
+        post: operations["confirm_v1_studios__slug__smart_production_proposals__plan_id__confirm_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/studios/{slug}/smart-production/plates/{plate_id}/schedule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Move */
+        put: operations["move_v1_studios__slug__smart_production_plates__plate_id__schedule_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/studios/{slug}/smart-production/plates/{plate_id}/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start */
+        post: operations["start_v1_studios__slug__smart_production_plates__plate_id__start_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/studios/{slug}/smart-production/plates/{plate_id}/actual": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Actual */
+        post: operations["actual_v1_studios__slug__smart_production_plates__plate_id__actual_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/studios/{slug}/smart-production/plates/{plate_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel */
+        post: operations["cancel_v1_studios__slug__smart_production_plates__plate_id__cancel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/studios/{slug}/smart-production/sla/{batch_id}/verification": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Verify Sla */
+        post: operations["verify_sla_v1_studios__slug__smart_production_sla__batch_id__verification_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1545,6 +1715,30 @@ export interface components {
         AcceptedQuote: {
             /** Request Revision */
             request_revision: number;
+        };
+        /** Actual */
+        Actual: {
+            /** Revision */
+            revision: number;
+            /**
+             * Outcome
+             * @enum {string}
+             */
+            outcome: "done" | "failed";
+            /** Material */
+            material: number | string;
+            /** Print Seconds */
+            print_seconds: number;
+            /**
+             * Labor Minutes
+             * @default 0
+             */
+            labor_minutes?: number;
+            /**
+             * Reason
+             * @default
+             */
+            reason?: string;
         };
         /** AttachFiles */
         AttachFiles: {
@@ -1611,6 +1805,13 @@ export interface components {
             rush?: boolean;
             /** Services */
             services?: string[];
+        };
+        /** Cancel */
+        Cancel: {
+            /** Revision */
+            revision: number;
+            /** Reason */
+            reason: string;
         };
         /** CatalogEdit */
         CatalogEdit: {
@@ -1967,6 +2168,26 @@ export interface components {
             /** Revision */
             revision: number;
         };
+        /** Maintenance */
+        Maintenance: {
+            /**
+             * Start
+             * Format: date-time
+             */
+            start: string;
+            /**
+             * End
+             * Format: date-time
+             */
+            end: string;
+            /**
+             * Printer
+             * Format: uuid
+             */
+            printer: string;
+            /** Reason */
+            reason: string;
+        };
         /** Manual */
         Manual: {
             /** Printer */
@@ -2183,6 +2404,16 @@ export interface components {
             active: boolean;
             /** Revision */
             revision: number;
+        };
+        /** Move */
+        Move: {
+            /** Revision */
+            revision: number;
+            /**
+             * Start
+             * Format: date-time
+             */
+            start: string;
         };
         /** MovementView */
         MovementView: {
@@ -2662,6 +2893,19 @@ export interface components {
             active?: boolean;
             profile: components["schemas"]["PrinterProfile"];
         };
+        /** Proposal */
+        Proposal: {
+            /**
+             * Strategy
+             * @enum {string}
+             */
+            strategy: "time" | "cost" | "utilization" | "due" | "balanced";
+            /**
+             * Replace Queued
+             * @default false
+             */
+            replace_queued?: boolean;
+        };
         /** QuoteInput */
         QuoteInput: {
             /** Revision */
@@ -2990,6 +3234,11 @@ export interface components {
             /** Revision */
             revision: number;
         };
+        /** Running */
+        Running: {
+            /** Revision */
+            revision: number;
+        };
         /** SaveQuote */
         SaveQuote: {
             /** Revision */
@@ -3040,6 +3289,59 @@ export interface components {
              */
             labor_minutes?: number;
         };
+        /** SettingsWrite */
+        SettingsWrite: {
+            /** Revision */
+            revision: number;
+            /**
+             * Enabled
+             * @default true
+             */
+            enabled?: boolean;
+            /**
+             * Mode
+             * @default assisted
+             * @enum {string}
+             */
+            mode?: "manual" | "assisted";
+            /**
+             * Strategy
+             * @default balanced
+             * @enum {string}
+             */
+            strategy?: "time" | "cost" | "utilization" | "due" | "balanced";
+            /**
+             * Horizon Days
+             * @default 14
+             */
+            horizon_days?: number;
+            /** Shifts */
+            shifts?: components["schemas"]["Shift"][];
+            /** Maintenance */
+            maintenance?: components["schemas"]["Maintenance"][];
+            /** Priorities */
+            priorities?: {
+                [key: string]: 0 | 1 | 2 | 3;
+            };
+        };
+        /** Shift */
+        Shift: {
+            /**
+             * Start
+             * Format: date-time
+             */
+            start: string;
+            /**
+             * End
+             * Format: date-time
+             */
+            end: string;
+            /**
+             * Worker
+             * Format: uuid
+             */
+            worker: string;
+        };
         /** SlaNestingProcess */
         SlaNestingProcess: {
             /**
@@ -3057,6 +3359,22 @@ export interface components {
              * @default 3
              */
             base_margin_mm?: number;
+        };
+        /** SlaPlate */
+        SlaPlate: {
+            /** Print Seconds */
+            print_seconds: number;
+            /** Resin Ml */
+            resin_ml: number | string;
+        };
+        /** SlaVerification */
+        SlaVerification: {
+            /** Option */
+            option: string;
+            /** Reference */
+            reference: string;
+            /** Plates */
+            plates: components["schemas"]["SlaPlate"][];
         };
         /** StaffInviteAccept */
         StaffInviteAccept: {
@@ -7280,6 +7598,373 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    calendar_v1_studios__slug__smart_production_calendar_get: {
+        parameters: {
+            query: {
+                start: string;
+                end: string;
+            };
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_settings_v1_studios__slug__smart_production_settings_put: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SettingsWrite"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    prepare_v1_studios__slug__smart_production_prepare_post: {
+        parameters: {
+            query?: {
+                retry?: boolean;
+            };
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    propose_v1_studios__slug__smart_production_proposals_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Proposal"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    confirm_v1_studios__slug__smart_production_proposals__plan_id__confirm_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                slug: string;
+                plan_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    move_v1_studios__slug__smart_production_plates__plate_id__schedule_put: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                slug: string;
+                plate_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Move"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    start_v1_studios__slug__smart_production_plates__plate_id__start_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                slug: string;
+                plate_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Running"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    actual_v1_studios__slug__smart_production_plates__plate_id__actual_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                slug: string;
+                plate_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Actual"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cancel_v1_studios__slug__smart_production_plates__plate_id__cancel_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                slug: string;
+                plate_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Cancel"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    verify_sla_v1_studios__slug__smart_production_sla__batch_id__verification_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                slug: string;
+                batch_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SlaVerification"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {

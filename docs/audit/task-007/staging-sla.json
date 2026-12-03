@@ -1,0 +1,15 @@
+{
+  "phase": "complete",
+  "browserErrors": [],
+  "printer": {
+    "created": true,
+    "technology": "sla",
+    "edited": true
+  },
+  "geometry": {
+    "verification": "geometry_only",
+    "checked": 2,
+    "requiresMeasurements": true,
+    "externalSlicerSubmitted": false
+  }
+}
