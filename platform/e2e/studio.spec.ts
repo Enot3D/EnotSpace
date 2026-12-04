@@ -496,3 +496,86 @@ test('корзина сохраняет разные модели, операт�
   expect(saved.actual_cost_cents).toBe(1000);
   await Promise.all([owner.close(), guest.close(), operator.close()]);
 });
+
+test('Smart Inventory: поступление, паспорт, камера и мобильное взвешивание', async ({ browser, request }, info) => {
+  const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
+  const page = await context.newPage();
+  const { slug, token } = await signUp(page, request, 'inv-' + randomUUID().slice(0, 8), 'ENOT · Склад проверки');
+  const studio = `/v1/studios/${slug}`;
+  const warehouse = `/space/${slug}/warehouse`;
+  const material = await api<Contract['MaterialView']>(request, studio + '/materials', token, {
+    method: 'POST', data: { name: 'PLA чёрный', unit: 'g', unit_cost_cents: 90 },
+  }, 201);
+  const printer = await api<Contract['PrinterView']>(request, studio + '/printers', token, {
+    method: 'POST', data: { name: 'Bambu Lab A1 mini', technology: 'fdm' },
+  }, 201);
+  const inventory = studio + '/inventory';
+  await api(request, inventory + '/suppliers', token, { method: 'POST', data: { name: 'Поставщик стенда' } }, 201);
+  await page.goto(warehouse + '/receipts');
+  await page.getByLabel('Импорт CSV или Excel (.xlsx)', { exact: true }).setInputFiles({
+    name: 'warehouse.csv', mimeType: 'text/csv',
+    buffer: Buffer.from(`material,name,initial,count,purchase_cents,brand,color,tare_g\n${material.id},PLA чёрный · стенд,1000,2,90000,REC,Чёрный,210\n`),
+  });
+  await expect(page.getByRole('heading', { name: 'Позиции документа' })).toBeVisible();
+  await page.getByLabel('Документ или номер закупки').fill('Синтетическая закупка ENOT');
+  await page.getByLabel('Поставщик', { exact: true }).selectOption({ label: 'Поставщик стенда' });
+  await page.getByRole('button', { name: 'Подтвердить приход', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Записано 2 ед.' })).toBeVisible();
+  await page.goto(warehouse);
+  await expect(page.getByText('Стоимость запасов')).toBeVisible();
+  await measure(page);
+  await page.screenshot({ path: info.outputPath('inventory-overview-1440.png'), type: 'png', fullPage: true });
+
+  const units = await api<{ items: { id: string; reserved: string }[] }>(request, inventory + '/units', token);
+  expect(units.items).toHaveLength(2);
+  const selected = units.items[0];
+  const unitPath = warehouse + '/' + selected.id;
+  await page.goto(unitPath);
+  const qr = page.getByRole('img', { name: 'QR-код материала' });
+  await expect(qr).toBeVisible();
+  const pixels = (await qr.getAttribute('src'))!;
+  await page.addInitScript(encoded => {
+    const devices = navigator.mediaDevices;
+    devices.getUserMedia = async () => {
+      const image = new Image();
+      image.src = encoded;
+      await image.decode();
+      const canvas = document.createElement('canvas');
+      canvas.width = canvas.height = image.naturalWidth + 64;
+      const ctx = canvas.getContext('2d')!;
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(image, 32, 32);
+      const stream = canvas.captureStream(10);
+      const tick = window.setInterval(() => {
+        if (stream.getVideoTracks().every(track => track.readyState === 'ended')) window.clearInterval(tick);
+        ctx.drawImage(image, 32, 32);
+      }, 100);
+      return stream;
+    };
+  }, pixels);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(warehouse);
+  await page.getByRole('button', { name: 'Сканировать камерой' }).click();
+  await expect(page).toHaveURL(new RegExp(selected.id + '$'));
+  await expect(page.getByRole('heading', { name: 'PLA чёрный · стенд', exact: true })).toBeVisible();
+  await page.getByLabel('Вес брутто, г').fill('910');
+  await page.getByLabel('Причина взвешивания').fill('Контрольный замер');
+  await page.getByRole('button', { name: 'Записать взвешивание' }).click();
+  await expect(page.getByText('Контрольный замер')).toBeVisible();
+  await expect(page.getByText('700 г', { exact: true })).toBeVisible();
+  await page.getByLabel('Принтер', { exact: true }).selectOption(printer.id);
+  await page.getByLabel('Слот подачи').fill('AMS A1');
+  await page.getByRole('button', { name: 'Подтвердить установку' }).click();
+  await expect(page.getByText('Bambu Lab A1 mini · AMS A1')).toBeVisible();
+  await measure(page);
+  await page.screenshot({ path: info.outputPath('inventory-passport-390.png'), fullPage: true });
+  await page.setViewportSize({ width: 320, height: 844 });
+  await measure(page);
+  const guest = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  await guest.goto(unitPath);
+  await expect(guest.getByRole('heading', { name: 'Кабинет студии' })).toBeVisible();
+  await expect(guest.getByText('PLA чёрный · стенд')).toHaveCount(0);
+  await guest.close();
+  await context.close();
+});

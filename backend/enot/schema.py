@@ -533,3 +533,133 @@ sa.Index(
     unique=True,
     postgresql_where=production_plates.c.status == "running",
 )
+
+
+inventory_suppliers = scoped(
+    "inventory_suppliers",
+    C("name", sa.String(160), nullable=False),
+    C("contact", sa.String(250)),
+    C("notes", sa.String(1000)),
+    sa.UniqueConstraint("studio_id", "name"),
+)
+inventory_templates = scoped(
+    "inventory_templates",
+    C("name", sa.String(160), nullable=False),
+    C("data", JSONB, nullable=False),
+    sa.UniqueConstraint("studio_id", "name"),
+)
+inventory_receipts = scoped(
+    "inventory_receipts",
+    C("supplier_id", U),
+    ref("supplier_id", "inventory_suppliers"),
+    C("purchased_on", sa.Date),
+    C("reference", sa.String(160)),
+    C("lines", JSONB, nullable=False),
+)
+inventory_units = scoped(
+    "inventory_units",
+    C("material_id", U, nullable=False),
+    ref("material_id", "materials"),
+    C("receipt_id", U),
+    ref("receipt_id", "inventory_receipts"),
+    C("category", sa.String(20), nullable=False),
+    C("name", sa.String(160), nullable=False),
+    C("brand", sa.String(120)),
+    C("color", sa.String(100)),
+    C("barcode", sa.String(100)),
+    C("location", sa.String(160)),
+    C("passport", JSONB, nullable=False),
+    C("initial", QTY, nullable=False),
+    C("on_hand", QTY, nullable=False),
+    C("reserved", QTY, nullable=False, server_default="0"),
+    C("purchase_cents", MONEY),
+    revision(),
+    check("category IN ('spool','resin_container')", "category"),
+    check("initial > 0 AND on_hand >= reserved AND reserved >= 0", "balance"),
+    check("purchase_cents >= 0", "cost"),
+)
+for key in ("material_id", "category", "brand", "color", "barcode", "location"):
+    sa.Index(f"ix_inventory_units_studio_{key}", inventory_units.c.studio_id, inventory_units.c[key])
+sa.Index(
+    "ix_inventory_units_page",
+    inventory_units.c.studio_id,
+    inventory_units.c.created_at,
+    inventory_units.c.id,
+)
+
+inventory_photos = scoped(
+    "inventory_photos",
+    C("unit_id", U, nullable=False),
+    ref("unit_id", "inventory_units"),
+    C("data", sa.LargeBinary, nullable=False),
+    sa.UniqueConstraint("studio_id", "unit_id"),
+)
+inventory_assignments = scoped(
+    "inventory_assignments",
+    C("unit_id", U, nullable=False),
+    ref("unit_id", "inventory_units"),
+    C("printer_id", U, nullable=False),
+    ref("printer_id", "printers"),
+    C("slot", sa.String(40), nullable=False),
+    C("actor", sa.String(128), nullable=False),
+    C("ended_at", TS),
+)
+for name, columns in (
+    ("unit", (inventory_assignments.c.unit_id,)),
+    ("slot", (inventory_assignments.c.printer_id, inventory_assignments.c.slot)),
+):
+    sa.Index(
+        f"uq_inventory_assignments_active_{name}",
+        inventory_assignments.c.studio_id,
+        *columns,
+        unique=True,
+        postgresql_where=inventory_assignments.c.ended_at.is_(None),
+    )
+sa.Index(
+    "ix_inventory_assignments_history",
+    inventory_assignments.c.studio_id,
+    inventory_assignments.c.unit_id,
+)
+
+inventory_movements = scoped(
+    "inventory_movements",
+    C("unit_id", U, nullable=False),
+    ref("unit_id", "inventory_units"),
+    C("movement_id", U),
+    ref("movement_id", "stock_movements"),
+    C("plate_id", U),
+    ref("plate_id", "smart_production_plates"),
+    C("kind", sa.String(20), nullable=False),
+    C("quantity", QTY, nullable=False),
+    C("detail", JSONB, nullable=False),
+    C("actor", sa.String(128), nullable=False),
+)
+sa.Index(
+    "ix_inventory_movements_history",
+    inventory_movements.c.studio_id,
+    inventory_movements.c.unit_id,
+    inventory_movements.c.created_at,
+)
+
+inventory_allocations = scoped(
+    "inventory_allocations",
+    C("unit_id", U, nullable=False),
+    ref("unit_id", "inventory_units"),
+    C("plate_id", U),
+    ref("plate_id", "smart_production_plates"),
+    C("job_id", U),
+    ref("job_id", "production_jobs"),
+    C("quantity", QTY, nullable=False),
+    check("(plate_id IS NULL) <> (job_id IS NULL)", "source"),
+    check("quantity > 0", "quantity"),
+    sa.UniqueConstraint("studio_id", "plate_id", "unit_id", name="uq_inventory_allocations_plate_unit"),
+    sa.UniqueConstraint("studio_id", "job_id", "unit_id", name="uq_inventory_allocations_job_unit"),
+)
+inventory_minimums = scoped(
+    "inventory_minimums",
+    C("material_id", U, nullable=False),
+    ref("material_id", "materials"),
+    C("minimum", QTY, nullable=False),
+    check("minimum >= 0", "minimum"),
+    sa.UniqueConstraint("studio_id", "material_id"),
+)

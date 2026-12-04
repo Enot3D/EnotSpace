@@ -9,6 +9,7 @@ import sqlalchemy as sa
 from enot import schema as t
 from enot import workflow
 from enot.core import encode, fail
+from enot.inventory import accounting as stock
 
 from .pricing import cents
 
@@ -56,6 +57,8 @@ def legacy_production(scope, order_ids):
 
 def record(scope, job, body):
     request = body.model_dump(mode="json") | {"material_g": str(body.material_g.normalize())}
+    if body.units is None:
+        request.pop("units", None)
     receipts = t.nesting_receipts
     existing = scope.one(receipts, receipts.c.batch_id == job["id"], receipts.c.plate_no == body.plate)
     if existing:
@@ -106,7 +109,15 @@ def record(scope, job, body):
     material = scope.get(t.materials, material_id)
     if material["unit"] != "g" or material["on_hand"] - material["reserved"] < body.material_g:
         fail(409, "insufficient_stock")
-    material_cost = cents(body.material_g * material["unit_cost_cents"])
+    movement = workflow.movement(
+        scope,
+        material_id,
+        body.material_g,
+        "consume",
+        batch_id=job["id"],
+        plate=body.plate,
+    )
+    material_cost = cents(stock.consume(scope, material, body.material_g, movement, selected=body.units))
     if material_cost + body.shared_cost_cents > workflow.MAX_TOTAL_CENTS:
         fail(422, "stock_cost_limit_exceeded")
     weights = plate["allocation_weights_g"]
@@ -116,14 +127,6 @@ def record(scope, job, body):
     overhead = allocate(body.shared_cost_cents, weights)
     quantities_mg = allocate(int(body.material_g * 1000), weights)
     scope.change(t.materials, material_id, on_hand=material["on_hand"] - body.material_g)
-    movement = workflow.movement(
-        scope,
-        material_id,
-        body.material_g,
-        "consume",
-        batch_id=job["id"],
-        plate=body.plate,
-    )
     for key in costs:
         for kind, value in (("material", costs[key]), ("overhead", overhead[key])):
             if value:

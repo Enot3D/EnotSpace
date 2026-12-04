@@ -5,6 +5,7 @@ from uuid import UUID
 from pydantic import Field, model_validator
 
 from enot import contracts as c
+from enot.inventory.contracts import UsedUnit
 
 from .scheduler import Strategy
 
@@ -59,6 +60,7 @@ class Running(c.Revision):
 class Actual(c.Revision):
     outcome: Literal["done", "failed"]
     material: Annotated[Decimal, Field(ge=0, max_digits=12, decimal_places=3)]
+    units: list[UsedUnit] | None = Field(default=None, max_length=100)
     print_seconds: int = Field(ge=0, le=7 * 86400)
     labor_minutes: int = Field(default=0, ge=0, le=10080)
     reason: str = Field(default="", max_length=500)
@@ -85,3 +87,7 @@ class SlaVerification(c.Input):
     option: str = Field(min_length=3, max_length=64)
     reference: str = Field(min_length=5, max_length=500)
     plates: list[SlaPlate] = Field(min_length=1, max_length=100)
+
+
+class ReplaceUnits(c.Revision):
+    units: list[UsedUnit] = Field(min_length=1, max_length=100)

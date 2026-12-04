@@ -207,7 +207,7 @@ def actual(request: Request, slug: common.Slug, actor: Actor, key: Key, plate_id
         PRODUCTION,
         key,
         f"production.actual:{plate_id}",
-        body,
+        body.model_dump(exclude={"units"} if body.units is None else set()),
         lambda scope: run.actual(scope, plate_id, body),
     )
 
@@ -235,4 +235,20 @@ def verify_sla(
         f"production.sla.verify:{batch_id}",
         body,
         lambda scope: p.verify_sla(scope, batch_id, body),
+    )
+
+
+@router.put("/plates/{plate_id}/inventory")
+def replace_units(
+    request: Request, slug: common.Slug, actor: Actor, key: Key, plate_id: UUID, body: c.ReplaceUnits
+):
+    return command(
+        request,
+        slug,
+        actor,
+        FINANCE,
+        key,
+        f"production.inventory:{plate_id}",
+        body,
+        lambda scope: run.replace_units(scope, plate_id, body),
     )

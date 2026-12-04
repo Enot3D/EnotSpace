@@ -632,6 +632,10 @@ def receive_stock(scope, material_id, data):
     quantity = mat["on_hand"] + delta
     if quantity < mat["reserved"]:
         fail(409, "insufficient_stock")
+    if delta < 0:
+        from enot.inventory.accounting import check_aggregate_decrease
+
+        check_aggregate_decrease(scope, mat, -delta)
     if quantity >= 10**13:
         fail(422, "stock_limit_exceeded")
     changes = {"on_hand": quantity}
@@ -647,6 +651,9 @@ def receive_stock(scope, material_id, data):
 
 
 def stock_usage(scope, job, material_id, quantity, kind):
+    from enot.inventory import accounting as stock
+
+    source = stock.Source(material_id, job["printer_id"], job_id=job["id"])
     mat = scope.get(t.materials, material_id)
     reservation = scope.one(
         t.reservations, t.reservations.c.job_id == job["id"], t.reservations.c.material_id == material_id
@@ -680,7 +687,10 @@ def stock_usage(scope, job, material_id, quantity, kind):
                 remaining=quantity,
                 unit_cost_cents=cost,
             )
+        entry = movement(scope, material_id, quantity, kind, job["id"])
+        stock.reserve(scope, mat, source, quantity, entry)
         scope.change(t.materials, material_id, reserved=mat["reserved"] + quantity)
+        return entry
     else:
         if kind == "consume" and job["status"] not in {"running", "quality"}:
             fail(409, "job_not_running")
@@ -688,10 +698,20 @@ def stock_usage(scope, job, material_id, quantity, kind):
             fail(409, "insufficient_reservation")
         changes = {"reserved": mat["reserved"] - quantity}
         remaining = {"remaining": reservation["remaining"] - quantity}
+        entry = movement(scope, material_id, quantity, kind, job["id"])
+        released = stock.release(scope, source, quantity, entry)
         if kind == "consume":
             changes["on_hand"] = mat["on_hand"] - quantity
             previous = reservation["consumed"]
             remaining["consumed"] = previous + quantity
+            stock.consume(
+                scope,
+                mat | {"reserved": changes["reserved"]},
+                quantity,
+                entry,
+                source=source,
+                released=released,
+            )
             cost = reservation["unit_cost_cents"]
             accrued = ((previous + quantity) * cost).quantize(1, rounding=ROUND_HALF_UP)
             prior = (previous * cost).quantize(1, rounding=ROUND_HALF_UP)
@@ -707,7 +727,7 @@ def stock_usage(scope, job, material_id, quantity, kind):
             )
         scope.change(t.reservations, reservation["id"], **remaining)
         scope.change(t.materials, material_id, **changes)
-    return movement(scope, material_id, quantity, kind, job["id"])
+        return entry
 
 
 def release_all(scope, job):

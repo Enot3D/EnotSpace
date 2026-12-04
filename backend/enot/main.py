@@ -12,6 +12,7 @@ from fastapi.responses import JSONResponse
 from . import api, files
 from .core import Config, FirebaseAccountLookupVerifier, FirebaseVerifier, RateLimit, check_db_role
 from .engineering import api as engineering
+from .inventory import api as inventory
 from .production import api as production
 
 LOGGER = logging.getLogger(__name__)
@@ -56,6 +57,7 @@ def create_app(config=None, *, db=None, verifier=None, limiter=None, storage=Non
     app.include_router(engineering.space)
     app.include_router(engineering.public)
     app.include_router(production.router)
+    app.include_router(inventory.router)
 
     @app.get("/healthz", include_in_schema=False)
     def health():

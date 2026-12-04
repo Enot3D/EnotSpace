@@ -7,6 +7,7 @@ import { cents, dateTime, hours, read, rub, short, write, type Contract } from '
 import { modelFormats, units, working } from '../lib/engineering';
 import type { Workspace } from '../lib/workspace';
 import { CommandForm, iso, number, text } from './forms';
+import { InventoryAllocation, selectedUnits } from './inventory-allocation';
 import { ActionLink, Empty, ErrorNotice, Facts, Heading, Input, Loading, Select, State, useLoad } from './ui';
 
 type Position = Contract['NestingPlacement'];
@@ -41,6 +42,7 @@ interface Batch {
   created_at: string;
   error?: string | null;
   technology?: 'fdm' | 'sla';
+  material_id?: string;
   parent_id?: string | null;
   result?: {
     best_option_id: string | null;
@@ -324,8 +326,9 @@ function LayoutEditor({ scope, path, option, batch, reload }: { scope: Workspace
         !batch.recorded_plates?.some(record => record.option !== option.id) && <details className="platform-details"><summary>Учесть фактическую печать</summary>
           <CommandForm label="Сохранить факт платформы" onSuccess={reload} execute={data =>
             write(path + '/actual', scope.user, { option: option.id, plate: plateIndex, material_g: text(data, 'material'),
-              print_seconds: number(data, 'minutes') * 60, shared_cost_cents: cents(data.get('cost')) } satisfies Contract['NestingActual'])}>
+              print_seconds: number(data, 'minutes') * 60, shared_cost_cents: cents(data.get('cost')), units: selectedUnits(data) })}>
             <Input title="Фактический расход, г" name="material" type="number" min=".001" step=".001" required />
+            {batch.material_id && <InventoryAllocation scope={scope} material={batch.material_id} unit="г" />}
             <Input title="Фактическое время, мин" name="minutes" type="number" min="1" max="10080" required />
             <Input title="Прочие общие расходы, ₽" name="cost" type="number" min="0" step=".01" defaultValue="0" required />
           </CommandForm>

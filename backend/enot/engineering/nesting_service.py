@@ -226,6 +226,7 @@ def get(scope, job_id):
 def view(row):
     return public_fields(row, "id state created_at attempts error result") | {
         "parent_id": row["input"].get("parent_id"),
+        "material_id": row["input"].get("material", {}).get("data", {}).get("material_id"),
         "technology": row["input"]["process"].get("technology", "fdm"),
     }
 

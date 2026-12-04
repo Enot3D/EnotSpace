@@ -17,6 +17,7 @@ from enot.engineering.contracts import NestingLine, NestingRequest, PrinterProfi
 from enot.engineering.nesting_accounting import consumed_quantities
 from enot.engineering.pricing import Usage, price
 from enot.engineering.service import MAX_ACTIVE_JOBS, MODEL_FORMATS, latest
+from enot.inventory import accounting as inventory
 
 from . import contracts as c
 from . import scheduler as s
@@ -492,9 +493,7 @@ def snapshot(scope, body, anchor):
     stock = {
         str(row["id"]): row for row in scope.select(scope.rows(t.materials).order_by(t.materials.c.id))
     }
-    balance = {key: int((row["on_hand"] - row["reserved"]) * 1000) for key, row in stock.items()}
-    for row in replace:
-        balance[str(row["material_id"])] += int(row["reserved"] * 1000)
+    balance = inventory.availability(scope, stock, replace, date(anchor).date().isoformat())
     primary_items = {}
     for item in scope.select(scope.rows(t.items, t.items.c.order_id.in_(orders)).order_by(t.items.c.id)):
         primary_items.setdefault(str(item["order_id"]), str(item["id"]))
@@ -551,6 +550,14 @@ def propose(scope, body, *, automatic=False, previous=None):
         demand, options, balance, anchor, stop, blocked, shifts, staff, body.strategy
     )
     scheduled = [detail[slot.option][slot.plate] | {"slot": asdict(slot)} for slot in slots]
+    material_ids = {row["material_id"] for row in scheduled}
+    materials = {key: scope.get(t.materials, UUID(key)) for key in material_ids}
+    inventory.preview(
+        scope,
+        materials,
+        [row for row in replace if str(row["material_id"]) in material_ids],
+        scheduled,
+    )
     covered = {line["item_id"] for row in scheduled for line in row["lines"]}
     for item in demand.keys() - covered:
         issues.setdefault(item, "production_stock_or_calendar_conflict")

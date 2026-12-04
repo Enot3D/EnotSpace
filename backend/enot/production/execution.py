@@ -10,6 +10,7 @@ from enot import workflow
 from enot.core import encode, fail, now, public_fields, require_revision
 from enot.engineering.nesting_accounting import allocate
 from enot.engineering.pricing import cents
+from enot.inventory import accounting as stock
 
 from . import contracts as c
 from . import scheduler as s
@@ -30,6 +31,12 @@ def view(scope, row):
         public_fields(row["data"], "lines plate variant technology source used_percent material_milli")
     )
     data["slot"] = {key: value for key, value in slot.items() if key != "option"}
+    allocations = (
+        stock.Source(row["material_id"], row["printer_id"], plate_id=row["id"]).allocations(scope)
+        if row["reserved"]
+        else []
+    )
+    data["inventory_units"] = [public_fields(entry, "unit_id quantity") for entry in allocations]
     if row["actual"]:
         data["actual"] = public_fields(
             row["actual"], "outcome material print_seconds labor_minutes reason"
@@ -42,29 +49,68 @@ def view(scope, row):
     return data
 
 
-def reservation(scope, material_id, change, plate_id, *, actual=ZERO):
+def reservation(scope, row, change, *, actual=ZERO, selected=None):
+    material_id, plate_id = row["material_id"], row["id"]
+    source = stock.Source(material_id, row["printer_id"], plate_id=plate_id)
     material = scope.get(t.materials, material_id)
     reserved = material["reserved"] + change
     on_hand = material["on_hand"] - actual
     if reserved < 0 or reserved > on_hand:
         fail(409, "insufficient_stock")
-    scope.change(t.materials, material_id, on_hand=on_hand, reserved=reserved)
+    released = None
     if change:
-        workflow.movement(
+        movement = workflow.movement(
             scope,
             material_id,
             abs(change),
             "reserve" if change > 0 else "release",
             production_plate_id=plate_id,
         )
+        if change > 0:
+            stock.reserve(
+                scope,
+                material,
+                source,
+                change,
+                movement,
+                selected=selected,
+                date=row["start_at"].date().isoformat(),
+            )
+        else:
+            released = stock.release(scope, source, -change, movement)
+    cost = ZERO
     if actual:
-        workflow.movement(scope, material_id, actual, "consume", production_plate_id=plate_id)
+        movement = workflow.movement(scope, material_id, actual, "consume", production_plate_id=plate_id)
+        cost = stock.consume(
+            scope,
+            material | {"reserved": reserved},
+            actual,
+            movement,
+            source=source,
+            released=released,
+            selected=selected,
+            fallback_cost=row["unit_cost_cents"],
+        )
+    scope.change(t.materials, material_id, on_hand=on_hand, reserved=reserved)
+    return cost
+
+
+def replace_units(scope, plate_id, body):
+    row = scope.get(p.PLATES, plate_id)
+    require_revision(row, body.revision)
+    if row["status"] != "queued" or not row["reserved"]:
+        fail(409, "production_move_unavailable")
+    reservation(scope, row, -row["reserved"])
+    reservation(scope, row, row["reserved"], selected=body.units)
+    row = scope.change(p.PLATES, plate_id, reserved=row["reserved"])
+    scope.event("production.plate.inventory_replaced", plate_id)
+    return view(scope, row)
 
 
 def cancel_plate(scope, row, reason):
     if row["status"] != "queued":
         fail(409, "production_plate_already_started")
-    reservation(scope, row["material_id"], -row["reserved"], row["id"])
+    reservation(scope, row, -row["reserved"])
     scope.event("production.plate.cancelled", row["id"], reason=reason)
     return scope.change(p.PLATES, row["id"], status="cancelled", reserved=0)
 
@@ -84,6 +130,8 @@ def confirm(scope, plan_id):
         p.epoch(now()) >= row["slot"]["start"] for row in data["plates"]
     ):
         fail(409, "production_proposal_expired")
+    if any(D(row.get("inventory_shortage", 0)) > 0 for row in data["plates"]):
+        fail(409, "insufficient_stock")
     if not data["plates"]:
         fail(409, "production_empty_plan")
     body = c.Proposal.model_validate(data["requested"])
@@ -109,7 +157,7 @@ def confirm(scope, plan_id):
             unit_cost_cents=entry["unit_cost_cents"],
             data=entry,
         )
-        reservation(scope, row["material_id"], quantity, row["id"])
+        reservation(scope, row, quantity)
         for line in entry["lines"]:
             order_id = UUID(line["order_id"])
             order_ids.add(order_id)
@@ -179,6 +227,12 @@ def start(scope, plate_id, body):
         fail(409, "production_plate_already_started")
     if scope.one(p.PLATES, p.PLATES.c.printer_id == row["printer_id"], p.PLATES.c.status == "running"):
         fail(409, "printer_busy")
+    source = stock.Source(row["material_id"], row["printer_id"], plate_id=row["id"])
+    if any(
+        not stock.usable_at(scope.get(t.inventory_units, entry["unit_id"]), now().date().isoformat())
+        for entry in source.allocations(scope)
+    ):
+        fail(409, "inventory_unit_expired")
     slot = validate_slot(scope, row, p.epoch(now()))
     # Preserve the reservation and project a new end from the acknowledged start.
     for line in row["data"]["lines"]:
@@ -204,12 +258,15 @@ def actual(scope, plate_id, body):
     require_revision(row, body.revision)
     if row["status"] != "running":
         fail(409, "production_not_running")
-    material_cost = cents(body.material * row["unit_cost_cents"])
+    if not body.material and body.units:
+        fail(422, "inventory_actual_mismatch")
+    material_cost = cents(
+        reservation(scope, row, -row["reserved"], actual=body.material, selected=body.units)
+    )
     machine_cost = cents(D(row["data"]["machine_hour_cents"]) * body.print_seconds / 3600)
     labor_cost = cents(D(row["data"]["labor_hour_cents"]) * body.labor_minutes / 60)
     if material_cost + machine_cost + labor_cost > workflow.MAX_TOTAL_CENTS:
         fail(422, "stock_cost_limit_exceeded")
-    reservation(scope, row["material_id"], -row["reserved"], row["id"], actual=body.material)
     weights = row["data"]["weights"]
     applied = defaultdict(dict)
     for kind, total in (("material", material_cost), ("machine", machine_cost), ("labor", labor_cost)):
