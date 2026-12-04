@@ -330,6 +330,6 @@ def record_nesting(
         FINANCE,
         key,
         f"engineering.nesting.actual:{batch_id}",
-        body,
+        body.model_dump(exclude={"units"} if body.units is None else set()),
         lambda scope: nesting_accounting.record(scope, nesting_service.get(scope, batch_id), body),
     )

@@ -208,3 +208,28 @@
 .smart-recommendations { padding-inline-start: 1.2rem; }
 .smart-recommendations li + li { margin-top: .75rem; }
 .smart-recommendations span { display: block; overflow-wrap: anywhere; }
+
+.inventory { display: grid; gap: 1rem; min-width: 0; }
+.inventory-tabs { display: flex; flex-wrap: wrap; gap: .45rem; }
+.inventory-tabs a { border: 1px solid currentColor; border-radius: .55rem; padding: .5rem .7rem; text-decoration: none; }
+.inventory-tabs a[aria-current="page"] { font-weight: 750; text-decoration: underline; text-underline-offset: .2em; }
+.inventory .platform-card { min-width: 0; overflow-wrap: anywhere; }
+.inventory .platform-card > * + * { margin-top: .8rem; }
+.inventory-grid, .inventory-metrics, .inventory-filters, .inventory-passport {
+  display: grid; gap: .75rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+}
+.inventory-metrics strong { display: block; font-size: 1.35rem; }
+.inventory-unit { border: 1px solid var(--enot-line, #bbc4ce); border-radius: .7rem; padding: .9rem; }
+.inventory-unit h3, .inventory-unit p { margin: 0 0 .35rem; }
+.inventory-inline { display: flex; flex-wrap: wrap; gap: .7rem; align-items: flex-end; }
+.inventory-passport dt { font-weight: 650; }
+.inventory-passport dd { margin: .15rem 0 0; }
+.inventory-camera, .inventory-photo { display: block; width: min(100%, 20rem); border-radius: .65rem; }
+.inventory-print { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; width: fit-content; padding: .6rem; background: white; color: black; border-radius: .5rem; }
+.inventory-label button { margin-top: .65rem; }
+@media print {
+  body:has(.inventory-print) * { visibility: hidden; }
+  body:has(.inventory-print) .inventory-print,
+  body:has(.inventory-print) .inventory-print * { visibility: visible; }
+  body:has(.inventory-print) .inventory-print { position: absolute; inset: 0 auto auto 0; max-width: 85mm; }
+}

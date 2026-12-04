@@ -1,0 +1,5 @@
+units,receipt_seconds,overview_seconds,filtered_last_page_seconds
+10,0.083,0.016,0.022
+100,0.164,0.018,0.026
+1000,0.790,0.011,0.020
+10000,3.399,0.025,0.091

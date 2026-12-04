@@ -4,6 +4,7 @@ import { useEffect, useState, type DragEvent, type FormEvent } from 'react';
 import { dateTime, hours, label, read, rub, short, write } from '../lib/api';
 import type { Workspace } from '../lib/workspace';
 import { Production } from './operations';
+import { InventoryAllocation, selectedUnits } from './inventory-allocation';
 import { ActionLink, Empty, ErrorNotice, Heading, Input, Loading, Select, State, Submit, useLoad } from './ui';
 
 const strategies: [string, string][] = [
@@ -38,8 +39,10 @@ type Settings = {
 };
 type Printer = { id: string; name: string; technology: string; state: string };
 type Slot = { start: number; end: number; print_start: number; print_end: number; post_start: number };
+type StockAllocation = { unit_id: string; quantity: string; name?: string };
 type Plate = {
   id: string; batch_id: string; printer_id: string; technology: string; start_at: string;
+  material_id: string; inventory_units?: StockAllocation[]; inventory_undistributed?: string; inventory_shortage?: string;
   end_at: string; actual_start?: string; actual_end?: string; revision: number; status: string;
   lines: WorkLine[]; material_milli: number; used_percent: number; cost_cents?: number;
   actual?: { outcome: string; material: string; reason: string };
@@ -51,7 +54,7 @@ type Metrics = {
   shortage_milli: Record<string, number>;
 };
 type Proposal = {
-  id: string; expires: number; plates: (Pick<Plate, 'batch_id' | 'lines' | 'slot' | 'cost_cents' | 'printer_id' | 'used_percent' | 'material_milli' | 'technology'>)[];
+  id: string; expires: number; plates: (Pick<Plate, 'batch_id' | 'lines' | 'slot' | 'cost_cents' | 'printer_id' | 'used_percent' | 'material_milli' | 'technology' | 'inventory_units' | 'inventory_undistributed' | 'inventory_shortage'>)[];
   orders: Record<string, Order>; items: Record<string, string>; issues: Record<string, string>;
   metrics: Metrics; baseline: Metrics; search: { runtime_ms: number; budget_exhausted: boolean };
   replaces: Pick<Plate, 'id' | 'start_at' | 'end_at' | 'printer_id'>[];
@@ -297,6 +300,7 @@ function PlateDetails({ data, scope, plate, busy, close, move, send, action }: {
   action: (fn: () => Promise<unknown>, message: string) => Promise<void>;
 }) {
   const path = `/plates/${plate.id}`;
+  const measure = plate.technology === 'sla' ? 'мл' : 'г';
   const manual = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     move(plate, dateForm(new FormData(event.currentTarget), 'start'));
@@ -311,11 +315,25 @@ function PlateDetails({ data, scope, plate, busy, close, move, send, action }: {
       <ActionLink href={`/space/${scope.slug}/orders/${line.order_id}`}>{data.orders[line.order_id]?.title ?? short(line.order_id)} · {line.quantity} шт.</ActionLink>
     </div>)}
     {plate.actual && <p>Фактический расход: {plate.actual.material} {plate.technology === 'sla' ? 'мл' : 'г'}{plate.actual.reason && ` · ${plate.actual.reason}`}</p>}
+    {!!plate.inventory_units?.length && <ul className="platform-list">{plate.inventory_units.map(entry => <li key={entry.unit_id}>
+      <a href={`/space/${scope.slug}/warehouse/${entry.unit_id}`}>{entry.name || short(entry.unit_id)}</a> · {entry.quantity} {measure} в резерве
+    </li>)}</ul>}
     {plate.status === 'queued' && <div className="actions">
       <button className="button primary" disabled={busy} onClick={() => void action(() => send(path + '/start', { revision: plate.revision }), 'Партия запущена в учёт.')}
         type="button">Отметить начало</button>
     </div>}
     {plate.status === 'queued' && scope.finance && <>
+      <details className="platform-details"><summary>Заменить зарезервированный материал</summary>
+        <form className="platform-form" onSubmit={event => {
+          event.preventDefault();
+          const units = selectedUnits(new FormData(event.currentTarget));
+          void action(() => send(path + '/inventory', { revision: plate.revision, units }, 'PUT'), 'Замена подтверждена.');
+        }}>
+          <InventoryAllocation key={plate.revision} scope={scope} material={plate.material_id}
+            planned={plate.inventory_units} unit={measure} required />
+          <div><Submit busy={busy}>Подтвердить замену</Submit></div>
+        </form>
+      </details>
       <form className="platform-form" onSubmit={manual}>
         <Input title="Перенести на" name="start" type="datetime-local" required defaultValue={local(plate.start_at)} />
         <div><Submit busy={busy}>Перенести</Submit></div>
@@ -335,11 +353,13 @@ function PlateDetails({ data, scope, plate, busy, close, move, send, action }: {
       void action(() => send(path + '/actual', {
         revision: plate.revision, outcome: f.get('outcome'), material: f.get('material'),
         print_seconds: Math.round(Number(f.get('minutes')) * 60), labor_minutes: Number(f.get('labor')),
-        reason: f.get('reason'),
+        reason: f.get('reason'), units: selectedUnits(f),
       }), 'Фактический расход и затраты записаны.');
     }}>
       <Select title="Результат партии" name="outcome" options={[[ 'done', 'Готова' ], [ 'failed', 'Брак всей партии' ]]} />
       <Input title={`Фактический расход, ${plate.technology === 'sla' ? 'мл' : 'г'}`} name="material" type="number" step=".001" min="0" required />
+      <InventoryAllocation key={plate.revision} scope={scope} material={plate.material_id}
+        planned={plate.inventory_units} unit={measure} />
       <Input title="Машинное время, мин" name="minutes" type="number" step=".1" min="0" required />
       <Input title="Работа сотрудника, мин" name="labor" type="number" min="0" defaultValue="0" required />
       <Input title="Причина брака или комментарий" name="reason" maxLength={500} />
@@ -386,10 +406,13 @@ function Plan({ proposal, data, busy, confirm }: {
         <strong>{titleOf(plate.lines, proposal.orders)}</strong>
         <span>{data.printers.find(row => row.id === plate.printer_id)?.name} · {dateTime(iso(plate.slot.start))} — {dateTime(iso(plate.slot.end))}</span>
         <span>{quantity(plate.material_milli, plate.technology)} · {rub(plate.cost_cents)} · Площадь {plate.used_percent}%</span>
+        {plate.inventory_units?.map(row => <span key={row.unit_id}>{row.name || short(row.unit_id)} · {quantity(Number(row.quantity) * 1000, plate.technology)}</span>)}
+        {Number(plate.inventory_undistributed) > 0 && <span>Без паспорта · {quantity(Number(plate.inventory_undistributed) * 1000, plate.technology)}</span>}
+        {Number(plate.inventory_shortage) > 0 && <span role="alert">Не хватает {quantity(Number(plate.inventory_shortage) * 1000, plate.technology)} к сроку печати</span>}
       </li>)}
     </ul>
     <div className="actions"><button type="button" className="button primary"
-      disabled={busy || !proposal.plates.length || proposal.expires * 1000 < Date.now()} onClick={confirm}>Подтвердить расписание</button></div>
+      disabled={busy || !proposal.plates.length || proposal.plates.some(row => Number(row.inventory_shortage) > 0) || proposal.expires * 1000 < Date.now()} onClick={confirm}>Подтвердить расписание</button></div>
   </div>;
 }
 

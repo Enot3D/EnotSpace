@@ -1707,6 +1707,265 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/studios/{slug}/smart-production/plates/{plate_id}/inventory": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Replace Units */
+        put: operations["replace_units_v1_studios__slug__smart_production_plates__plate_id__inventory_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/studios/{slug}/inventory/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Overview */
+        get: operations["overview_v1_studios__slug__inventory_overview_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/studios/{slug}/inventory/units": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Units */
+        get: operations["list_units_v1_studios__slug__inventory_units_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/studios/{slug}/inventory/units/{unit_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Unit */
+        get: operations["get_unit_v1_studios__slug__inventory_units__unit_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/studios/{slug}/inventory/units/{unit_id}/photo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Photo */
+        get: operations["read_photo_v1_studios__slug__inventory_units__unit_id__photo_get"];
+        /** Set Photo */
+        put: operations["set_photo_v1_studios__slug__inventory_units__unit_id__photo_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/studios/{slug}/inventory/units/{unit_id}/passport": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Edit Passport */
+        put: operations["edit_passport_v1_studios__slug__inventory_units__unit_id__passport_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/studios/{slug}/inventory/units/{unit_id}/adjustments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Adjust */
+        post: operations["adjust_v1_studios__slug__inventory_units__unit_id__adjustments_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/studios/{slug}/inventory/units/{unit_id}/location": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Relocate */
+        put: operations["relocate_v1_studios__slug__inventory_units__unit_id__location_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/studios/{slug}/inventory/units/{unit_id}/assignment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Assign */
+        put: operations["assign_v1_studios__slug__inventory_units__unit_id__assignment_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/studios/{slug}/inventory/movements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Movements */
+        get: operations["movements_v1_studios__slug__inventory_movements_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/studios/{slug}/inventory/receipts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Receipts */
+        get: operations["receipts_v1_studios__slug__inventory_receipts_get"];
+        put?: never;
+        /** Receive */
+        post: operations["receive_v1_studios__slug__inventory_receipts_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/studios/{slug}/inventory/suppliers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Suppliers */
+        get: operations["suppliers_v1_studios__slug__inventory_suppliers_get"];
+        put?: never;
+        /** Add Supplier */
+        post: operations["add_supplier_v1_studios__slug__inventory_suppliers_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/studios/{slug}/inventory/catalog": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Catalog */
+        get: operations["catalog_v1_studios__slug__inventory_catalog_get"];
+        put?: never;
+        /** Add Template */
+        post: operations["add_template_v1_studios__slug__inventory_catalog_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/studios/{slug}/inventory/minimums/{material_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Minimum */
+        put: operations["minimum_v1_studios__slug__inventory_minimums__material_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/studios/{slug}/inventory/printers/{printer_id}/assignments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Printer Assignments */
+        get: operations["printer_assignments_v1_studios__slug__inventory_printers__printer_id__assignments_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1727,6 +1986,8 @@ export interface components {
             outcome: "done" | "failed";
             /** Material */
             material: number | string;
+            /** Units */
+            units?: components["schemas"]["UsedUnit"][] | null;
             /** Print Seconds */
             print_seconds: number;
             /**
@@ -1739,6 +2000,26 @@ export interface components {
              * @default
              */
             reason?: string;
+        };
+        /** Adjustment */
+        Adjustment: {
+            /** Revision */
+            revision: number;
+            /** Reason */
+            reason: string;
+            /** Balance */
+            balance?: number | string | null;
+            /** Gross G */
+            gross_g?: number | string | null;
+        };
+        /** Assign */
+        Assign: {
+            /** Revision */
+            revision: number;
+            /** Printer Id */
+            printer_id?: string | null;
+            /** Slot */
+            slot?: string | null;
         };
         /** AttachFiles */
         AttachFiles: {
@@ -2168,6 +2449,40 @@ export interface components {
             /** Revision */
             revision: number;
         };
+        /** Line */
+        Line: {
+            /**
+             * Material Id
+             * Format: uuid
+             */
+            material_id: string;
+            /**
+             * Category
+             * @enum {string}
+             */
+            category: "spool" | "resin_container";
+            passport: components["schemas"]["Passport"];
+            /** Initial */
+            initial: number | string;
+            /** Current */
+            current?: number | string | null;
+            /** Purchase Cents */
+            purchase_cents?: number | null;
+            /**
+             * Count
+             * @default 1
+             */
+            count?: number;
+        };
+        /** Location */
+        Location: {
+            /** Revision */
+            revision: number;
+            /** Location */
+            location: string | null;
+            /** Reason */
+            reason: string;
+        };
         /** Maintenance */
         Maintenance: {
             /**
@@ -2405,6 +2720,11 @@ export interface components {
             /** Revision */
             revision: number;
         };
+        /** Minimum */
+        Minimum: {
+            /** Minimum */
+            minimum: number | string;
+        };
         /** Move */
         Move: {
             /** Revision */
@@ -2449,6 +2769,8 @@ export interface components {
             option: string;
             /** Plate */
             plate: number;
+            /** Units */
+            units?: components["schemas"]["UsedUnit"][] | null;
             /** Material G */
             material_g: number | string;
             /** Print Seconds */
@@ -2653,6 +2975,51 @@ export interface components {
             /** Items */
             items?: components["schemas"]["OrderItemView"][] | null;
         };
+        /** Passport */
+        Passport: {
+            /** Name */
+            name: string;
+            /** Manufacturer */
+            manufacturer?: string | null;
+            /** Brand */
+            brand?: string | null;
+            /** Material Type */
+            material_type?: string | null;
+            /** Color */
+            color?: string | null;
+            /** Hex Color */
+            hex_color?: string | null;
+            /** Sku */
+            sku?: string | null;
+            /** Lot */
+            lot?: string | null;
+            /** Barcode */
+            barcode?: string | null;
+            /** Diameter Mm */
+            diameter_mm?: number | string | null;
+            /** Tare G */
+            tare_g?: number | string | null;
+            /** Density G Ml */
+            density_g_ml?: number | string | null;
+            /** Net Mass G */
+            net_mass_g?: number | string | null;
+            /** Opened On */
+            opened_on?: string | null;
+            /** Expires On */
+            expires_on?: string | null;
+            /** Location */
+            location?: string | null;
+            /** Comments */
+            comments?: string | null;
+            /** Data Source */
+            data_source?: string | null;
+        };
+        /** PassportEdit */
+        PassportEdit: {
+            /** Revision */
+            revision: number;
+            passport: components["schemas"]["Passport"];
+        };
         /** PaymentInput */
         PaymentInput: {
             /** Amount Cents */
@@ -2688,6 +3055,13 @@ export interface components {
             kind: string;
             /** Reference */
             reference: string;
+        };
+        /** Photo */
+        Photo: {
+            /** Revision */
+            revision: number;
+            /** Jpeg */
+            jpeg: string;
         };
         /** PlanView */
         PlanView: {
@@ -2994,6 +3368,30 @@ export interface components {
             author_uid?: string | null;
             /** Request Revision */
             request_revision?: number | null;
+        };
+        /** Receipt */
+        Receipt: {
+            /**
+             * Source
+             * @default purchase
+             * @enum {string}
+             */
+            source?: "purchase" | "existing";
+            /** Supplier Id */
+            supplier_id?: string | null;
+            /** Purchased On */
+            purchased_on?: string | null;
+            /** Reference */
+            reference?: string | null;
+            /** Lines */
+            lines: components["schemas"]["Line"][];
+        };
+        /** ReplaceUnits */
+        ReplaceUnits: {
+            /** Revision */
+            revision: number;
+            /** Units */
+            units: components["schemas"]["UsedUnit"][];
         };
         /** RequestEdit */
         RequestEdit: {
@@ -3612,6 +4010,15 @@ export interface components {
             /** Used Bytes */
             used_bytes: number;
         };
+        /** Supplier */
+        Supplier: {
+            /** Name */
+            name: string;
+            /** Contact */
+            contact?: string | null;
+            /** Notes */
+            notes?: string | null;
+        };
         /** Tariff */
         Tariff: {
             /** Electricity Kwh Cents */
@@ -3752,6 +4159,22 @@ export interface components {
             notes?: string;
             nesting?: components["schemas"]["NestingProcess"] | null;
             sla_nesting?: components["schemas"]["SlaNestingProcess"] | null;
+        };
+        /** Template */
+        Template: {
+            /** Name */
+            name: string;
+            line: components["schemas"]["Line"];
+        };
+        /** UsedUnit */
+        UsedUnit: {
+            /**
+             * Unit Id
+             * Format: uuid
+             */
+            unit_id: string;
+            /** Quantity */
+            quantity: number | string;
         };
         /** ValidationError */
         ValidationError: {
@@ -7965,6 +8388,693 @@ export interface operations {
                 "application/json": components["schemas"]["SlaVerification"];
             };
         };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    replace_units_v1_studios__slug__smart_production_plates__plate_id__inventory_put: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                slug: string;
+                plate_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReplaceUnits"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    overview_v1_studios__slug__inventory_overview_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_units_v1_studios__slug__inventory_units_get: {
+        parameters: {
+            query?: {
+                q?: string;
+                category?: ("spool" | "resin_container") | null;
+                brand?: string;
+                color?: string;
+                location?: string;
+                barcode?: string;
+                material_id?: string | null;
+                printer_id?: string | null;
+                limit?: number;
+                offset?: number;
+                sort?: "recent" | "name" | "balance";
+            };
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_unit_v1_studios__slug__inventory_units__unit_id__get: {
+        parameters: {
+            query?: {
+                offset?: number;
+            };
+            header?: never;
+            path: {
+                slug: string;
+                unit_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_photo_v1_studios__slug__inventory_units__unit_id__photo_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+                unit_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_photo_v1_studios__slug__inventory_units__unit_id__photo_put: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                slug: string;
+                unit_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Photo"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    edit_passport_v1_studios__slug__inventory_units__unit_id__passport_put: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                slug: string;
+                unit_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PassportEdit"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    adjust_v1_studios__slug__inventory_units__unit_id__adjustments_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                slug: string;
+                unit_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Adjustment"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    relocate_v1_studios__slug__inventory_units__unit_id__location_put: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                slug: string;
+                unit_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Location"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    assign_v1_studios__slug__inventory_units__unit_id__assignment_put: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                slug: string;
+                unit_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Assign"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    movements_v1_studios__slug__inventory_movements_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    receipts_v1_studios__slug__inventory_receipts_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    receive_v1_studios__slug__inventory_receipts_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Receipt"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    suppliers_v1_studios__slug__inventory_suppliers_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_supplier_v1_studios__slug__inventory_suppliers_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Supplier"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    catalog_v1_studios__slug__inventory_catalog_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_template_v1_studios__slug__inventory_catalog_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Template"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    minimum_v1_studios__slug__inventory_minimums__material_id__put: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                slug: string;
+                material_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Minimum"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    printer_assignments_v1_studios__slug__inventory_printers__printer_id__assignments_get: {
+        parameters: {
+            query?: {
+                offset?: number;
+            };
+            header?: never;
+            path: {
+                slug: string;
+                printer_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description Successful Response */
             200: {

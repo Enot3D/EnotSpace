@@ -5,6 +5,7 @@ from uuid import UUID
 from pydantic import AwareDatetime, Field, StringConstraints, model_validator
 
 from enot import contracts as c
+from enot.inventory.contracts import UsedUnit
 
 Technology = Literal["fdm", "sla"]
 Family = Literal["PLA", "PETG", "ABS", "ASA", "TPU", "resin"]
@@ -256,6 +257,7 @@ class NestingLayout(c.Input):
 class NestingActual(c.Input):
     option: str = Field(min_length=3, max_length=64)
     plate: int = Field(ge=0, lt=100)
+    units: list[UsedUnit] | None = Field(default=None, max_length=100)
     material_g: c.Amount
     print_seconds: Annotated[int, Field(gt=0, le=7 * 86400, strict=True)]
     shared_cost_cents: c.Cents = 0

@@ -2,6 +2,8 @@
 
 import { useState, type ReactNode } from 'react';
 import { cents, dateTime, label, read, rub, short, write, type Contract } from '../lib/api';
+import { measure, unitLabel } from '../lib/inventory';
+import type { Category } from '../lib/inventory';
 import { technologyLabels, type Workspace } from '../lib/workspace';
 import { CommandForm, checked, optional, text } from './forms';
 import { ActionLink, Empty, ErrorNotice, Field, Heading, Input, Loading, Select, State, useLoad } from './ui';
@@ -89,13 +91,50 @@ export function Printers({ scope }: { scope: Workspace }) {
       state: text(data, 'state') as Contract['PrinterInput']['state'],
       profile: (row?.profile ?? {}) as Record<string, string>,
     }),
-    extra: () => scope.finance && <ActionLink href={`/space/${scope.slug}/settings#profiles`}>Рабочая область и профили</ActionLink>,
+    extra: row => <>
+      {scope.finance && <ActionLink href={`/space/${scope.slug}/settings#profiles`}>Рабочая область и профили</ActionLink>}
+      <InstalledMaterials scope={scope} id={row.id} />
+    </>,
   }} />;
+}
+
+function InstalledMaterials({ scope, id }: { scope: Workspace; id: string }) {
+  const [open, setOpen] = useState(false);
+  return <details className="platform-details" onToggle={event => setOpen(event.currentTarget.open)}>
+    <summary>Материалы и история замен</summary>
+    {open && <PrinterMaterialHistory scope={scope} id={id} />}
+  </details>;
+}
+
+function PrinterMaterialHistory({ scope, id }: { scope: Workspace; id: string }) {
+  type Assignment = {
+    id: string; unit_id: string; slot: string; name: string; category: Category;
+    on_hand: string; reserved: string; created_at: string; ended_at?: string;
+  };
+  const [page, setPage] = useState(0);
+  const result = useLoad(signal => read<{ installed: Assignment[]; history: Assignment[]; has_more: boolean }>(
+    scope.base + `/inventory/printers/${id}/assignments?offset=${page * 25}`, scope.user, signal),
+  [scope.base, id, page]);
+  const unit = (row: Assignment) => <a href={`/space/${scope.slug}/warehouse/${row.unit_id}`}>{row.name}</a>;
+  return <><ErrorNotice error={result.error} />
+    {result.loading ? <Loading /> : result.data && <>
+      {result.data.installed.length ? <ul className="platform-list">{result.data.installed.map(row => <li key={row.id}>
+        Слот {row.slot} · {unit(row)} · {measure(row.on_hand)} {unitLabel(row.category)} · Резерв {measure(row.reserved)}
+      </li>)}</ul> : <p>Материалы не установлены.</p>}
+      {result.data.history.length > 0 && <ul className="platform-list">{result.data.history.map(row => <li key={row.id}>
+        Слот {row.slot} · {unit(row)} · Снят {dateTime(row.ended_at)}
+      </li>)}</ul>}
+      {(page > 0 || result.data.has_more) && <div className="actions">
+        <button type="button" className="button" disabled={!page} onClick={() => setPage(page - 1)}>Назад</button>
+        <button type="button" className="button" disabled={!result.data.has_more} onClick={() => setPage(page + 1)}>Далее</button>
+      </div>}
+    </>}
+  </>;
 }
 
 export function Warehouse({ scope, creating }: { scope: Workspace; creating?: boolean }) {
   return <Records<Contract['MaterialView']> scope={scope} initiallyCreating={creating} config={{
-    title: 'Склад', path: '/materials', newLabel: 'Добавить материал',
+    title: 'Виды материалов', path: '/materials', newLabel: 'Добавить материал',
     name: row => row.name, summary: row => <p>В наличии {row.on_hand} {row.unit} · Резерв {row.reserved} {row.unit}</p>,
     describe: row => row.unit_cost_cents != null && <p>{rub(row.unit_cost_cents)} за {row.unit}</p>,
     canCreate: scope.finance, canEdit: () => scope.finance,

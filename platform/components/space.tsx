@@ -8,9 +8,10 @@ import type { Workspace } from '../lib/workspace';
 import { Account } from './account';
 import { Inbox, RequestDetail } from './inbox';
 import { Dashboard, Finance, OrderDetail, Orders, Production } from './operations';
-import { Clients, Employees, Printers, StudioCatalog, Warehouse } from './resources';
+import { Clients, Employees, Printers, StudioCatalog } from './resources';
 import { ActionLink, ErrorNotice, Heading, Loading, Shell, useLoad } from './ui';
 
+const SmartInventory = dynamic(() => import('./smart-inventory').then(module => module.SmartInventory), { loading: () => <Loading /> });
 const Setup = dynamic(() => import('./setup').then(module => module.Setup), { loading: () => <Loading /> });
 const SmartProduction = dynamic(() => import('./smart-production').then(module => module.SmartProduction), { loading: () => <Loading /> });
 const Settings = dynamic(() => import('./settings').then(module => module.Settings), { loading: () => <Loading /> });
@@ -62,7 +63,7 @@ function Screen({ view, id, scope }: { view: string; id?: string; scope: Workspa
     case 'queue': return <Production scope={scope} view={view} />;
     case 'nesting': return <Nesting scope={scope} id={id} />;
     case 'printers': return <Printers scope={scope} />;
-    case 'warehouse': return <Warehouse scope={scope} creating={id === 'new'} />;
+    case 'warehouse': return <SmartInventory scope={scope} view={id} />;
     case 'catalog': return <StudioCatalog scope={scope} />;
     case 'clients': return <Clients scope={scope} />;
     case 'finance':
