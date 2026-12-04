@@ -65,7 +65,10 @@ function InventorySection({ scope, view }: { scope: Workspace; view: string }) {
     </div>
     <FindByCode scope={scope} />
     <section className="platform-card"><div className="section-head"><h2>Остатки и резервы</h2>
-      {scope.finance && <ActionLink href={base(scope) + '/receipts'} primary>Записать поступление</ActionLink>}
+      {scope.finance && <div className="actions">
+        <ActionLink href={base(scope) + '/receipts'} primary>Записать поступление</ActionLink>
+        <ActionLink href={base(scope) + '/new'}>Добавить вид материала</ActionLink>
+      </div>}
     </div>
       {!materials.length && <Empty>Материалов пока нет.</Empty>}
       <ul className="platform-list">{materials.map(row => <li key={row.id}><strong>{row.name}</strong>

@@ -178,6 +178,7 @@ test('две студии, модель, предложение, размеще�
   await expect(owner.getByRole('heading', { name: 'Стендовый принтер' })).toBeVisible();
   const [printer] = await api<Contract['PrinterView'][]>(request, base + '/printers', ownerToken);
   await owner.goto(`/space/${slug}/warehouse`);
+  await owner.getByRole('navigation', { name: 'Разделы склада' }).getByRole('link', { name: 'Справочник' }).click();
   await owner.getByRole('button', { name: 'Добавить материал' }).click();
   await owner.getByLabel('Название материала').fill('Стендовый материал');
   await owner.getByLabel('Единица', { exact: true }).selectOption(fdm ? 'g' : 'ml');

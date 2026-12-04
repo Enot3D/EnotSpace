@@ -134,7 +134,7 @@ function PrinterMaterialHistory({ scope, id }: { scope: Workspace; id: string })
 
 export function Warehouse({ scope, creating }: { scope: Workspace; creating?: boolean }) {
   return <Records<Contract['MaterialView']> scope={scope} initiallyCreating={creating} config={{
-    title: 'Склад', path: '/materials', newLabel: 'Добавить материал',
+    title: 'Виды материалов', path: '/materials', newLabel: 'Добавить материал',
     name: row => row.name, summary: row => <p>В наличии {row.on_hand} {row.unit} · Резерв {row.reserved} {row.unit}</p>,
     describe: row => row.unit_cost_cents != null && <p>{rub(row.unit_cost_cents)} за {row.unit}</p>,
     canCreate: scope.finance, canEdit: () => scope.finance,
